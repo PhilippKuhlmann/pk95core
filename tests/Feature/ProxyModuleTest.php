@@ -1328,6 +1328,22 @@ class ProxyModuleTest extends FeatureTestCase
         $this->assertStringContainsString('flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-xs text-gray-500', $html);
     }
 
+    public function test_overview_range_and_filters_show_loading_feedback_but_the_poll_does_not(): void
+    {
+        $html = $this->get(route('apps.page', [$this->installed, 'overview']))->assertOk()->getContent();
+
+        // the range switcher: the clicked range looks chosen at once and spins (target: setRange)
+        $this->assertMatchesRegularExpression('/role="group" aria-label="Zeitraum" data-segments="joined"\s+wire:loading\.delay\.short\.attr="aria-busy" wire:target="setRange"/', $html);
+        $this->assertStringContainsString('wire:click="setRange(&#039;7d&#039;)" aria-pressed="false"', $html);
+        // the data below the filters dims for the range and the filters, the WAF card and the header do not
+        $this->assertStringContainsString('wire:target="setRange, host, hideBots" data-loading-area', $html);
+        $this->assertStringContainsString('wire:target="host"', $html);
+        $this->assertSame(1, substr_count($html, 'data-loading-area'));
+        // the poll ($refresh every 30 s) is no target
+        $this->assertStringContainsString('wire:poll.30s>', $html);
+        $this->assertStringNotContainsString('wire:target="$refresh"', $html);
+    }
+
     public function test_overview_uses_the_real_end_of_a_bucket_on_the_day_the_clocks_go_back(): void
     {
         // 7 days in 3 h buckets on the local wall clock: 25.10. 00:00–03:00 lasts 4 h

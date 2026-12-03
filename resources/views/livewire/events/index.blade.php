@@ -16,6 +16,8 @@
         </x-input.select>
     </x-page-header>
 
+    {{-- dims while a filter or "Ältere laden" loads (not on the poll) --}}
+    <x-loading-area target="app, severity, more">
     @if ($events->isEmpty())
         <x-emptystate message="Keine Ereignisse." />
     @else
@@ -39,8 +41,9 @@
         </x-panel>
         @if ($hasMore)
             <div class="m-3 text-center">
-                <x-input.button type="button" color="gray" wire:click="more">Ältere laden</x-input.button>
+                <x-input.button type="button" color="gray" wire:click="more" loading="more">Ältere laden</x-input.button>
             </div>
         @endif
     @endif
+    </x-loading-area>
 </div>

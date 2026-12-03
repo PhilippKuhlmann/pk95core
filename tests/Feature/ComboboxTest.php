@@ -21,7 +21,7 @@ class ComboboxTest extends FeatureTestCase
         ]);
 
         // the binding sits on the Alpine root with x-modelable (wire:model / .live / #[Url] work as on a select)
-        $this->assertMatchesRegularExpression('/<div wire:model\.live="host" class="relative w-56"\s+x-data="combobox\(/', $html);
+        $this->assertMatchesRegularExpression('/<div wire:model\.live="host" class="group\/combobox relative w-56"\s+x-data="combobox\(/', $html);
         $this->assertStringContainsString('x-modelable="value"', $html);
         $this->assertStringContainsString('data-options="[{&quot;value&quot;:&quot;a.example.de&quot;,&quot;label&quot;:&quot;a.example.de&quot;}', $html);
         // ARIA: trigger, listbox, the reset entry, the empty state

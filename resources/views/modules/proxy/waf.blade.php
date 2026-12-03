@@ -81,13 +81,8 @@
 
         <x-tabs :tabs="WebFirewall::TABS" :active="$tab" label="Bereiche der Web-Firewall" class="mx-3 mt-2" data-waf-tabs />
 
-        {{-- switching tabs: the same spinner as the page placeholder while the tab loads its data --}}
-        <div wire:loading.flex wire:target="show" class="mx-3 mt-3 items-center gap-2 text-sm text-gray-600 dark:text-gray-300" role="status" data-tab-loading>
-            <span class="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-cerulean-200 border-t-cerulean-600 dark:border-cerulean-900 dark:border-t-cerulean-400" aria-hidden="true"></span>
-            Lade …
-        </div>
-
-        <div wire:loading.remove wire:target="show" data-tab-panel="{{ $tab }}">
+        {{-- switching tabs or following a figure into the log: the panel dims while it loads (not on the poll) --}}
+        <x-loading-area target="show, filterBy" data-tab-panel="{{ $tab }}">
             @switch($tab)
                 @case('protokoll')
                     {{-- filters --}}
@@ -105,6 +100,7 @@
                         @endif
                     </div>
 
+                    <x-loading-area target="host, action, rule, ip, q, clearFilters, older">
                     @if ($loadError)
                         <x-callout title="Treffer konnten nicht geladen werden" ton="gelb" class="m-3">{{ $loadError }}</x-callout>
                     @elseif (! $rows)
@@ -157,10 +153,11 @@
                         </x-panel>
                         @if (count($rows) >= $limit && $limit < 500)
                             <div class="m-3 text-center">
-                                <x-input.button type="button" color="gray" wire:click="older">Ältere laden</x-input.button>
+                                <x-input.button type="button" color="gray" wire:click="older" loading="older">Ältere laden</x-input.button>
                             </div>
                         @endif
                     @endif
+                    </x-loading-area>
                     @break
 
                 @case('ausnahmen')
@@ -271,13 +268,9 @@
                     {{-- overview: figures and the top lists as compact cards; a click filters the log --}}
                     <div class="mx-3 mt-3 flex flex-wrap items-center justify-between gap-2">
                         <div class="{{ $card }}">{{ $host !== '' ? 'Übersicht: '.($hostNames[$host] ?? 'Host '.$host) : 'Übersicht' }}</div>
-                        <div class="inline-flex rounded-lg border border-gray-200 bg-white p-0.5 dark:border-gray-700 dark:bg-gray-800" role="group" aria-label="Zeitraum">
-                            @foreach (WebFirewall::DAYS as $d => $l)
-                                <button type="button" wire:click="period('{{ $d }}')" aria-pressed="{{ $days === (string) $d ? 'true' : 'false' }}"
-                                    @class(['rounded-md px-2.5 py-1 text-xs max-sm:min-h-9', 'bg-cerulean-600 text-white' => $days === (string) $d, 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700' => $days !== (string) $d])>{{ $l }}</button>
-                            @endforeach
-                        </div>
+                        <x-segments :options="WebFirewall::DAYS" :active="$days" action="period" label="Zeitraum" size="xs" class="inline-flex" />
                     </div>
+                    <x-loading-area target="period">
                     @if ($statsError)
                         <x-callout title="Zahlen nicht verfügbar" ton="gelb" class="m-3">{{ $statsError }}</x-callout>
                     @elseif ($stats)
@@ -330,7 +323,8 @@
                             @endforeach
                         </div>
                     @endif
+                    </x-loading-area>
             @endswitch
-        </div>
+        </x-loading-area>
     @endif
 </div>

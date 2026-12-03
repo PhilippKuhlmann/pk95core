@@ -13,7 +13,6 @@
     $badge = 'inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium';
     $people = $visit['visitors'];
     $hiddenCount = count($visit['hidden']);
-    $switch = fn (bool $on) => $on ? 'bg-cerulean-600 text-white' : 'text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700';
 @endphp
 
 <x-modal wire:key="visitors-dialog" submit="" close="closeVisitors" size="2xl">
@@ -27,18 +26,15 @@
     @endisset
 
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex rounded-lg border border-gray-200 bg-white p-0.5 dark:border-gray-700 dark:bg-gray-800" role="group" aria-label="Was gezählt wird">
-            <button type="button" wire:click="$set('visitAll', false)" aria-pressed="{{ $visitAll ? 'false' : 'true' }}"
-                @class(['whitespace-nowrap rounded-md px-3 py-1 text-sm max-sm:py-2', $switch(! $visitAll)])>Nur Seitenaufrufe</button>
-            <button type="button" wire:click="$set('visitAll', true)" aria-pressed="{{ $visitAll ? 'true' : 'false' }}"
-                @class(['whitespace-nowrap rounded-md px-3 py-1 text-sm max-sm:py-2', $switch($visitAll)])>Alle Zugriffe</button>
-        </div>
+        <x-segments :options="[0 => 'Nur Seitenaufrufe', 1 => 'Alle Zugriffe']" :active="$visitAll" model="visitAll" label="Was gezählt wird" button="whitespace-nowrap max-sm:py-2" />
         @if (! $visit['missing'] && $visit['error'] === null)
             <p class="text-sm text-gray-600 dark:text-gray-300" data-visitors-summary>
                 {{ Fmt::plural(count($people), 'Besucher', 'Besucher') }} · {{ Fmt::num(array_sum(array_column($people, 'pages'))) }} Seitenaufrufe · {{ Fmt::num(array_sum(array_column($people, 'requests'))) }} Zugriffe
             </p>
         @endif
     </div>
+    {{-- dims while the count switches or a client is hidden --}}
+    <x-loading-area target="visitAll, hideClient">
     <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
         {{ $hiddenCount ? 'Ohne Bots und ohne '.($hiddenCount === 1 ? 'den ausgeblendeten Client ' : $hiddenCount.' ausgeblendete Clients: ').implode(', ', $visit['hidden']).'.' : 'Ohne Bots.' }}
         Die Hinweise an einem Besucher sind Beobachtungen, keine Bewertung.
@@ -134,4 +130,5 @@
             @endforeach
         </ul>
     @endif
+    </x-loading-area>
 </x-modal>

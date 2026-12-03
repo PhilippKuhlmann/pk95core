@@ -1,5 +1,10 @@
+{{--
+    loading: wire:target of an action that reloads data ("Ältere laden"): after 150 ms the label
+    gives way to a spinner, the width stays ([data-busy-button] in app.css).
+--}}
 @props([
     'label' => null,
+    'loading' => null,
     'type' => 'submit',
     'color' => 'blue',
     'size' => 'md',
@@ -26,6 +31,7 @@
     $classes = $base.' '.($sizes[$size] ?? $sizes['md']).' '.($variants[$color] ?? $variants['blue']);
 @endphp
 
-<button type="{{ $type }}" {{ $attributes->merge(['class' => $classes]) }}>
+<button type="{{ $type }}" {{ $attributes->merge(['class' => $classes]) }}
+    @if ($loading) wire:loading.delay.short.attr="aria-busy" wire:target="{{ $loading }}" data-busy-button="{{ $color === 'gray' ? 'dark' : 'light' }}" @endif>
     {{ $label ?? $slot }}
 </button>

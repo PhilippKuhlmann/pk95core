@@ -24,6 +24,8 @@
         </x-input.linkbutton>
     </x-page-header>
 
+    {{-- dims while the status filter loads (not on the poll) --}}
+    <x-loading-area target="status">
     @if ($grouped)
         @if (! count($live) && ! count($running) && $history->items->isEmpty())
             <x-emptystate message="Noch nichts ausgerollt.">
@@ -111,4 +113,5 @@
     @else
         @include('modules.proxapps.partials.deployment-table', ['page' => $deployments])
     @endif
+    </x-loading-area>
 </div>

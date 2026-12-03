@@ -68,6 +68,8 @@
         </p>
     @endif
 
+    {{-- dims while a filter or "Ältere laden" loads (not on the live poll) --}}
+    <x-loading-area target="host, status, ip, q, hideBots, hidden, client, clearDay, clearCountry, filterBy, hideClient, showClient, showAllClients, onlyClient, clearClient, older">
     @if ($loadError)
         <x-callout title="Zugriffe konnten nicht geladen werden" ton="gelb" class="m-3">{{ $loadError }}</x-callout>
     @endif
@@ -148,9 +150,10 @@
             </table>
             @if ($more)
                 <div class="border-t border-gray-100 p-3 text-center dark:border-gray-700">
-                    <x-input.button type="button" size="sm" color="gray" wire:click="older">Ältere laden</x-input.button>
+                    <x-input.button type="button" size="sm" color="gray" wire:click="older" loading="older">Ältere laden</x-input.button>
                 </div>
             @endif
         </x-panel>
     @endif
+    </x-loading-area>
 </div>

@@ -263,20 +263,14 @@
 
     <div class="m-3 flex flex-wrap items-center justify-between gap-2">
         {{-- while searching the tabs count the hits --}}
-        <div class="flex flex-wrap gap-1" role="group" aria-label="Art" @if ($searching) data-search-counts @endif>
-            @foreach (['' => 'Alle'] + Hosts::KINDS as $k => $label)
-                <button type="button" wire:click="filter('{{ $k }}')" aria-pressed="{{ $kindFilter === $k ? 'true' : 'false' }}"
-                    @class(['rounded-lg px-3 py-1.5 text-sm transition-colors',
-                        'bg-cerulean-600 text-white' => $kindFilter === $k,
-                        'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700 dark:hover:bg-gray-700' => $kindFilter !== $k])>
-                    {{ $label }} ({{ $k === '' ? count($found) : ($counts[$k] ?? 0) }})
-                </button>
-            @endforeach
-        </div>
+        <x-segments variant="chips" :options="collect(['' => 'Alle'] + Hosts::KINDS)->map(fn ($label, $k) => $label.' ('.($k === '' ? count($found) : ($counts[$k] ?? 0)).')')->all()"
+            :active="$kindFilter" action="filter" label="Art" :data-search-counts="$searching" />
         @if ($hosts)
             <x-input.search wire:model.live.debounce.250ms="q" placeholder="Hosts durchsuchen …" class="w-full sm:w-72" />
         @endif
     </div>
+    {{-- dims while the kind or the search loads (not on the poll) --}}
+    <x-loading-area target="filter, q, resetSearch">
     @if ($daily['missing'])
         <p class="mx-3 -mt-1 mb-2 text-xs text-gray-500 dark:text-gray-400" data-daily-missing>Aufrufe pro Tag: braucht PK95 Proxy {{ \App\Modules\Proxy\Daily::MIN_VERSION }}</p>
     @endif
@@ -452,4 +446,5 @@
             </table>
         </x-panel>
     @endif
+    </x-loading-area>
 </div>

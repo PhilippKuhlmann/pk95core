@@ -52,6 +52,8 @@
             @endif
         </div>
         <p class="mx-3 mt-1 text-xs text-gray-500 dark:text-gray-400">Eine einzelne Datei lässt sich nicht schließen. Hängt eine Datei, trenne die Sitzung, zu der sie gehört.</p>
+        {{-- dims while the share filter loads (not on the poll) --}}
+        <x-loading-area target="share">
         @if ($filesError)
             <p class="m-3 text-sm text-amber-800 dark:text-amber-300">{{ $filesError }}</p>
         @elseif (! $files)
@@ -75,5 +77,6 @@
                 </table>
             </x-panel>
         @endif
+        </x-loading-area>
     @endif
 </div>

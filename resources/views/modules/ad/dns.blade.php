@@ -83,6 +83,9 @@
                 <button type="button" wire:click="resetFilters" class="text-sm text-cerulean-700 hover:underline dark:text-cerulean-300">Filter zurücksetzen</button>
             @endif
         </div>
+
+        {{-- dims while a filter loads --}}
+        <x-loading-area target="zone, type, q, resetFilters">
         @if (! empty($current['system']))
             <x-callout title="Systemzone" class="m-3">{{ $zoneName }} enthält nur Einträge, die Active Directory selbst verwaltet. Sie lassen sich hier ansehen, aber nicht ändern.</x-callout>
         @endif
@@ -143,5 +146,6 @@
                 </table>
             </x-panel>
         @endif
+        </x-loading-area>
     @endif
 </div>

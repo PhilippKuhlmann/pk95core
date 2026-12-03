@@ -31,13 +31,7 @@
         <x-panel class="m-3" polster="keins" data-country-table>
             <div class="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
                 <div class="font-DINPro-bold text-gray-900 dark:text-gray-100">Länder im Netz</div>
-                <div class="flex flex-wrap gap-1" role="group" aria-label="Zeitraum">
-                    @foreach (Overview::RANGES as $h => $label)
-                        <button type="button" wire:click="$set('hours', {{ $h }})" aria-pressed="{{ $hours === $h ? 'true' : 'false' }}"
-                            @class(['rounded-lg px-3 py-1.5 text-sm transition-colors', 'bg-cerulean-600 text-white' => $hours === $h,
-                                'border border-gray-200 bg-white text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700' => $hours !== $h])>{{ $label }}</button>
-                    @endforeach
-                </div>
+                <x-segments variant="chips" :options="Overview::RANGES" :active="$hours" model="hours" label="Zeitraum" />
             </div>
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pt-3">
                 <x-input.search wire:model.live.debounce.250ms="q" placeholder="Länder durchsuchen …" class="w-full sm:w-64" />
@@ -54,6 +48,8 @@
             </div>
             <x-input.fehler feld="countries" class="px-4 pt-2" />
 
+            {{-- dims while the range, the search or the filter loads --}}
+            <x-loading-area target="hours, q, onlyBlocked, resetSearch">
             @if ($rows === [] && (trim($q) !== '' || $onlyBlocked))
                 <div class="m-4 flex flex-col items-center gap-2 rounded-xl border border-dashed border-gray-300 px-4 py-6 text-center dark:border-gray-600" data-search-empty>
                     <p class="text-sm text-gray-700 dark:text-gray-300">
@@ -108,6 +104,7 @@
                     </table>
                 </div>
             @endif
+            </x-loading-area>
             <p class="px-4 py-3 {{ $muted }}">
                 {{ $total === 1 ? '1 Land' : $total.' Länder' }}, sortiert nach allen Anfragen{{ $unknown > 0 ? ' · '.Fmt::num($unknown).' Antworten ohne Land (private oder unbekannte Adressen)' : '' }}{{ $unknownBlocked > 0 ? ' · '.Fmt::num($unknownBlocked).' geblockt ohne bekanntes Land' : '' }}.
                 @if (! $split) Geblockte Länder ab PK95 DNS {{ CountrySplit::MIN_VERSION }}. @endif

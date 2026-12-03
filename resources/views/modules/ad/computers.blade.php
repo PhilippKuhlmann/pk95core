@@ -55,6 +55,8 @@
             @endif
         </div>
 
+        {{-- dims while a filter loads --}}
+        <x-loading-area target="q, ou, resetFilters">
         @if (! $rows && ! $loadError)
             <x-emptystate :message="$q !== '' || $ou !== '' ? 'Keine passenden Computer.' : 'Noch kein Computer ist der Domäne beigetreten.'" />
         @elseif ($rows)
@@ -104,5 +106,6 @@
                 @endif
             </x-panel>
         @endif
+        </x-loading-area>
     @endif
 </div>
