@@ -16,12 +16,7 @@
         <x-slot:sub>
             @if ($d) Stand {{ Fmt::time($d['computed_at']) }} <span tabindex="0" role="img" aria-label="Lange Zeiträume werden seltener neu berechnet, um den Server zu schonen." data-tip="Lange Zeiträume werden seltener neu berechnet, um den Server zu schonen." class="cursor-help rounded focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cerulean-500">ⓘ</span> @endif
         </x-slot:sub>
-        <div class="flex rounded-lg border border-gray-200 bg-white p-0.5 dark:border-gray-700 dark:bg-gray-800" role="group" aria-label="Zeitraum">
-            @foreach (Overview::RANGES as $id => $label)
-                <button type="button" wire:click="setRange('{{ $id }}')" aria-pressed="{{ $range === $id ? 'true' : 'false' }}"
-                    @class(['rounded-md px-3 py-1 text-sm', 'bg-cerulean-600 text-white' => $range === $id, 'text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700' => $range !== $id])>{{ $label }}</button>
-            @endforeach
-        </div>
+        <x-segments :options="Overview::RANGES" :active="$range" action="setRange" label="Zeitraum" />
     </x-page-header>
 
     {{-- filters below the header (like the DNS overview: title left, range right) --}}
@@ -65,6 +60,8 @@
         </div>
     @endif
 
+    {{-- dims while the range or a filter loads (not on the poll) --}}
+    <x-loading-area target="setRange, host, hideBots">
     @if ($d && $d['requests'] === 0)
         <x-panel class="m-3" polster="weit">
             <div class="text-center">
@@ -264,4 +261,5 @@
             @include('modules.proxy.partials.top-card', ['title' => 'Verweise', 'items' => $d['referers']])
         </div>
     @endif
+    </x-loading-area>
 </div>

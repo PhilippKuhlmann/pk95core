@@ -140,6 +140,101 @@ textarea::placeholder {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+/* Reload feedback while a user action loads new data (x-loading-area, x-segments, x-tabs,
+   x-input.search, x-input.combobox). Livewire sets aria-busy only after 150 ms
+   (wire:loading.delay.short.attr) and only for the wire:target of the user's switchers and
+   filters, never for polls: fast changes do not flicker, a poll never dims anything.
+   The area dims (nothing moves) and shows a small spinner at its top right. */
+@layer components {
+  .loading-area { position: relative; }
+  .loading-area > * { transition: opacity 150ms ease-out; }
+  .loading-area[aria-busy="true"] > * { opacity: 0.5; pointer-events: none; }
+  .loading-area[aria-busy="true"]::after {
+    content: "";
+    position: absolute;
+    top: 0.75rem;
+    right: 1.5rem;
+    z-index: 10;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 9999px;
+    border: 3px solid var(--color-gray-200);
+    border-top-color: var(--color-cerulean-600);
+    background-color: #fff;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+    animation: loading-in 150ms ease-out both, loading-spin 700ms linear infinite;
+  }
+  .dark .loading-area[aria-busy="true"]::after {
+    border-color: var(--color-gray-600);
+    border-top-color: var(--color-cerulean-400);
+    background-color: var(--color-gray-800);
+  }
+  /* a small spinner in place of an icon (search field, combobox) */
+  .loading-spinner {
+    display: inline-block;
+    border-radius: 9999px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    animation: loading-spin 700ms linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .loading-area[aria-busy="true"]::after, .loading-spinner { animation: none; }
+  }
+}
+
+/* The clicked option of a switcher (Livewire marks the clicked element with data-loading at
+   once) looks chosen right away, the old one no longer; after 150 ms its label gives way to a
+   spinner. Not in a layer: it has to win over the utilities of the buttons. */
+[data-segments]:has(> [data-loading]) > [aria-pressed="true"]:not([data-loading]) { background-color: transparent; color: var(--color-gray-700); }
+[data-segments="chips"]:has(> [data-loading]) > [aria-pressed="true"]:not([data-loading]) { background-color: #fff; border-color: var(--color-gray-200); }
+.dark [data-segments]:has(> [data-loading]) > [aria-pressed="true"]:not([data-loading]) { background-color: transparent; color: var(--color-gray-300); }
+.dark [data-segments="chips"]:has(> [data-loading]) > [aria-pressed="true"]:not([data-loading]) { background-color: var(--color-gray-800); border-color: var(--color-gray-700); }
+[data-segments] > [data-loading] { background-color: var(--color-cerulean-600); border-color: var(--color-cerulean-600); color: #fff; }
+[role="tablist"]:has(> [data-loading]) > [aria-selected="true"]:not([data-loading]) { background-color: transparent; box-shadow: none; color: var(--color-gray-600); }
+.dark [role="tablist"]:has(> [data-loading]) > [aria-selected="true"]:not([data-loading]) { color: var(--color-gray-300); }
+[role="tablist"] > [data-loading] { background-color: #fff; color: var(--color-gray-900); box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); }
+.dark [role="tablist"] > [data-loading] { background-color: var(--color-gray-700); color: #fff; }
+:is([data-segments], [role="tablist"])[aria-busy="true"] > [data-loading] { position: relative; color: transparent; }
+:is([data-segments], [role="tablist"])[aria-busy="true"] > [data-loading]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 9999px;
+  border: 2px solid #fff;
+  border-right-color: transparent;
+  animation: loading-in 150ms ease-out both, loading-spin 700ms linear infinite;
+}
+[data-busy-button][aria-busy="true"] { position: relative; color: transparent; }
+[data-busy-button][aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 9999px;
+  border: 2px solid #fff;
+  border-right-color: transparent;
+  animation: loading-in 150ms ease-out both, loading-spin 700ms linear infinite;
+}
+[data-busy-button="dark"][aria-busy="true"]::after { border-color: var(--color-gray-500); border-right-color: transparent; }
+.dark [data-busy-button="dark"][aria-busy="true"]::after { border-color: var(--color-gray-300); border-right-color: transparent; }
+[role="tablist"][aria-busy="true"] > [data-loading]::after { border-color: var(--color-cerulean-600); border-right-color: transparent; }
+.dark [role="tablist"][aria-busy="true"] > [data-loading]::after { border-color: var(--color-cerulean-300); border-right-color: transparent; }
+@media (prefers-reduced-motion: reduce) {
+  :is([data-segments], [role="tablist"])[aria-busy="true"] > [data-loading]::after, [data-busy-button][aria-busy="true"]::after { animation: none; }
+}
+@keyframes loading-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes loading-spin {
+  to { transform: rotate(360deg); }
+}
 @keyframes skeleton-shimmer {
   from { background-position: 130% 0; }
   to { background-position: -60% 0; }

@@ -131,6 +131,8 @@
         </x-modal>
     @endif
 
+    {{-- dims while the search loads (not on the poll) --}}
+    <x-loading-area target="search">
     @if (! $loadError && $total === 0 && $editing === null)
         <x-emptystate message="{{ $search !== '' ? 'Kein Monitor passt zur Suche.' : 'Noch keine Monitore. Lege den ersten an.' }}" />
     @endif
@@ -226,4 +228,5 @@
             </x-panel>
         </div>
     @endforeach
+    </x-loading-area>
 </div>

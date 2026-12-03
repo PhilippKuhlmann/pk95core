@@ -14,12 +14,7 @@
         @if ($status)
             <x-slot:sub>PK95 DNS {{ $status['version'] }} · DNS auf {{ $status['dns']['listen'] ?? '–' }}</x-slot:sub>
         @endif
-        <div class="flex rounded-lg border border-gray-200 bg-white p-0.5 dark:border-gray-700 dark:bg-gray-800" role="group" aria-label="Zeitraum">
-            @foreach (Overview::RANGES as $h => $label)
-                <button type="button" wire:click="setRange({{ $h }})" aria-pressed="{{ $hours === $h ? 'true' : 'false' }}"
-                    @class(['rounded-md px-3 py-1 text-sm', 'bg-cerulean-600 text-white' => $hours === $h, 'text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700' => $hours !== $h])>{{ $label }}</button>
-            @endforeach
-        </div>
+        <x-segments :options="Overview::RANGES" :active="$hours" action="setRange" label="Zeitraum" />
     </x-page-header>
 
     @if ($loadError)
@@ -92,6 +87,8 @@
         </x-panel>
     @endif
 
+    {{-- dims while the range loads (not on the poll) --}}
+    <x-loading-area target="setRange">
     @if ($stats)
         @php
             $t = $stats['totals'];
@@ -205,4 +202,5 @@
                 'rows' => array_map(fn ($r) => ['label' => $r['address'], 'count' => $r['count'], 'note' => Fmt::ms($r['avg_ms'])], $stats['top_upstreams'])])
         </div>
     @endif
+    </x-loading-area>
 </div>

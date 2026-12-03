@@ -217,6 +217,8 @@
         @endif
     </div>
 
+    {{-- dims while a filter loads --}}
+    <x-loading-area target="zone, type, q, resetFilters, showZone">
     @if (! $rows && ! $loadError)
         <x-panel class="m-3" polster="weit">
             <div class="text-center">
@@ -292,4 +294,5 @@
             </table>
         </x-panel>
     @endif
+    </x-loading-area>
 </div>

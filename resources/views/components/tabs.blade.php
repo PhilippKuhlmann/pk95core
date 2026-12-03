@@ -2,12 +2,14 @@
     Tabs of a page, in the look of the GPO dialog: a grey bar, the active tab white. Below sm the
     bar scrolls sideways itself (not the page).
       <x-tabs :tabs="['a' => 'Erster', 'b' => 'Zweiter']" :active="$tab" action="show" />
-    action: Livewire method called with the key of the tab.
+    action: Livewire method called with the key of the tab. While it loads, the clicked tab looks
+    chosen at once and shows a spinner after 150 ms (role="tablist" in app.css).
 --}}
 @props(['tabs' => [], 'active' => '', 'action' => 'show', 'label' => 'Bereiche'])
 
 <div {{ $attributes->merge(['class' => 'max-w-full overflow-x-auto']) }}>
-    <div role="tablist" aria-label="{{ $label }}" class="inline-flex min-w-full gap-1 rounded-lg bg-gray-100 p-1 sm:min-w-0 dark:bg-gray-900/60">
+    <div role="tablist" aria-label="{{ $label }}" class="inline-flex min-w-full gap-1 rounded-lg bg-gray-100 p-1 sm:min-w-0 dark:bg-gray-900/60"
+        wire:loading.delay.short.attr="aria-busy" wire:target="{{ $action }}">
         @foreach ($tabs as $key => $tabLabel)
             <button type="button" role="tab" aria-selected="{{ $active === $key ? 'true' : 'false' }}" data-tab="{{ $key }}"
                 wire:click="{{ $action }}('{{ $key }}')"

@@ -27,6 +27,8 @@
         @endif
     </div>
 
+    {{-- dims while a filter or "Mehr laden" loads (not on the poll "reload") --}}
+    <x-loading-area target="search, client, status, resetFilters, filterClient, more, clear">
     @if ($loadError)
         <x-callout title="Abfragen konnten nicht geladen werden" ton="gelb" class="m-3">{{ $loadError }}</x-callout>
     @endif
@@ -113,9 +115,10 @@
             <div class="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 p-3 text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
                 <span>{{ Fmt::plural(count($rows), 'Abfrage', 'Abfragen') }} geladen</span>
                 @if ($nextBefore > 0)
-                    <x-input.button type="button" size="sm" color="gray" wire:click="more">Mehr laden</x-input.button>
+                    <x-input.button type="button" size="sm" color="gray" wire:click="more" loading="more">Mehr laden</x-input.button>
                 @endif
             </div>
         </x-panel>
     @endif
+    </x-loading-area>
 </div>

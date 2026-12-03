@@ -95,6 +95,8 @@
             @endif
         </div>
 
+        {{-- dims while a filter loads --}}
+        <x-loading-area target="q, ou, type, scope, resetFilters">
         @if (! $rows && ! $loadError)
             <x-emptystate :message="$filtered ? 'Keine passenden Gruppen.' : 'Noch keine Gruppen.'" />
         @elseif ($rows)
@@ -136,5 +138,6 @@
                 @endif
             </x-panel>
         @endif
+        </x-loading-area>
     @endif
 </div>
