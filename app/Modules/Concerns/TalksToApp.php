@@ -56,22 +56,24 @@ trait TalksToApp
 
     /**
      * GET for render(): data or null, plus the reason when it failed (shown in the page,
-     * not as a toast, because polling would repeat it).
+     * not as a toast, because polling would repeat it) and whether the app only took too
+     * long (then the page can offer to try again).
      *
      * @param  array<string, mixed>|string  $query  string: sent as it is (repeated keys)
-     * @return array{0: mixed, 1: ?string}
+     * @param  int|null  $timeout  seconds for this request; null: the usual timeout
+     * @return array{0: mixed, 1: ?string, 2: bool}
      */
-    protected function load(string $path, array|string $query = []): array
+    protected function load(string $path, array|string $query = [], ?int $timeout = null): array
     {
         try {
-            $response = $this->installedApp->client()->get($path, $query);
+            $response = $this->installedApp->client()->get($path, $query, $timeout);
         } catch (AppException $e) {
-            return [null, $e->getMessage()];
+            return [null, $e->getMessage(), $e->timedOut()];
         }
         if (! $response->successful()) {
-            return [null, (string) ($response->json('error') ?? "Die App antwortet mit HTTP {$response->status()}.")];
+            return [null, (string) ($response->json('error') ?? "Die App antwortet mit HTTP {$response->status()}."), false];
         }
 
-        return [$response->json(), null];
+        return [$response->json(), null, false];
     }
 }

@@ -248,7 +248,7 @@ class Security extends Component
         if (is_array($traffic)) {
             return $traffic;
         }
-        [$stats] = $this->load('/api/stats', ['range' => '7d']);
+        [$stats] = $this->load('/api/stats', ['range' => '7d'], Overview::statsTimeout('7d'));
         if (! is_array($stats)) {
             return [];
         }

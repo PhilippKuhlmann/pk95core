@@ -17,10 +17,12 @@ use App\Modules\Proxy\Streams;
 use App\Modules\Proxy\Views;
 use App\Modules\Proxy\Visitors;
 use App\Modules\Proxy\WebFirewall;
+use App\Services\Apps\AppException;
 use App\Services\Certsync\Certsync;
 use App\Services\Dashboard\AppFigures;
 use App\Services\Dashboard\Problems;
 use App\Support\Settings;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
@@ -42,8 +44,11 @@ class ProxyModuleTest extends FeatureTestCase
 
     private InstalledApp $installed;
 
-    /** @var list<array{method: string, path: string, query: string, body: mixed}> */
+    /** @var list<array{method: string, path: string, query: string, body: mixed, timeout: mixed}> */
     private array $calls = [];
+
+    /** /api/stats takes longer than the timeout (cURL error 28) */
+    private bool $statsTimesOut = false;
 
     /** @var array<int, array<string, mixed>> */
     private array $hosts = [];
@@ -263,7 +268,7 @@ class ProxyModuleTest extends FeatureTestCase
         ]);
         $this->hosts[1] = $this->host(1, ['app.example.de'], ['enabled' => true]);
         $this->hosts[2] = $this->host(2, ['alt.example.de'], ['kind' => 'redirect', 'redirect_url' => 'https://neu.example.de']);
-        Http::fake(['host.docker.internal:8090/*' => fn (Request $r) => $this->panel($r)]);
+        Http::fake(['host.docker.internal:8090/*' => fn (Request $r, array $options) => $this->panel($r, $options)]);
         // pages render fully here; the lazy placeholder has its own test
         Livewire::withoutLazyLoading();
     }
@@ -284,11 +289,14 @@ class ProxyModuleTest extends FeatureTestCase
         ];
     }
 
-    private function panel(Request $r)
+    private function panel(Request $r, array $options = [])
     {
         $url = parse_url($r->url());
         $path = $url['path'];
-        $this->calls[] = ['method' => $r->method(), 'path' => $path, 'query' => $url['query'] ?? '', 'body' => $r->data()];
+        $this->calls[] = ['method' => $r->method(), 'path' => $path, 'query' => $url['query'] ?? '', 'body' => $r->data(), 'timeout' => $options['timeout'] ?? null];
+        if ($this->statsTimesOut && $path === '/api/stats') {
+            return Http::failedConnection('cURL error 28: Operation timed out after 30001 milliseconds with 0 bytes received (see https://curl.haxx.se/libcurl/c/libcurl-errors.html) for http://host.docker.internal:8090/api/stats?range=30d')($r);
+        }
         $now = (int) (microtime(true) * 1000);
         if ($waf = $this->wafRoute($r, $path)) {
             return $waf;
@@ -1336,12 +1344,63 @@ class ProxyModuleTest extends FeatureTestCase
         $this->assertMatchesRegularExpression('/role="group" aria-label="Zeitraum" data-segments="joined"\s+wire:loading\.delay\.short\.attr="aria-busy" wire:target="setRange"/', $html);
         $this->assertStringContainsString('wire:click="setRange(&#039;7d&#039;)" aria-pressed="false"', $html);
         // the data below the filters dims for the range and the filters, the WAF card and the header do not
-        $this->assertStringContainsString('wire:target="setRange, host, hideBots" data-loading-area', $html);
+        $this->assertStringContainsString('wire:target="setRange, host, hideBots, retry" data-loading-area', $html);
         $this->assertStringContainsString('wire:target="host"', $html);
         $this->assertSame(1, substr_count($html, 'data-loading-area'));
         // the poll ($refresh every 30 s) is no target
         $this->assertStringContainsString('wire:poll.30s>', $html);
         $this->assertStringNotContainsString('wire:target="$refresh"', $html);
+    }
+
+    public function test_overview_gives_the_long_ranges_more_time_for_the_statistics(): void
+    {
+        $timeouts = function (string $range) {
+            $this->calls = [];
+            Livewire::test(Overview::class, ['installedApp' => $this->installed])->call('setRange', $range);
+
+            return array_values(array_unique(array_map(fn ($c) => $c['timeout'], array_filter($this->calls, fn ($c) => $c['path'] === '/api/stats'))));
+        };
+
+        // 7 and 30 days: 30 s (the panel computes them slowly while its cache is cold), else the usual 10 s
+        $this->assertSame([10, 30], $timeouts('30d'), 'mount with 24h, then 30 days');
+        $this->assertSame([10, 30], $timeouts('7d'));
+        $this->assertSame([10], $timeouts('1h'));
+        $this->assertSame(30, Overview::statsTimeout('30d'));
+        $this->assertNull(Overview::statsTimeout('24h'));
+        // the other calls of the page keep the usual timeout
+        $this->assertSame([10], array_values(array_unique(array_map(fn ($c) => $c['timeout'], array_filter($this->calls, fn ($c) => $c['path'] !== '/api/stats')))));
+    }
+
+    public function test_a_statistics_timeout_says_so_plainly_and_offers_to_retry(): void
+    {
+        $this->statsTimesOut = true;
+        $page = Livewire::test(Overview::class, ['installedApp' => $this->installed])->call('setRange', '30d')
+            ->assertSeeHtml('data-stats-timeout')
+            ->assertSee('Die Statistik für 30 Tage braucht gerade zu lange. Bitte gleich noch einmal versuchen.')
+            ->assertSeeHtml('wire:click="retry"')->assertSee('Erneut laden')
+            ->assertDontSee('Statistik konnte nicht geladen werden');
+        // the cURL message only in the tooltip
+        $html = $page->html();
+        $this->assertMatchesRegularExpression('/data-tip="App nicht erreichbar \([^"]*cURL error 28[^"]*">Die Statistik/', $html);
+        $this->assertSame(1, substr_count($html, 'cURL error 28'));
+
+        // "Erneut laden" loads again (and the area dims for it, not for the poll)
+        $this->assertStringContainsString('wire:target="setRange, host, hideBots, retry"', $html);
+        $this->statsTimesOut = false;
+        $page->call('retry')->assertDontSeeHtml('data-stats-timeout')->assertSee('Anfragen im Zeitverlauf');
+    }
+
+    public function test_only_a_timeout_counts_as_taking_too_long(): void
+    {
+        $this->assertTrue((new AppException('x', previous: new ConnectionException('cURL error 28: Operation timed out after 10001 milliseconds')))->timedOut());
+        // refused or unknown: no use trying again in a moment, the page shows the message
+        $this->assertFalse((new AppException('x', previous: new ConnectionException('cURL error 7: Failed to connect')))->timedOut());
+        $this->assertFalse((new AppException('x'))->timedOut());
+
+        // the timeout of one request, else the client's
+        $client = $this->installed->client();
+        $this->assertSame(30, $client->request(30)->getOptions()['timeout']);
+        $this->assertSame(10, $client->request()->getOptions()['timeout']);
     }
 
     public function test_overview_uses_the_real_end_of_a_bucket_on_the_day_the_clocks_go_back(): void

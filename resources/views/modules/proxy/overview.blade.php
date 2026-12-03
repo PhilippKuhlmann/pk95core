@@ -25,7 +25,15 @@
         <x-input.checkbox label="Bots ausblenden" wire:model.live="hideBots" />
     </div>
 
-    @if ($loadError)
+    @if ($loadError && $timedOut)
+        {{-- the panel computes long ranges slowly while its cache is cold: a plain text and a retry, the cURL message only in the tooltip --}}
+        <x-callout title="Statistik braucht zu lange" ton="gelb" class="m-3" data-stats-timeout>
+            <span data-tip="{{ $loadError }}">Die Statistik für {{ Overview::RANGES[$range] }} braucht gerade zu lange. Bitte gleich noch einmal versuchen.</span>
+            <x-slot:aktionen>
+                <x-input.button type="button" size="sm" color="gray" wire:click="retry" loading="retry">Erneut laden</x-input.button>
+            </x-slot:aktionen>
+        </x-callout>
+    @elseif ($loadError)
         <x-callout title="Statistik konnte nicht geladen werden" ton="gelb" class="m-3">{{ $loadError }}</x-callout>
     @endif
 
@@ -61,7 +69,7 @@
     @endif
 
     {{-- dims while the range or a filter loads (not on the poll) --}}
-    <x-loading-area target="setRange, host, hideBots">
+    <x-loading-area target="setRange, host, hideBots, retry" slow="Lange Zeiträume brauchen etwas …">
     @if ($d && $d['requests'] === 0)
         <x-panel class="m-3" polster="weit">
             <div class="text-center">
