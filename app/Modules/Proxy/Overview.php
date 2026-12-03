@@ -35,6 +35,15 @@ class Overview extends Component
 
     public const RANGES = ['1h' => '1 Std.', '24h' => '24 Std.', '7d' => '7 Tage', '30d' => '30 Tage'];
 
+    /**
+     * Ranges the panel computes slowly while its cache is cold (measured: 7 days ~6 s, 30 days
+     * ~14 s, before the day rollups of PK95 Proxy 1.10.0): they may take up to SLOW_TIMEOUT
+     * seconds instead of the usual app timeout.
+     */
+    public const SLOW_RANGES = ['7d', '30d'];
+
+    public const SLOW_TIMEOUT = 30;
+
     public const SERIES = [
         's2xx' => ['2xx Erfolg', 'fill-cerulean-600', 'bg-cerulean-600'],
         's3xx' => ['3xx Weiterleitung', 'fill-cerulean-300', 'bg-cerulean-300'],
@@ -54,10 +63,19 @@ class Overview extends Component
         $this->range = isset(self::RANGES[$range]) ? $range : '24h';
     }
 
+    /** "Erneut laden" after a timeout: the render loads the figures again. */
+    public function retry(): void {}
+
+    /** Timeout of /api/stats for a range: longer for the slow ranges, else the usual one. */
+    public static function statsTimeout(string $range): ?int
+    {
+        return in_array($range, self::SLOW_RANGES, true) ? self::SLOW_TIMEOUT : null;
+    }
+
     public function render()
     {
         $query = ['range' => $this->range] + array_filter(['host' => $this->host, 'hide_bots' => $this->hideBots ? '1' : null]);
-        [$d, $error] = $this->load('/api/stats', $query);
+        [$d, $error, $timedOut] = $this->load('/api/stats', $query, self::statsTimeout($this->range));
         [$security] = $this->load('/api/security');
         [$hosts] = $this->load('/api/hosts');
         $configured = collect(is_array($hosts) ? $hosts : [])->flatMap(fn ($h) => $h['domains'])->unique()->sort()->values()->all();
@@ -71,6 +89,7 @@ class Overview extends Component
             'configured' => $configured,
             'logBase' => route('apps.page', [$this->installedApp, 'log']),
             'loadError' => $error,
+            'timedOut' => $timedOut,
             // the web firewall of today (null: this Proxy has none, no card)
             'waf' => WafToday::load($this->installedApp),
             'bansToday' => WafToday::bansToday(is_array($security) ? $security : null),

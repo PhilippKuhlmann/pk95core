@@ -65,6 +65,14 @@ class LoadingFeedbackTest extends FeatureTestCase
         }
     }
 
+    public function test_a_loading_area_can_say_that_it_takes_a_while(): void
+    {
+        $html = $this->render('<x-loading-area target="setRange" slow="Lange Zeiträume brauchen etwas …"><p>Daten</p></x-loading-area>');
+        // hidden until the area is busy for about 3 s (.loading-slow in app.css), not dimmed itself
+        $this->assertStringContainsString('<p class="loading-slow" role="status" data-loading-slow>Lange Zeiträume brauchen etwas …</p>', $html);
+        $this->assertStringNotContainsString('data-loading-slow', $this->render('<x-loading-area target="setRange">x</x-loading-area>'));
+    }
+
     public function test_tabs_search_combobox_and_load_more_target_their_own_action(): void
     {
         $tabs = $this->render('<x-tabs :tabs="[\'a\' => \'A\', \'b\' => \'B\']" active="a" action="show" />');

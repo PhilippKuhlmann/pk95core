@@ -20,22 +20,27 @@ class AppClient
         private readonly ?int $timeout = null,
     ) {}
 
-    public function request(): PendingRequest
+    /**
+     * @param  int|null  $timeout  seconds for this request; null: the client's (pk95.app_timeout)
+     */
+    public function request(?int $timeout = null): PendingRequest
     {
         return Http::baseUrl($this->baseUrl)
             ->withToken($this->token)
             ->acceptJson()
             ->connectTimeout(3)
-            ->timeout($this->timeout ?? (int) config('pk95.app_timeout', 10));
+            ->timeout($timeout ?? $this->timeout ?? (int) config('pk95.app_timeout', 10));
     }
 
     /**
      * @param  array<string, mixed>|string  $query  a string goes out as it is (repeated keys
      *                                              like exclude_client=a&exclude_client=b)
+     * @param  int|null  $timeout  seconds for this one request (slow reports such as
+     *                             /api/stats over 30 days); null: the usual timeout
      */
-    public function get(string $path, array|string $query = []): Response
+    public function get(string $path, array|string $query = [], ?int $timeout = null): Response
     {
-        return $this->call(fn () => $this->request()->get($path, $query));
+        return $this->call(fn () => $this->request($timeout)->get($path, $query));
     }
 
     /**

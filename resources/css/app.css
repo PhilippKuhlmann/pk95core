@@ -149,7 +149,27 @@ textarea::placeholder {
 @layer components {
   .loading-area { position: relative; }
   .loading-area > * { transition: opacity 150ms ease-out; }
-  .loading-area[aria-busy="true"] > * { opacity: 0.5; pointer-events: none; }
+  .loading-area[aria-busy="true"] > :not(.loading-slow) { opacity: 0.5; pointer-events: none; }
+  /* x-loading-area slow="…": left of the spinner once the loading takes about 3 s
+     (aria-busy comes at 150 ms, the hint fades in 2850 ms later) */
+  .loading-slow { display: none; }
+  .loading-area[aria-busy="true"] > .loading-slow {
+    display: block;
+    position: absolute;
+    top: 0.75rem;
+    right: 3.5rem;
+    z-index: 10;
+    max-width: calc(100% - 5rem);
+    border-radius: 9999px;
+    background-color: #fff;
+    padding: 0.125rem 0.75rem;
+    font-size: var(--text-xs);
+    line-height: 1.25rem;
+    color: var(--color-gray-700);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+    animation: loading-in 150ms ease-out 2850ms both;
+  }
+  .dark .loading-area[aria-busy="true"] > .loading-slow { background-color: var(--color-gray-800); color: var(--color-gray-200); }
   .loading-area[aria-busy="true"]::after {
     content: "";
     position: absolute;
