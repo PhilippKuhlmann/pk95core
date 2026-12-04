@@ -2,6 +2,7 @@
 
 use App\Modules\Ad\AdModule;
 use App\Modules\Dns\DnsModule;
+use App\Modules\Dyndns\DyndnsModule;
 use App\Modules\File\FileModule;
 use App\Modules\ProxApps\ProxAppsModule;
 use App\Modules\Proxy\ProxyModule;
@@ -112,6 +113,7 @@ return [
         'dns' => DnsModule::class,
         'ad' => AdModule::class,
         'file' => FileModule::class,
+        'dyndns' => DyndnsModule::class,
     ],
 
     /*

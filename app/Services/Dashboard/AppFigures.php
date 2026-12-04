@@ -41,7 +41,7 @@ class AppFigures
             return ['ok' => false, 'error' => 'Die App läuft gerade nicht.'];
         }
         $method = match ($app->app_id) {
-            'dns' => 'dns', 'proxy' => 'proxy', 'uptime' => 'uptime', 'proxapps' => 'proxapps', 'ad' => 'ad', 'file' => 'file',
+            'dns' => 'dns', 'proxy' => 'proxy', 'uptime' => 'uptime', 'proxapps' => 'proxapps', 'ad' => 'ad', 'file' => 'file', 'dyndns' => 'dyndns',
             default => null,
         };
         if ($method === null) {
@@ -365,6 +365,45 @@ class AppFigures
             'warnings' => array_map(fn (array $w) => [
                 'text' => 'PK95 File: '.(string) ($w['message'] ?? $w['code'] ?? ''),
                 'page' => in_array($w['code'] ?? '', self::FILE_SHARE_CODES, true) ? 'shares' : 'server',
+                'tone' => ($w['level'] ?? '') === 'critical' ? 'bad' : 'warn',
+            ], $warnings),
+        ];
+    }
+
+    /** warning codes of PK95 DynDNS that are problems on the dashboard → the page that deals with them */
+    public const DYNDNS_PROBLEMS = ['auth_failed' => 'accounts', 'blocked' => 'entries', 'detection_failed' => 'overview', 'cgnat' => 'overview'];
+
+    /**
+     * PK95 DynDNS: the figures of /api/dashboard (addresses, entries, accounts, updates of 24 h,
+     * checks) and as problems the warnings of /api/status with the codes of DYNDNS_PROBLEMS
+     * ("critical" as bad); the others (sources disagree, no IPv6, retrying) stay on its overview.
+     *
+     * @return array<string, mixed>
+     */
+    private function dyndns(InstalledApp $app): array
+    {
+        $client = $app->client();
+        $d = self::json($client->get('/api/dashboard'));
+        $status = self::json($client->get('/api/status'));
+        $warnings = array_values(array_filter((array) ($status['warnings'] ?? []), fn ($w) => is_array($w) && isset(self::DYNDNS_PROBLEMS[$w['code'] ?? ''])));
+
+        return [
+            'ok' => true,
+            'ipv4' => (string) ($d['ipv4'] ?? ''),
+            'ipv6' => (string) ($d['ipv6'] ?? ''),
+            'ipv6Prefix' => (string) ($d['ipv6_prefix'] ?? ''),
+            'lastChange' => (int) ($d['last_ip_change_at'] ?? 0),
+            'entries' => (int) ($d['entries']['total'] ?? 0),
+            'entriesOk' => (int) ($d['entries']['ok'] ?? 0),
+            'entryProblems' => (int) ($d['entries']['problems'] ?? 0),
+            'accounts' => (int) ($d['accounts']['total'] ?? 0),
+            'authFailed' => (int) ($d['accounts']['auth_failed'] ?? 0),
+            'updatesOk' => (int) ($d['updates_24h']['ok'] ?? 0),
+            'updatesFailed' => (int) ($d['updates_24h']['failed'] ?? 0),
+            'lastCheck' => (int) ($d['last_check_at'] ?? 0),
+            'warnings' => array_map(fn (array $w) => [
+                'text' => 'PK95 DynDNS: '.(string) ($w['message'] ?? $w['code']),
+                'page' => self::DYNDNS_PROBLEMS[$w['code']],
                 'tone' => ($w['level'] ?? '') === 'critical' ? 'bad' : 'warn',
             ], $warnings),
         ];

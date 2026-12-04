@@ -8,11 +8,12 @@
     use App\Modules\Proxy\Fmt as ProxyFmt;
     use App\Modules\Proxy\Overview as ProxyOverview;
 
-    $home = ['dns' => 'overview', 'proxy' => 'overview', 'uptime' => 'monitors', 'proxapps' => 'dashboard', 'ad' => 'domain', 'file' => 'server'][$app?->app_id] ?? null;
+    $home = ['dns' => 'overview', 'proxy' => 'overview', 'uptime' => 'monitors', 'proxapps' => 'dashboard', 'ad' => 'domain', 'file' => 'server', 'dyndns' => 'overview'][$app?->app_id] ?? null;
     // PK95 AD and PK95 File show a state, not figures of 24 h: the realm / the server name stand there instead
     $corner = match ($appId) {
         'ad' => ($f['ok'] ?? false) ? ($f['realm'] ?? '') : '',
         'file' => ($f['ok'] ?? false) ? ($f['fqdn'] ?? '') : '',
+        'dyndns' => '',
         default => '24 h',
     };
     $href = $app ? ($home ? route('apps.page', [$app, $home]) : route('apps.show', $app)) : route('apps.index');
@@ -189,6 +190,24 @@
                     · {{ $f['snapshots'] === 1 ? '1 Vorgängerversion' : $f['snapshots'].' Vorgängerversionen' }}@unless ($f['snapshotsOk']) <span class="text-rose-700 dark:text-rose-300">(letzte fehlgeschlagen)</span>@endunless
                 </p>
             </div>
+        @elseif ($appId === 'dyndns')
+            @php $dd = \App\Modules\Dyndns\Overview::class; @endphp
+            <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div><div class="{{ $label }}">Einträge aktuell</div><div class="{{ $value }}">{{ $f['entriesOk'] }} <span class="text-sm font-normal text-gray-500">/ {{ $f['entries'] }}</span></div></div>
+                <div><div class="{{ $label }}">Probleme</div><div @class([$value, 'text-rose-700 dark:text-rose-300' => $f['entryProblems'] > 0]) data-dyndns-problems>{{ $f['entryProblems'] }}</div></div>
+                <div><div class="{{ $label }}">Aktualisiert (24 h)</div><div class="{{ $value }}">{{ $f['updatesOk'] }}@if ($f['updatesFailed'] > 0) <span class="text-sm font-normal text-rose-700 dark:text-rose-300">/ {{ $f['updatesFailed'] }} Fehler</span>@endif</div></div>
+                <div><div class="{{ $label }}">Letzter IP-Wechsel</div><div class="text-sm font-DINPro-bold text-gray-900 dark:text-gray-100" @if ($f['lastChange']) data-tip="{{ $dd::when($f['lastChange']) }}" @endif>{{ $f['lastChange'] ? $dd::ago($f['lastChange']) : '–' }}</div></div>
+            </div>
+            <dl class="mt-3 space-y-0.5 text-xs" data-dyndns-addresses>
+                <div class="flex flex-wrap gap-x-2"><dt class="w-12 shrink-0 text-gray-500 dark:text-gray-400">IPv4</dt><dd class="min-w-0 font-mono break-all text-gray-800 dark:text-gray-200">{{ $f['ipv4'] !== '' ? $f['ipv4'] : '–' }}</dd></div>
+                <div class="flex flex-wrap gap-x-2"><dt class="w-12 shrink-0 text-gray-500 dark:text-gray-400">IPv6</dt><dd class="min-w-0 font-mono break-all text-gray-800 dark:text-gray-200">{{ $f['ipv6'] !== '' ? $f['ipv6'] : '–' }}</dd></div>
+                @if ($f['ipv6Prefix'] !== '')
+                    <div class="flex flex-wrap gap-x-2"><dt class="w-12 shrink-0 text-gray-500 dark:text-gray-400">Präfix</dt><dd class="min-w-0 font-mono break-all text-gray-800 dark:text-gray-200">{{ $f['ipv6Prefix'] }}</dd></div>
+                @endif
+            </dl>
+            @if ($f['authFailed'] > 0)
+                <p class="mt-2 text-xs font-medium text-rose-700 dark:text-rose-300">{{ $f['authFailed'] === 1 ? '1 Konto mit abgelehnter Anmeldung' : $f['authFailed'].' Konten mit abgelehnter Anmeldung' }}</p>
+            @endif
         @elseif ($appId === 'proxapps')
             <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div><div class="{{ $label }}">Apps (LXC)</div><div class="{{ $value }}">{{ $f['deployed'] }}</div></div>
