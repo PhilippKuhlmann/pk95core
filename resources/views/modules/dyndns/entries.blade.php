@@ -3,7 +3,8 @@
     use Illuminate\Support\Js;
     $badge = 'inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium';
     $isNew = $editing === 'new';
-    $dialogTitle = $isNew ? 'Eintrag anlegen' : 'Eintrag '.($form['hostname'] ?? '');
+    $dialogTitle = $isNew ? 'Eintrag anlegen' : 'Eintrag '.Entries::withSuffix((string) ($form['hostname'] ?? ''), $suffix ?? '');
+    $chosenFull = $editing !== null && in_array((string) ($form['account_id'] ?? ''), $fullAccounts ?? [], true);
     $saveLabel = $isNew ? 'Anlegen' : 'Speichern';
     $withIpv6 = ($form['ip_version'] ?? 'ipv4') !== 'ipv4';
     $prefixMode = $withIpv6 && ($form['ipv6_mode'] ?? '') === 'prefix';
@@ -34,15 +35,28 @@
             <x-slot:title>{{ $dialogTitle }}</x-slot:title>
             <div class="mt-2 grid grid-cols-1 gap-4 md:grid-cols-2">
                 <x-field label="Hostname" for="en-host" feld="form.hostname" :required="true"
-                    :hilfe="($form['provider'] ?? '') === 'duckdns' ? 'Bei DuckDNS: name.duckdns.org' : 'Der vollständige Name, z. B. home.example.com.'">
-                    <x-input.text id="en-host" feld="form.hostname" wire:model="form.hostname" maxlength="253" autocomplete="off" spellcheck="false" placeholder="home.example.com" class="mt-1 w-full font-mono" />
+                    :hilfe="$suffix !== '' ? 'Nur der Name vor '.$suffix.'.' : 'Der vollständige Name, z. B. home.example.com.'">
+                    @if ($suffix !== '')
+                        <div class="mt-1 flex" data-hostname-suffix="{{ $suffix }}">
+                            <x-input.text id="en-host" feld="form.hostname" wire:model="form.hostname" maxlength="253" autocomplete="off" spellcheck="false" placeholder="home" class="min-w-0 flex-1 rounded-r-none font-mono" />
+                            <span class="inline-flex items-center rounded-r-lg border border-l-0 border-gray-300 bg-gray-50 px-3 font-mono text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">{{ $suffix }}</span>
+                        </div>
+                    @else
+                        <x-input.text id="en-host" feld="form.hostname" wire:model="form.hostname" maxlength="253" autocomplete="off" spellcheck="false" placeholder="home.example.com" class="mt-1 w-full font-mono" />
+                    @endif
                 </x-field>
                 <x-field label="Konto" for="en-account" feld="form.account_id" :required="true" :hilfe="$provider ? 'Anbieter: '.($provider['name'] ?? '') : null">
                     <x-input.select id="en-account" feld="form.account_id" wire:model.live="form.account_id" class="mt-1">
                         @foreach ($accounts as $a)
-                            <option value="{{ $a['id'] }}">{{ $a['name'] ?? '' }} ({{ Entries::providerName($providers, (string) ($a['provider'] ?? '')) }})</option>
+                            @php $full = in_array((string) $a['id'], $fullAccounts, true); @endphp
+                            <option value="{{ $a['id'] }}" @disabled($full && (string) $a['id'] !== (string) ($form['account_id'] ?? ''))>{{ $a['name'] ?? '' }} ({{ Entries::providerName($providers, (string) ($a['provider'] ?? '')) }}){{ $full ? ' – kein weiterer Eintrag möglich' : '' }}</option>
                         @endforeach
                     </x-input.select>
+                    @if ($chosenFull)
+                        <x-slot:unten>
+                            <p class="mt-1 text-xs text-amber-800 dark:text-amber-300" data-account-full>Mit einem {{ $provider['name'] ?? '' }}-Konto {{ (int) ($provider['max_entries'] ?? 0) === 1 ? 'ist nur ein Eintrag' : 'sind höchstens '.(int) ($provider['max_entries'] ?? 0).' Einträge' }} möglich. Bitte ein anderes Konto wählen oder ein eigenes anlegen.</p>
+                        </x-slot:unten>
+                    @endif
                 </x-field>
                 <x-field label="Adressen" for="en-version" feld="form.ip_version">
                     <x-input.select id="en-version" feld="form.ip_version" wire:model.live="form.ip_version" class="mt-1">
@@ -63,6 +77,8 @@
                         <x-slot:unten>
                             @if ($preview)
                                 <p class="mt-1 text-xs text-gray-600 dark:text-gray-300" data-iid-preview>Mit dem aktuellen Präfix: <span class="font-mono">{{ $preview }}</span></p>
+                            @elseif ($preview === '')
+                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400" data-iid-preview>Keine Vorschau: Die Interface-ID ist (noch) ungültig, oder es ist noch kein IPv6-Präfix bekannt.</p>
                             @endif
                         </x-slot:unten>
                     </x-field>

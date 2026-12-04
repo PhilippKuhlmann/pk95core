@@ -11,7 +11,10 @@ use Livewire\Component;
  * PK95 DynDNS → Einträge: the DNS names kept up to date, each with an account (and so a
  * provider), IPv4/IPv6/both, IPv6 as the LXC's own address or prefix + interface ID (a host
  * behind the router, with a preview of the resulting address from GET /api/interfaces?iid=) and
- * the provider's entry options (entry_fields of GET /api/providers). „Jetzt aktualisieren“
+ * the provider's entry options (entry_fields of GET /api/providers). The provider also sets the
+ * allowed IP versions (ip_versions), a fixed hostname ending (hostname_suffix, e.g. DuckDNS:
+ * the form holds only the part before it) and the entries per account (max_entries, IONOS: 1).
+ * „Jetzt aktualisieren“
  * (202, 409 while blocked or within 60 s), „Sperre zurücksetzen“ for a blocked entry, delete
  * (the record at the provider stays).
  */
@@ -54,12 +57,15 @@ class Entries extends Component
     {
         $this->resetErrorBag();
         $accounts = $this->accounts();
-        $first = $accounts[0] ?? null;
+        [$providers] = $this->providers();
+        // the first account that can take another entry
+        $first = collect($accounts)->first(fn ($a) => ! self::accountFull($a, $providers)) ?? ($accounts[0] ?? null);
         $this->form = self::blank();
         if ($first !== null) {
             $this->form['account_id'] = (string) $first['id'];
             $this->form['provider'] = (string) ($first['provider'] ?? '');
             $this->form['options'] = $this->optionsFor($this->form['provider'], []);
+            $this->form['ip_version'] = self::versionsOf($providers[$this->form['provider']] ?? null)[0];
         }
         $this->editing = 'new';
     }
@@ -73,8 +79,9 @@ class Entries extends Component
         }
         $entry = (array) $response->json();
         $provider = (string) ($entry['provider'] ?? '');
+        [$providers] = $this->providers();
         $this->form = [
-            'hostname' => (string) ($entry['hostname'] ?? ''),
+            'hostname' => self::withoutSuffix((string) ($entry['hostname'] ?? ''), self::suffixOf($providers[$provider] ?? null)),
             'account_id' => (string) ($entry['account_id'] ?? ''),
             'provider' => $provider,
             'ip_version' => (string) ($entry['ip_version'] ?? 'ipv4'),
@@ -86,18 +93,22 @@ class Entries extends Component
         $this->editing = (string) $id;
     }
 
-    /** another account may mean another provider: other options and families */
+    /** another account may mean another provider: other options, IP versions and hostname ending */
     public function updatedFormAccountId(): void
     {
+        [$providers] = $this->providers();
         $account = collect($this->accounts())->firstWhere('id', (int) ($this->form['account_id'] ?? 0));
         $provider = (string) ($account['provider'] ?? '');
-        if ($provider !== ($this->form['provider'] ?? '')) {
+        $old = (string) ($this->form['provider'] ?? '');
+        if ($provider !== $old) {
+            $full = self::withSuffix((string) $this->form['hostname'], self::suffixOf($providers[$old] ?? null));
+            $this->form['hostname'] = self::withoutSuffix($full, self::suffixOf($providers[$provider] ?? null));
             $this->form['provider'] = $provider;
             $this->form['options'] = $this->optionsFor($provider, (array) ($this->form['options'] ?? []));
         }
-        $families = $this->families($provider);
-        if (! in_array($this->form['ip_version'], self::versionsFor($families), true)) {
-            $this->form['ip_version'] = self::versionsFor($families)[0] ?? 'ipv4';
+        $versions = self::versionsOf($providers[$provider] ?? null);
+        if (! in_array($this->form['ip_version'], $versions, true)) {
+            $this->form['ip_version'] = $versions[0];
         }
     }
 
@@ -114,7 +125,8 @@ class Entries extends Component
         }
         $this->resetErrorBag();
         [$providers] = $this->providers();
-        $body = self::toApi($this->form, (array) ($providers[$this->form['provider'] ?? '']['entry_fields'] ?? []));
+        $provider = $providers[$this->form['provider'] ?? ''] ?? null;
+        $body = self::toApi($this->form, (array) ($provider['entry_fields'] ?? []), self::suffixOf($provider));
         $host = $body['hostname'];
         if ($this->editing === 'new') {
             $response = $this->appRequest(fn ($api) => $api->post('/api/entries', $body));
@@ -165,17 +177,18 @@ class Entries extends Component
     }
 
     /**
-     * POST/PUT body: IPv6 mode only with IPv6, the interface ID only with prefix.
+     * POST/PUT body: IPv6 mode only with IPv6, the interface ID only with prefix, the hostname
+     * with the provider's fixed ending.
      *
      * @param  array<string, mixed>  $form
      * @param  list<array<string, mixed>>  $fields  entry_fields of the provider
      * @return array<string, mixed>
      */
-    public static function toApi(array $form, array $fields): array
+    public static function toApi(array $form, array $fields, string $suffix = ''): array
     {
         $version = (string) $form['ip_version'];
         $body = [
-            'hostname' => mb_strtolower(trim((string) $form['hostname'])),
+            'hostname' => self::withSuffix((string) $form['hostname'], $suffix),
             'account_id' => (int) $form['account_id'],
             'ip_version' => $version,
         ];
@@ -190,16 +203,53 @@ class Entries extends Component
     }
 
     /**
-     * ip_version choices for a provider's families.
+     * ip_version choices of a provider: its ip_versions (DuckDNS: ipv4, both), in the order
+     * ipv4, ipv6, both; never empty.
      *
-     * @param  list<string>  $families
+     * @param  array<string, mixed>|null  $provider
      * @return list<string>
      */
-    public static function versionsFor(array $families): array
+    public static function versionsOf(?array $provider): array
     {
-        $out = array_values(array_intersect(['ipv4', 'ipv6'], $families));
+        $out = array_values(array_intersect(['ipv4', 'ipv6', 'both'], array_map('strval', (array) ($provider['ip_versions'] ?? ['ipv4']))));
 
-        return count($out) === 2 ? ['ipv4', 'ipv6', 'both'] : ($out ?: ['ipv4']);
+        return $out ?: ['ipv4'];
+    }
+
+    /** the provider's fixed hostname ending (".duckdns.org"), "" = any */
+    public static function suffixOf(?array $provider): string
+    {
+        return mb_strtolower((string) ($provider['hostname_suffix'] ?? ''));
+    }
+
+    /** "home" + ".duckdns.org" → "home.duckdns.org"; a name that already ends with it stays */
+    public static function withSuffix(string $name, string $suffix): string
+    {
+        $name = rtrim(mb_strtolower(trim($name)), '.');
+        if ($suffix === '' || $name === '' || str_ends_with($name, $suffix)) {
+            return $name;
+        }
+
+        return $name.$suffix;
+    }
+
+    /** "home.duckdns.org" − ".duckdns.org" → "home" (the part typed in front of the fixed ending) */
+    public static function withoutSuffix(string $hostname, string $suffix): string
+    {
+        return $suffix !== '' && str_ends_with($hostname, $suffix) ? substr($hostname, 0, -strlen($suffix)) : $hostname;
+    }
+
+    /**
+     * Whether an account has reached its provider's max_entries (0 = unlimited).
+     *
+     * @param  array<string, mixed>  $account  from GET /api/accounts (with "entries")
+     * @param  array<string, array<string, mixed>>  $providers
+     */
+    public static function accountFull(array $account, array $providers): bool
+    {
+        $max = (int) ($providers[(string) ($account['provider'] ?? '')]['max_entries'] ?? 0);
+
+        return $max > 0 && (int) ($account['entries'] ?? 0) >= $max;
     }
 
     // --- loading -------------------------------------------------------------------------
@@ -220,14 +270,6 @@ class Entries extends Component
         return self::fieldsToForm((array) ($providers[$provider]['entry_fields'] ?? []), $values);
     }
 
-    /** @return list<string> */
-    private function families(string $provider): array
-    {
-        [$providers] = $this->providers();
-
-        return array_values(array_map('strval', (array) ($providers[$provider]['families'] ?? ['ipv4'])));
-    }
-
     public function render()
     {
         $query = array_filter(['state' => $this->state, 'account_id' => $this->account], fn ($v) => $v !== '');
@@ -235,6 +277,7 @@ class Entries extends Component
         [$providers, $providerError] = $this->providers();
         $accounts = $this->accounts();
 
+        // null: nothing to show; "": no valid interface ID yet or no prefix known (the app answers 422 for a bad one)
         $preview = null;
         $provider = null;
         if ($this->editing !== null) {
@@ -242,9 +285,14 @@ class Entries extends Component
             $iid = trim((string) ($this->form['ipv6_iid'] ?? ''));
             if (($this->form['ip_version'] ?? 'ipv4') !== 'ipv4' && ($this->form['ipv6_mode'] ?? '') === 'prefix' && $iid !== '') {
                 [$interfaces] = $this->load('/api/interfaces', ['iid' => $iid]);
-                $preview = is_array($interfaces) ? (string) ($interfaces['preview'] ?? '') : null;
+                $preview = is_array($interfaces) ? (string) ($interfaces['preview'] ?? '') : '';
             }
         }
+        // accounts that cannot take another entry (max_entries); the edited entry's own account stays selectable
+        $ownAccount = $this->editing !== null && $this->editing !== 'new' ? (string) ($this->form['account_id'] ?? '') : null;
+        $fullAccounts = collect($accounts)
+            ->filter(fn ($a) => self::accountFull($a, $providers) && (string) $a['id'] !== $ownAccount)
+            ->map(fn ($a) => (string) $a['id'])->values()->all();
 
         return view('modules.dyndns.entries', [
             'entries' => is_array($list) ? array_values(array_filter($list, 'is_array')) : [],
@@ -253,7 +301,9 @@ class Entries extends Component
             'accounts' => $accounts,
             'accountNames' => collect($accounts)->mapWithKeys(fn ($a) => [(int) $a['id'] => (string) ($a['name'] ?? '')])->all(),
             'provider' => $provider,
-            'versions' => self::versionsFor(array_values(array_map('strval', (array) ($provider['families'] ?? ['ipv4'])))),
+            'versions' => self::versionsOf($provider),
+            'suffix' => self::suffixOf($provider),
+            'fullAccounts' => $fullAccounts,
             'preview' => $preview,
         ]);
     }

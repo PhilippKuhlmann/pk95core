@@ -25,7 +25,7 @@ class Overview extends Component
 
     public const SOURCE_CODES = [
         'ok' => 'In Ordnung', 'timeout' => 'Keine Antwort', 'invalid' => 'Keine gültige Adresse', 'private' => 'Private Adresse',
-        'cgnat' => 'CGNAT-Adresse', 'wrong_family' => 'Falsche Adressfamilie', 'disagree' => 'Weicht ab', 'no_address' => 'Keine Adresse',
+        'cgnat' => 'CGNAT-Adresse', 'wrong_family' => 'Falsche Adressfamilie', 'disagree' => 'Weicht ab', 'no_address' => 'Keine Adresse', 'network' => 'Nicht erreichbar', 'badauth' => 'Anmeldung abgelehnt',
     ];
 
     public function detect(): void

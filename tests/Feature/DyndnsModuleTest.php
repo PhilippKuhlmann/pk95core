@@ -67,7 +67,7 @@ class DyndnsModuleTest extends FeatureTestCase
             'secrets' => [1 => ['token' => 'stored-cloudflare-token'], 2 => ['password' => 'stored-spdyn-password']],
             'entries' => [
                 3 => $this->entry(3, 'home.example.com', 1, 'cloudflare', ['state' => 'ok', 'ip_version' => 'both', 'ipv6_mode' => 'prefix', 'ipv6_iid' => '::211:32ff:fe12:3456',
-                    'options' => ['zone' => '', 'ttl' => 1, 'proxied' => 'keep', 'create_missing' => false]]),
+                    'options' => ['zone' => '', 'ttl' => 0, 'proxied' => 'keep', 'create_missing' => false]]),
                 4 => $this->entry(4, 'nas.example.com', 2, 'spdyn', ['state' => 'blocked', 'block_reason' => 'badauth', 'last_error' => 'badauth']),
             ],
             'history' => array_map(fn ($i) => ['id' => $i, 'at' => 1764800000000 + $i * 60000, 'kind' => $i % 10 === 0 ? 'ip_change' : 'update',
@@ -111,25 +111,37 @@ class DyndnsModuleTest extends FeatureTestCase
     private static function providers(): array
     {
         return [
-            ['id' => 'cloudflare', 'name' => 'Cloudflare', 'families' => ['ipv4', 'ipv6'], 'combined' => false, 'can_create' => true, 'can_test' => true,
+            ['id' => 'cloudflare', 'name' => 'Cloudflare', 'families' => ['ipv4', 'ipv6'], 'ip_versions' => ['ipv4', 'ipv6', 'both'], 'combined' => false,
+                'can_create' => true, 'can_test' => true, 'max_entries' => 0, 'hostname_suffix' => '',
                 'help' => 'API-Token mit der Berechtigung „Zone → DNS → Bearbeiten“ für die betroffene Zone.', 'docs_url' => 'https://developers.cloudflare.com/api/',
                 'account_fields' => [['key' => 'token', 'label' => 'API-Token', 'type' => 'string', 'secret' => true, 'required' => true]],
                 'entry_fields' => [
                     ['key' => 'zone', 'label' => 'Zone', 'type' => 'string', 'required' => false, 'help' => 'Leer lassen, um die Zone aus dem Hostnamen zu ermitteln.'],
-                    ['key' => 'ttl', 'label' => 'TTL', 'type' => 'int', 'default' => 1, 'min' => 1, 'max' => 86400, 'help' => '1 = automatisch'],
+                    ['key' => 'ttl', 'label' => 'TTL', 'type' => 'int', 'default' => 0, 'min' => 0, 'max' => 86400, 'help' => '0 = unverändert lassen, 1 = automatisch'],
                     ['key' => 'proxied', 'label' => 'Über Cloudflare leiten', 'type' => 'select', 'default' => 'keep',
                         'options' => [['value' => 'keep', 'label' => 'Unverändert'], ['value' => 'on', 'label' => 'Ja'], ['value' => 'off', 'label' => 'Nein']]],
                     ['key' => 'create_missing', 'label' => 'Eintrag anlegen, falls er fehlt', 'type' => 'bool', 'default' => false],
                 ]],
-            ['id' => 'spdyn', 'name' => 'spDYN / SPDNS (Securepoint)', 'families' => ['ipv4', 'ipv6'], 'combined' => false, 'can_create' => false, 'can_test' => false,
+            ['id' => 'spdyn', 'name' => 'spDYN / SPDNS (Securepoint)', 'families' => ['ipv4', 'ipv6'], 'ip_versions' => ['ipv4', 'ipv6', 'both'], 'combined' => false,
+                'can_create' => false, 'can_test' => false, 'max_entries' => 0, 'hostname_suffix' => '',
                 'help' => 'Benutzername oder Hostname und Kennwort oder Update-Token.', 'docs_url' => '',
                 'account_fields' => [['key' => 'username', 'label' => 'Benutzername', 'type' => 'string', 'required' => true],
                     ['key' => 'password', 'label' => 'Kennwort oder Update-Token', 'type' => 'string', 'secret' => true, 'required' => true]],
                 'entry_fields' => []],
-            ['id' => 'url', 'name' => 'Generisch (URL)', 'families' => ['ipv4'], 'combined' => false, 'can_create' => false, 'can_test' => false, 'help' => '', 'docs_url' => '',
-                'account_fields' => [['key' => 'url', 'label' => 'URL-Vorlage', 'type' => 'text', 'secret' => true, 'required' => true],
+            ['id' => 'duckdns', 'name' => 'DuckDNS', 'families' => ['ipv4', 'ipv6'], 'ip_versions' => ['ipv4', 'both'], 'combined' => true,
+                'can_create' => false, 'can_test' => true, 'max_entries' => 0, 'hostname_suffix' => '.duckdns.org', 'help' => '', 'docs_url' => '',
+                'account_fields' => [['key' => 'token', 'label' => 'Token', 'type' => 'string', 'secret' => true, 'required' => true]],
+                'entry_fields' => []],
+            ['id' => 'ionos', 'name' => 'IONOS', 'families' => ['ipv4', 'ipv6'], 'ip_versions' => ['ipv4', 'ipv6', 'both'], 'combined' => true,
+                'can_create' => false, 'can_test' => true, 'max_entries' => 1, 'hostname_suffix' => '', 'help' => '', 'docs_url' => '',
+                'account_fields' => [['key' => 'api_key', 'label' => 'API-Schlüssel', 'type' => 'string', 'secret' => true, 'required' => true]],
+                'entry_fields' => []],
+            ['id' => 'url', 'name' => 'Generisch (URL)', 'families' => ['ipv4', 'ipv6'], 'ip_versions' => ['ipv4', 'ipv6', 'both'], 'combined' => true,
+                'can_create' => false, 'can_test' => false, 'max_entries' => 0, 'hostname_suffix' => '', 'help' => '', 'docs_url' => '',
+                'account_fields' => [['key' => 'url', 'label' => 'Adresse', 'type' => 'url', 'secret' => true, 'required' => true],
                     ['key' => 'method', 'label' => 'Methode', 'type' => 'select', 'default' => 'GET', 'options' => [['value' => 'GET', 'label' => 'GET'], ['value' => 'POST', 'label' => 'POST']]],
-                    ['key' => 'api_secret', 'label' => 'Zusätzliches Geheimnis', 'type' => 'string', 'secret' => true, 'required' => false]],
+                    ['key' => 'body', 'label' => 'Inhalt (POST)', 'type' => 'text', 'secret' => true],
+                    ['key' => 'success_pattern', 'label' => 'Erfolg, wenn die Antwort passt (regulärer Ausdruck)', 'type' => 'regex', 'required' => false, 'placeholder' => '^(good|nochg)']],
                 'entry_fields' => []],
         ];
     }
@@ -191,6 +203,9 @@ class DyndnsModuleTest extends FeatureTestCase
         }
         if ($path === '/api/interfaces') {
             $iid = (string) ($query['iid'] ?? '');
+            if ($iid !== '' && ! preg_match('/^::[0-9a-f:]+$/i', $iid)) {
+                return $invalid(['iid' => 'Ungültige Interface-ID.']);
+            }
 
             return Http::response(['default_ipv6_interface' => 'eth0', 'interfaces' => [['name' => 'eth0', 'ipv6' => [
                 ['address' => '2001:db8:1234:5600:be24:11ff:fe00:1', 'prefix_len' => 64, 'flags' => ['stable'], 'usable' => true],
@@ -233,10 +248,15 @@ class DyndnsModuleTest extends FeatureTestCase
                 if (array_key_exists('provider', $body) && $body['provider'] !== $a['provider']) {
                     return $invalid(['provider' => 'Der Anbieter lässt sich nicht ändern.']);
                 }
-                if ($errors = $this->accountErrors($body, $providers[$a['provider']], $id)) {
+                // a missing config keeps the stored one
+                if ($errors = $this->accountErrors(['config' => $a['config']] + $body, $providers[$a['provider']], $id)) {
                     return $invalid($errors);
                 }
                 $s['accounts'][$id] = array_replace($a, ['name' => $body['name'] ?? $a['name'], 'config' => (array) ($body['config'] ?? $a['config'])]);
+                // new credentials (any config, any secret) lift auth_failed
+                if (array_key_exists('config', $body) || ! empty($body['secrets'])) {
+                    $s['accounts'][$id] = array_replace($s['accounts'][$id], ['state' => 'ok', 'state_message' => '', 'state_at' => 0]);
+                }
                 foreach ((array) ($body['secrets'] ?? []) as $k => $v) {
                     if ($v === null) {
                         unset($s['secrets'][$id][$k]);
@@ -250,7 +270,7 @@ class DyndnsModuleTest extends FeatureTestCase
             if ($method === 'DELETE') {
                 $used = collect($s['entries'])->where('account_id', $id)->count();
                 if ($used > 0) {
-                    return $error(409, "Das Konto wird von {$used} ".($used === 1 ? 'Eintrag' : 'Einträgen').' verwendet.');
+                    return $error(409, "Das Konto wird von {$used} Einträgen verwendet.");
                 }
                 unset($s['accounts'][$id], $s['secrets'][$id]);
 
@@ -302,10 +322,12 @@ class DyndnsModuleTest extends FeatureTestCase
                 return Http::response($s['entries'][$id]);
             }
             if ($method === 'PUT') {
-                if ($errors = $this->entryErrors($body)) {
+                if ($errors = $this->entryErrors($body, $id)) {
                     return $invalid($errors);
                 }
                 $s['entries'][$id] = array_replace($e, array_intersect_key($body, array_flip(['hostname', 'account_id', 'ip_version', 'ipv6_mode', 'ipv6_iid', 'options', 'enabled'])));
+                // the provider comes from the account
+                $s['entries'][$id]['provider'] = $s['accounts'][$s['entries'][$id]['account_id']]['provider'];
 
                 return Http::response($s['entries'][$id]);
             }
@@ -397,6 +419,8 @@ class DyndnsModuleTest extends FeatureTestCase
         foreach ($config as $k => $v) {
             if (! isset($known[$k]) || ($known[$k]['secret'] ?? false)) {
                 $errors["config.{$k}"] = 'Unbekanntes Feld.';
+            } elseif (! is_string($v) && $v !== null) {
+                $errors["config.{$k}"] = 'Text erwartet.';
             }
         }
         foreach ($secrets as $k => $v) {
@@ -423,23 +447,31 @@ class DyndnsModuleTest extends FeatureTestCase
     }
 
     /** @return array<string, string> */
-    private function entryErrors(array $body): array
+    private function entryErrors(array $body, int $entryId = 0): array
     {
         $errors = [];
         if (! preg_match('/^([a-z0-9-]+\.)+[a-z0-9-]+$/', (string) ($body['hostname'] ?? ''))) {
             $errors['hostname'] = 'Bitte einen vollständigen Hostnamen.';
         }
-        if (! isset($this->ds['accounts'][(int) ($body['account_id'] ?? 0)])) {
+        $account = $this->ds['accounts'][(int) ($body['account_id'] ?? 0)] ?? null;
+        $provider = $account ? collect(self::providers())->firstWhere('id', $account['provider']) : null;
+        if ($account === null) {
             $errors['account_id'] = 'Das Konto gibt es nicht.';
+        } elseif ($provider['max_entries'] > 0 && collect($this->ds['entries'])->where('account_id', $account['id'])->where('id', '!=', $entryId)->count() >= $provider['max_entries']) {
+            $errors['account_id'] = "Mit einem {$provider['name']}-Konto ist nur ein Eintrag möglich. Bitte ein eigenes Konto anlegen.";
         }
-        if (($body['ip_version'] ?? 'ipv4') === 'ipv4' && array_key_exists('ipv6_mode', $body)) {
-            $errors['ipv6_mode'] = 'Nur mit IPv6.';
+        if ($provider && $provider['hostname_suffix'] !== '' && ! str_ends_with((string) ($body['hostname'] ?? ''), $provider['hostname_suffix'])) {
+            $errors['hostname'] = 'Der Hostname muss auf '.$provider['hostname_suffix'].' enden.';
         }
-        if (($body['ipv6_mode'] ?? '') === 'prefix' && ! str_starts_with((string) ($body['ipv6_iid'] ?? ''), '::')) {
-            $errors['ipv6_iid'] = 'Bitte die Interface-ID wie ::211:32ff:fe12:3456.';
+        if ($provider && ! in_array($body['ip_version'] ?? 'ipv4', $provider['ip_versions'], true)) {
+            $errors['ip_version'] = 'Dieser Anbieter unterstützt diese Auswahl nicht.';
         }
-        if (isset($body['options']['ttl']) && ! is_int($body['options']['ttl'])) {
-            $errors['options.ttl'] = 'Bitte eine Zahl von 1 bis 86400.';
+        // ipv4: ipv6_mode and ipv6_iid are ignored
+        if (($body['ip_version'] ?? 'ipv4') !== 'ipv4' && ($body['ipv6_mode'] ?? '') === 'prefix' && ! str_starts_with((string) ($body['ipv6_iid'] ?? ''), '::')) {
+            $errors['ipv6_iid'] = 'Ungültige Interface-ID (Format ::1234:5678:9abc:def0, die oberen 64 Bit leer).';
+        }
+        if (isset($body['options']['ttl']) && (! is_int($body['options']['ttl']) || $body['options']['ttl'] < 0 || $body['options']['ttl'] > 86400)) {
+            $errors['options.ttl'] = is_int($body['options']['ttl']) ? 'Erlaubt: 0 bis 86400.' : 'Ganze Zahl erwartet.';
         }
         if (($body['options']['zone'] ?? '') === 'falsch') {
             $errors['options.zone'] = 'Diese Zone gibt es im Konto nicht.';
@@ -574,8 +606,8 @@ class DyndnsModuleTest extends FeatureTestCase
             ->set('form.name', 'Cloudflare Haus')
             ->call('save', [])
             ->assertHasNoErrors()->assertDispatched('notice', kind: 'success', text: 'Konto „Cloudflare Haus“ gespeichert.');
-        // a missing secret = unchanged
-        $this->assertSame(['name' => 'Cloudflare Haus', 'config' => [], 'secrets' => []], $this->sent('PUT', '/api/accounts/1')[0]['body']);
+        // a missing secret = unchanged; an unchanged config is not sent (the app would take it as new credentials)
+        $this->assertSame(['name' => 'Cloudflare Haus', 'secrets' => []], $this->sent('PUT', '/api/accounts/1')[0]['body']);
         $this->assertSame('stored-cloudflare-token', $this->ds['secrets'][1]['token']);
 
         $page->call('edit', 1)->call('changeSecret', 'token')
@@ -589,26 +621,44 @@ class DyndnsModuleTest extends FeatureTestCase
 
     public function test_an_optional_secret_can_be_cleared_with_null(): void
     {
-        $this->ds['accounts'][5] = ['id' => 5, 'name' => 'Router-URL', 'provider' => 'url', 'config' => ['method' => 'GET'], 'state' => 'ok', 'state_message' => '',
+        $this->ds['accounts'][5] = ['id' => 5, 'name' => 'Router-URL', 'provider' => 'url', 'config' => ['method' => 'POST'], 'state' => 'ok', 'state_message' => '',
             'state_at' => 0, 'created_at' => 1764800000000, 'updated_at' => 1764800000000];
-        $this->ds['secrets'][5] = ['url' => 'https://router.example.com/update?token=x', 'api_secret' => 'zusatz'];
+        $this->ds['secrets'][5] = ['url' => 'https://router.example.com/update?token=x', 'body' => 'ip={ipv4}'];
 
         Livewire::test(Accounts::class, ['installedApp' => $this->dyndns])
             ->call('edit', 5)
-            ->assertSet('form.config', ['method' => 'GET'])
-            ->assertSet('secretSet', ['url' => true, 'api_secret' => true])
-            ->assertSeeHtml('wire:click="clearSecret(&#039;api_secret&#039;)"')->assertDontSeeHtml('clearSecret(&#039;url&#039;)')
-            ->call('clearSecret', 'api_secret')->assertSee('Wird beim Speichern entfernt.')
+            ->assertSet('form.config', ['method' => 'POST', 'success_pattern' => ''])
+            ->assertSet('secretSet', ['url' => true, 'body' => true])
+            // the regex field: a plain monospace text input
+            ->assertSeeHtml('data-field-type="regex"')->assertSeeHtml('placeholder="^(good|nochg)"')
+            ->assertSeeHtml('wire:click="clearSecret(&#039;body&#039;)"')->assertDontSeeHtml('clearSecret(&#039;url&#039;)')
+            ->call('clearSecret', 'body')->assertSee('Wird beim Speichern entfernt.')
+            ->set('form.config.success_pattern', '^good')
             ->call('save', [])->assertHasNoErrors();
-        $this->assertSame(['api_secret' => null], $this->sent('PUT', '/api/accounts/5')[0]['body']['secrets']);
+        $put = $this->sent('PUT', '/api/accounts/5')[0]['body'];
+        $this->assertSame(['body' => null], $put['secrets']);
+        // account config goes as text
+        $this->assertSame(['method' => 'POST', 'success_pattern' => '^good'], $put['config']);
         $this->assertSame(['url' => 'https://router.example.com/update?token=x'], $this->ds['secrets'][5]);
+    }
+
+    public function test_renaming_keeps_a_rejected_login_and_new_config_lifts_it(): void
+    {
+        $page = Livewire::test(Accounts::class, ['installedApp' => $this->dyndns])
+            ->call('edit', 2)->set('form.name', 'spDYN NAS')->call('save', [])->assertHasNoErrors();
+        $this->assertArrayNotHasKey('config', $this->sent('PUT', '/api/accounts/2')[0]['body']);
+        $this->assertSame('auth_failed', $this->ds['accounts'][2]['state']);
+
+        $page->call('edit', 2)->set('form.config.username', 'nas2.example.com')->call('save', [])->assertHasNoErrors();
+        $this->assertSame(['username' => 'nas2.example.com'], $this->sent('PUT', '/api/accounts/2')[1]['body']['config']);
+        $this->assertSame('ok', $this->ds['accounts'][2]['state']);
     }
 
     public function test_an_account_in_use_cannot_be_deleted(): void
     {
         Livewire::test(Accounts::class, ['installedApp' => $this->dyndns])
             ->call('deleteAccount', 1, 'Cloudflare privat')
-            ->assertDispatched('notice', kind: 'error', text: 'Das Konto wird von 1 Eintrag verwendet.');
+            ->assertDispatched('notice', kind: 'error', text: 'Das Konto wird von 1 Einträgen verwendet.');
         $this->assertArrayHasKey(1, $this->ds['accounts']);
 
         unset($this->ds['entries'][3]);
@@ -693,12 +743,16 @@ class DyndnsModuleTest extends FeatureTestCase
         Livewire::test(Entries::class, ['installedApp' => $this->dyndns])
             ->call('create')
             ->assertSet('form.account_id', '1')->assertSet('form.provider', 'cloudflare')
-            ->assertSet('form.options', ['zone' => '', 'ttl' => '1', 'proxied' => 'keep', 'create_missing' => false])
+            ->assertSet('form.options', ['zone' => '', 'ttl' => '0', 'proxied' => 'keep', 'create_missing' => false])
+            ->assertSee('0 = unverändert lassen, 1 = automatisch')
             ->assertSee('Über Cloudflare leiten')->assertSee('Eintrag anlegen, falls er fehlt')
             ->set('form.hostname', 'Kamera.Example.com')
             ->set('form.ip_version', 'both')->assertSee('Präfix + Interface-ID (Gerät hinter dem Router)')
-            ->set('form.ipv6_mode', 'prefix')->set('form.ipv6_iid', '::211:32ff:fe12:3456')
-            ->assertSeeHtml('data-iid-preview')->assertSee('2001:db8:1234:5600:211:32ff:fe12:3456')
+            ->set('form.ipv6_mode', 'prefix')
+            // half typed: the app answers 422, no address yet
+            ->set('form.ipv6_iid', '::zz')->assertSee('Keine Vorschau')->assertHasNoErrors()
+            ->set('form.ipv6_iid', '::211:32ff:fe12:3456')
+            ->assertSeeHtml('data-iid-preview')->assertSee('2001:db8:1234:5600:211:32ff:fe12:3456')->assertDontSee('Keine Vorschau')
             ->set('form.options.zone', 'falsch')->set('form.options.ttl', 'abc')
             ->call('save')
             ->assertHasErrors(['form.options.zone', 'form.options.ttl'])
@@ -712,21 +766,49 @@ class DyndnsModuleTest extends FeatureTestCase
         $this->assertSame(['iid' => '::211:32ff:fe12:3456'], collect($this->sent('GET', '/api/interfaces'))->last()['query']);
     }
 
-    public function test_an_ipv4_entry_sends_no_ipv6_mode_and_another_account_brings_its_options(): void
+    public function test_another_account_brings_its_options_ip_versions_and_hostname_ending(): void
     {
-        $this->ds['accounts'][6] = ['id' => 6, 'name' => 'Router', 'provider' => 'url', 'config' => ['method' => 'GET'], 'state' => 'ok', 'state_message' => '',
+        $this->ds['accounts'][6] = ['id' => 6, 'name' => 'Duck', 'provider' => 'duckdns', 'config' => [], 'state' => 'ok', 'state_message' => '',
             'state_at' => 0, 'created_at' => 1764800000000, 'updated_at' => 1764800000000];
 
-        Livewire::test(Entries::class, ['installedApp' => $this->dyndns])
+        $page = Livewire::test(Entries::class, ['installedApp' => $this->dyndns])
             ->call('edit', 3)
-            ->assertSet('form.ip_version', 'both')->assertSet('form.options.ttl', '1')
-            // the URL provider knows IPv4 only and has no entry options
+            ->assertSet('form.ip_version', 'both')->assertSet('form.options.ttl', '0')->assertDontSeeHtml('data-hostname-suffix')
+            // DuckDNS: IPv4 or both, no entry options, names end with .duckdns.org
             ->set('form.account_id', '6')
-            ->assertSet('form.provider', 'url')->assertSet('form.ip_version', 'ipv4')->assertSet('form.options', [])
-            ->assertDontSee('Über Cloudflare leiten')->assertDontSeeHtml('<option value="both"')
+            ->assertSet('form.provider', 'duckdns')->assertSet('form.ip_version', 'both')->assertSet('form.options', [])
+            ->assertDontSee('Über Cloudflare leiten')->assertDontSeeHtml('<option value="ipv6"')->assertSeeHtml('<option value="both"')
+            ->assertSeeHtml('data-hostname-suffix=".duckdns.org"')->assertSee('Nur der Name vor .duckdns.org.')
+            ->set('form.hostname', 'Home')->set('form.ip_version', 'ipv4')
             ->call('save')->assertHasNoErrors();
-        $this->assertSame(['hostname' => 'home.example.com', 'account_id' => 6, 'ip_version' => 'ipv4', 'options' => [], 'enabled' => true],
+        // ipv4: no ipv6_mode / ipv6_iid (the app would ignore them)
+        $this->assertSame(['hostname' => 'home.duckdns.org', 'account_id' => 6, 'ip_version' => 'ipv4', 'options' => [], 'enabled' => true],
             $this->sent('PUT', '/api/entries/3')[0]['body']);
+
+        // editing again shows only the part in front of the ending
+        $page->call('edit', 3)->assertSet('form.hostname', 'home')->assertSee('Eintrag home.duckdns.org')
+            // back to Cloudflare: the full name
+            ->set('form.account_id', '1')->assertSet('form.hostname', 'home.duckdns.org')->assertDontSeeHtml('data-hostname-suffix');
+    }
+
+    public function test_an_account_at_its_entry_limit_takes_no_further_entry(): void
+    {
+        $this->ds['accounts'] = [7 => ['id' => 7, 'name' => 'IONOS', 'provider' => 'ionos', 'config' => [], 'state' => 'ok', 'state_message' => '',
+            'state_at' => 0, 'created_at' => 1764800000000, 'updated_at' => 1764800000000]] + $this->ds['accounts'];
+        $this->ds['entries'][8] = $this->entry(8, 'shop.example.com', 7, 'ionos');
+
+        $page = Livewire::test(Entries::class, ['installedApp' => $this->dyndns])
+            ->call('create')
+            // the first account that can take an entry
+            ->assertSet('form.account_id', '1')
+            ->assertSeeHtml('<option value="7" disabled>')->assertSee('IONOS (IONOS) – kein weiterer Eintrag möglich')
+            ->set('form.account_id', '7')->assertSeeHtml('data-account-full')->assertSee('Mit einem IONOS-Konto ist nur ein Eintrag möglich.')
+            ->set('form.hostname', 'test.example.com')->call('save')
+            ->assertHasErrors(['form.account_id']);
+
+        // its own entry can still be edited
+        $page->call('edit', 8)->assertDontSeeHtml('data-account-full')->assertDontSeeHtml('<option value="7" disabled>')
+            ->call('save')->assertHasNoErrors();
     }
 
     public function test_without_accounts_the_entries_page_points_to_the_accounts(): void

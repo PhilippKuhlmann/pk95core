@@ -4,6 +4,7 @@ namespace App\Modules\Dyndns;
 
 use App\Modules\Concerns\LoadsLazily;
 use App\Modules\Dyndns\Concerns\DyndnsPage;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -11,7 +12,9 @@ use Livewire\Component;
  * (account_fields with type and secret flag). Secret fields are write-only: the app answers
  * {"set": true}, the page shows „gesetzt“ and „Ändern“, a typed value goes straight into the
  * save call and never into a property. „Verbindung testen“ checks the stored credentials without
- * changing a record. Deleting an account that entries use answers 409.
+ * changing a record. Deleting an account that entries use answers 409. A PUT carries "config"
+ * only when it changed: the app treats any config (or secret) as new credentials, sets the
+ * account back to „In Ordnung“ and lifts the entries' badauth block.
  */
 class Accounts extends Component
 {
@@ -35,6 +38,10 @@ class Accounts extends Component
     /** @var array<string, bool> secret field → clear it on save (optional secrets only) */
     public array $secretClear = [];
 
+    /** @var array<string, string> the stored config of the account being edited (non-secret) */
+    #[Locked]
+    public array $original = [];
+
     /** @var array{account: string, ok: ?bool, message: string}|null result of the last test */
     public ?array $tested = null;
 
@@ -46,6 +53,7 @@ class Accounts extends Component
         [$providers] = $this->providers();
         $provider = (string) (array_key_first($providers) ?? '');
         $this->form = ['name' => '', 'provider' => $provider, 'config' => self::fieldsToForm((array) ($providers[$provider]['account_fields'] ?? []), [])];
+        $this->original = [];
         $this->resetSecrets();
         $this->editing = 'new';
     }
@@ -65,6 +73,7 @@ class Accounts extends Component
             'provider' => (string) ($account['provider'] ?? ''),
             'config' => self::fieldsToForm($fields, (array) ($account['config'] ?? [])),
         ];
+        $this->original = self::configToApi($fields, $this->form['config']);
         $this->resetSecrets();
         foreach ((array) ($account['secrets'] ?? []) as $key => $state) {
             $this->secretSet[(string) $key] = (bool) (is_array($state) ? ($state['set'] ?? false) : false);
@@ -120,11 +129,15 @@ class Accounts extends Component
         $this->resetErrorBag();
         [$providers] = $this->providers();
         $fields = (array) ($providers[$this->form['provider']]['account_fields'] ?? []);
+        $config = self::configToApi($fields, (array) $this->form['config']);
         $body = [
             'name' => trim((string) $this->form['name']),
-            'config' => (object) self::fieldsToApi($fields, (array) $this->form['config']),
+            'config' => (object) $config,
             'secrets' => (object) self::secretsToApi($fields, $secrets, $this->editing === 'new' ? [] : $this->secretClear),
         ];
+        if ($this->editing !== 'new' && $config === $this->original) {
+            unset($body['config']);
+        }
         $name = $body['name'];
 
         if ($this->editing === 'new') {
@@ -139,6 +152,19 @@ class Accounts extends Component
         }
         $this->done($text);
         $this->cancel();
+    }
+
+    /**
+     * Account config for the API: the app takes text only ("config.x": "Text erwartet."), so
+     * every plain field goes as a string.
+     *
+     * @param  list<array<string, mixed>>  $fields
+     * @param  array<string, mixed>  $form
+     * @return array<string, string>
+     */
+    public static function configToApi(array $fields, array $form): array
+    {
+        return array_map(fn ($v) => is_bool($v) ? ($v ? 'true' : 'false') : (string) $v, self::fieldsToApi($fields, $form));
     }
 
     // --- list actions --------------------------------------------------------------------
