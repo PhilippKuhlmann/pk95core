@@ -1,0 +1,23 @@
+# PK95 DynDNS (repo pk95dyndns): keeps dynamic DNS records up to date (IPv4/IPv6, many providers),
+# managed through the PK95 Core module "dyndns". Image built by the pk95dyndns repo's GitHub
+# Actions; it needs the Core mode of app protocol v1.
+#
+# Host network: reads the LXC's IPv6 addresses and prefix (prefix + interface ID for hosts behind
+# the router) and talks IPv6 to the providers. No capabilities: it only reads interfaces and opens
+# outgoing connections. Admin API on 8470. The key for the stored secrets lives in the data volume.
+id: dyndns
+name: PK95 DynDNS
+summary: Hält DynDNS-Einträge (IPv4 und IPv6) bei spDYN, Cloudflare, IPv64, deSEC, DuckDNS und weiteren Anbietern automatisch aktuell.
+image: ghcr.io/philippkuhlmann/pk95-dyndns
+tag: latest
+port: 8470
+icon: globe
+module: dyndns
+health: /core/health
+network_mode: host
+volumes:
+  - name: data
+    target: /var/lib/pk95dyndns
+env:
+  PK95DYNDNS_LISTEN: 0.0.0.0:8470
+  PK95DYNDNS_DATA_DIR: /var/lib/pk95dyndns

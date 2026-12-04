@@ -5,6 +5,8 @@
       <x-modal title="Host bearbeiten" submit="save" wire:key="host-form"> fields </x-modal>
     submit: Livewire method of the form, "" = a dialog to look at (no form, only "Schließen");
     close: method that closes (default "cancel").
+    secrets: the form has write-only fields (data-secret="<key>", not bound to Livewire): the
+    method is called with their filled values, save({key: value}) (secrets() in app.js).
     Head with title and X, body scrolls, foot with "Abbrechen" and the save button stays.
     Below sm a full screen sheet. Layers: page bar 50 < dialog 55 < confirm and toasts 60 <
     tooltip 70. No transform on the dialog: comboboxes (position: fixed) and tooltips inside
@@ -16,6 +18,7 @@
     'close' => 'cancel',
     'saveLabel' => 'Speichern',
     'size' => 'xl',
+    'secrets' => false,
 ])
 
 @php
@@ -41,7 +44,7 @@
 
         {{-- with submit a form (changes are tracked), without one a dialog to look at: only "Schließen" --}}
         @if ($submit)
-            <form wire:submit="{{ $submit }}" class="flex min-h-0 flex-1 flex-col">
+            <form wire:submit="{{ $submit }}{{ $secrets ? '(secrets())' : '' }}" class="flex min-h-0 flex-1 flex-col">
         @else
             <div class="flex min-h-0 flex-1 flex-col">
         @endif

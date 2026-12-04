@@ -299,8 +299,22 @@ document.addEventListener('alpine:init', () => {
     // keep Tab inside, back to the opening button afterwards; Esc, the backdrop and Abbrechen ask
     // before unsaved changes are thrown away; the page behind does not scroll.
     let modalsOpen = 0;
+    // Write-only fields (passwords, tokens of an app): inputs with data-secret="<key>" are never
+    // bound to a Livewire property, so the value never sits in the component state that goes
+    // back to the browser. secrets() collects the filled ones as {key: value} for the call that
+    // saves them: <x-modal submit="save" :secrets="true"> sends save(secrets()).
+    const collectSecrets = (root) => Object.fromEntries([...root.querySelectorAll('[data-secret]')]
+        .filter((el) => el.value !== '').map((el) => [el.dataset.secret, el.value]));
+    Alpine.data('secretFields', () => ({
+        secrets() {
+            return collectSecrets(this.$root);
+        },
+    }));
     Alpine.data('modal', (cfg) => ({
         dirty: false,
+        secrets() {
+            return collectSecrets(this.$refs.body);
+        },
         shown: false,
         returnTo: null,
         returnSel: null,
