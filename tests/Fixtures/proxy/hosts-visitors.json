@@ -11,7 +11,7 @@
     "visitors_truncated": false,
     "visitors": [
         {
-            "ip": "91.97.75.147",
+            "ip": "198.51.100.147",
             "country": "DE",
             "clients": [
                 "Chrome"
@@ -50,7 +50,7 @@
             "paths_truncated": false
         },
         {
-            "ip": "10.10.10.134",
+            "ip": "192.168.1.134",
             "country": "LAN",
             "clients": [
                 "Safari",

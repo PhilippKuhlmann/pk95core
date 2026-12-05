@@ -711,8 +711,8 @@ class ProxyModuleTest extends FeatureTestCase
         // PK95 DNS knows the LAN address: its client name wins over the reverse DNS name
         InstalledApp::factory()->create(['app_id' => 'dns', 'version' => '1.0.0', 'status' => InstalledApp::RUNNING]);
         Http::fake(['host.docker.internal:8053/*' => Http::response([
-            'clients' => [['id' => 1, 'name' => 'mac', 'ids' => ['10.10.10.134']]],
-            'recent' => [['ip' => '10.10.10.134', 'hostname' => 'macbook.fritz.box', 'name' => '', 'client_id' => null]],
+            'clients' => [['id' => 1, 'name' => 'mac', 'ids' => ['192.168.1.134']]],
+            'recent' => [['ip' => '192.168.1.134', 'hostname' => 'macbook.fritz.box', 'name' => '', 'client_id' => null]],
         ])]);
 
         // every number is a button with its tooltip
@@ -729,7 +729,7 @@ class ProxyModuleTest extends FeatureTestCase
         $dialog = $page->html();
 
         // most page views first; LAN name from PK95 DNS, country, own public IP, clients and time span
-        $this->assertInOrder($dialog, ['>10.10.10.134<', '>91.97.75.147<', '>203.0.113.50<', '>185.220.101.7<']);
+        $this->assertInOrder($dialog, ['>192.168.1.134<', '>198.51.100.147<', '>203.0.113.50<', '>185.220.101.7<']);
         $this->assertStringContainsString('data-ip-name>· mac</span>', $dialog);
         $this->assertStringContainsString('Lokales Netz', $dialog);
         $this->assertStringContainsString('Niederlande', $dialog);
@@ -744,7 +744,7 @@ class ProxyModuleTest extends FeatureTestCase
         $this->assertStringContainsString('>Nur Fehlerstatus</span>', $dialog);
         $this->assertStringContainsString('>Typische Scanner-Pfade</span>', $dialog);
         // open the requests of that visitor on that day; hide a client
-        $this->assertStringContainsString('?host=app.example.de&amp;ip=91.97.75.147&amp;day=2026-11-14', $dialog);
+        $this->assertStringContainsString('?host=app.example.de&amp;ip=198.51.100.147&amp;day=2026-11-14', $dialog);
         $this->assertStringContainsString('wire:click="hideClient('.Js::from('curl/8.0').')"', $dialog);
         $this->assertStringNotContainsString('data-visitors-estimated', $dialog);
 
@@ -847,7 +847,7 @@ class ProxyModuleTest extends FeatureTestCase
             ->html();
         // host and date are required by the panel: an empty host is sent as host=
         $this->assertStringStartsWith('host=&date=2026-11-14&hide_bots=1&pages_only=1', $this->visitorQueries()[0]);
-        $this->assertStringContainsString('?ip=91.97.75.147&amp;day=2026-11-14', $dialog);
+        $this->assertStringContainsString('?ip=198.51.100.147&amp;day=2026-11-14', $dialog);
     }
 
     // ---- automatic bans: the repeat rule of PK95 Proxy 1.6.0 -------------------------------------
@@ -1285,10 +1285,10 @@ class ProxyModuleTest extends FeatureTestCase
 
     public function test_visitor_helpers(): void
     {
-        $this->assertTrue(Visitors::isLan('10.10.10.134'));
+        $this->assertTrue(Visitors::isLan('192.168.1.134'));
         $this->assertTrue(Visitors::isLan('192.168.1.2'));
         $this->assertTrue(Visitors::isLan('fd00::1'));
-        $this->assertFalse(Visitors::isLan('91.97.75.147'));
+        $this->assertFalse(Visitors::isLan('198.51.100.147'));
         $this->assertFalse(Visitors::isLan('kein.ip'));
 
         $v = fn (int $pages, int $requests, array $paths) => ['pages' => $pages, 'requests' => $requests, 'is_bot' => false,
