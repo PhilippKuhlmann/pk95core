@@ -10,6 +10,13 @@ use App\Modules\Uptime\UptimeModule;
 
 return [
 
+    /*
+    | Demo mode (PK95_DEMO=1, started by "php artisan pk95:demo"): Docker and every app API are
+    | answered by App\Demo\DemoBackend with sample data, no request leaves Core. Never set in
+    | production. 1, true, yes and on count as on.
+    */
+    'demo' => filter_var(env('PK95_DEMO', false), FILTER_VALIDATE_BOOL),
+
     // Release version baked into the image (Dockerfile ARG VERSION): 1.2.3, "main" or "dev".
     'version' => env('PK95_VERSION', 'dev'),
 
