@@ -23,35 +23,35 @@ class DyndnsDemoTest extends DemoTestCase
         $this->renderPage('dyndns', 'overview')
             ->assertSee('198.51.100.24')->assertSee('2001:db8:4711:10:be24:11ff:fe4a:1c05')->assertSee('2001:db8:4711:10::/64')
             ->assertSee('Quelle: FRITZ!Box')->assertSee('von 6 aktuell')->assertSee('1 Ausgeschaltet')
-            ->assertSee('home.muster-gmbh.de')->assertDontSee('data-warnings', false)
+            ->assertSee('home.muster.example')->assertDontSee('data-warnings', false)
             ->call('detect')->assertSee('Antworten der Quellen')->assertSee('Webdienst api.ipify.org')->assertSee('Schnittstelle eth0');
     }
 
     public function test_the_entries_page_lists_the_names_and_filters(): void
     {
         $this->renderPage('dyndns', 'entries')
-            ->assertSee('home.muster-gmbh.de')->assertSee('vpn.muster-gmbh.de')->assertSee('nas.muster-gmbh.de')->assertSee('pk95.muster-gmbh.de')
-            ->assertSee('muster-gmbh.dedyn.io')->assertSee('2001:db8:4711:10:5054:ff:fe3c:a160')->assertSee('Cloudflare (muster-gmbh.de)');
+            ->assertSee('home.muster.example')->assertSee('vpn.muster.example')->assertSee('nas.muster.example')->assertSee('pk95.muster.example')
+            ->assertSee('muster-gmbh.dedyn.io')->assertSee('2001:db8:4711:10:5054:ff:fe3c:a160')->assertSee('Cloudflare (muster.example)');
 
         $this->renderPage('dyndns', 'entries', ['state' => 'disabled'])
-            ->assertSee('muster-vpn.duckdns.org')->assertDontSee('home.muster-gmbh.de');
+            ->assertSee('muster-vpn.duckdns.org')->assertDontSee('home.muster.example');
 
         $this->renderPage('dyndns', 'entries', ['konto' => '2'])
-            ->assertSee('muster-gmbh.dedyn.io')->assertDontSee('vpn.muster-gmbh.de');
+            ->assertSee('muster-gmbh.dedyn.io')->assertDontSee('vpn.muster.example');
     }
 
     public function test_an_entry_opens_with_the_address_preview(): void
     {
         $this->renderPage('dyndns', 'entries')
-            ->call('edit', 3)->assertHasNoErrors()->assertSet('form.hostname', 'nas.muster-gmbh.de')->assertSet('form.ipv6_mode', 'prefix')
+            ->call('edit', 3)->assertHasNoErrors()->assertSet('form.hostname', 'nas.muster.example')->assertSet('form.ipv6_mode', 'prefix')
             ->assertSee('2001:db8:4711:10:211:32ff:fe7b:4c20');
     }
 
     public function test_the_accounts_page_lists_the_accounts(): void
     {
         $this->renderPage('dyndns', 'accounts')
-            ->assertSee('Cloudflare (muster-gmbh.de)')->assertSee('deSEC Ausweichname')->assertSee('DuckDNS (alt)')
-            ->call('test', 1, 'Cloudflare (muster-gmbh.de)')->assertSee('Token gültig, 1 Zone sichtbar (muster-gmbh.de).')
+            ->assertSee('Cloudflare (muster.example)')->assertSee('deSEC Ausweichname')->assertSee('DuckDNS (alt)')
+            ->call('test', 1, 'Cloudflare (muster.example)')->assertSee('Token gültig, 1 Zone sichtbar (muster.example).')
             ->call('edit', 2)->assertSet('editing', '2')->assertSet('secretSet.token', true);
     }
 

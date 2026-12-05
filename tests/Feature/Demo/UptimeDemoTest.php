@@ -14,7 +14,7 @@ class UptimeDemoTest extends DemoTestCase
     {
         $this->renderPage('uptime', 'monitors')
             ->assertSee('13 Monitore · 11 online · 1 offline')
-            ->assertSee('Nextcloud (nextcloud.muster-gmbh.de)')
+            ->assertSee('Nextcloud (nextcloud.muster.example)')
             ->assertSee('srv-dc01 (LDAP)')
             ->assertSee('drucker-eg')
             ->assertSee('Offline')
@@ -39,15 +39,15 @@ class UptimeDemoTest extends DemoTestCase
 
         $this->renderPage('uptime', 'monitors')
             ->call('edit', 'wiki')
-            ->assertSet('form.url', 'https://wiki.muster-gmbh.de/status')
+            ->assertSet('form.url', 'https://wiki.muster.example/status')
             ->assertSee('Monitor bearbeiten');
     }
 
     public function test_search_filters_the_list(): void
     {
         $this->renderPage('uptime', 'monitors')
-            ->set('search', 'muster-gmbh')
-            ->assertSee('Vaultwarden (vault.muster-gmbh.de)')
+            ->set('search', 'muster.example')
+            ->assertSee('Vaultwarden (vault.muster.example)')
             ->assertDontSee('srv-file01 (SMB)');
     }
 
@@ -72,7 +72,7 @@ class UptimeDemoTest extends DemoTestCase
             ->call('pause', 'router')->assertDispatched('notice', kind: 'success')
             ->call('create')
             ->set('form.name', 'Webshop')
-            ->set('form.url', 'https://shop.muster-gmbh.de')
+            ->set('form.url', 'https://shop.muster.example')
             ->call('save')
             ->assertHasNoErrors()
             ->assertSet('editing', null);

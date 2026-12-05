@@ -34,7 +34,7 @@ class CorePagesDemoTest extends DemoTestCase
         Livewire::test(AppsIndex::class)->assertOk()->assertSee('PK95 Proxy');
         Livewire::test(EventsIndex::class)->assertOk()->assertSee('drucker-eg ist nicht erreichbar');
         Livewire::test(NotificationsIndex::class)->assertOk()->assertSee('IT-Bereitschaft (Telegram)');
-        Livewire::test(AutomationIndex::class)->assertOk()->assertSee('muster-gmbh.de');
+        Livewire::test(AutomationIndex::class)->assertOk()->assertSee('muster.example');
         Livewire::test(SettingsIndex::class)->assertOk();
         Livewire::test(SettingsUpdates::class)->assertOk();
     }

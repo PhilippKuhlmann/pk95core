@@ -44,7 +44,7 @@ class DnsDemoTest extends DemoTestCase
         $this->renderPage('dns', 'log', ['status' => 'blocked'])->assertSee('Blockiert')->assertSee('0.0.0.0');
         $this->renderPage('dns', 'log', ['status' => 'country'])->assertSee('Länderfilter');
         $this->renderPage('dns', 'log', ['client' => '192.168.10.101'])->assertSee('nb-schmidt.fritz.box')->assertDontSee('pc-technik1.fritz.box');
-        $this->renderPage('dns', 'log', ['search' => 'nextcloud.muster-gmbh.de'])->assertSee('Eigener Eintrag')->assertSee('192.168.10.5');
+        $this->renderPage('dns', 'log', ['search' => 'nextcloud.muster.example'])->assertSee('Eigener Eintrag')->assertSee('192.168.10.5');
         $this->renderPage('dns', 'log', ['status' => 'rewritten'])->assertSee('Eigener Eintrag');
         $this->renderPage('dns', 'log', ['status' => 'failed'])->assertSee('Abgelehnt');
     }
@@ -68,13 +68,13 @@ class DnsDemoTest extends DemoTestCase
         $this->assertStringContainsString('Thomas Becker', $rules->get('text'));
         $rules
             ->set('check.name', 'googleads.g.doubleclick.net')->call('runCheck')->assertSee('AdGuard DNS filter')
-            ->set('check.name', 'nextcloud.muster-gmbh.de')->call('runCheck')->assertSee('Eigener Eintrag')
+            ->set('check.name', 'nextcloud.muster.example')->call('runCheck')->assertSee('Eigener Eintrag')
             ->call('save')->assertHasNoErrors();
-        $this->renderPage('dns', 'records')->assertSee('muster.lan')->assertSee('von Core')
-            ->assertSeeHtml('ad.<wbr>muster-gmbh.<wbr>de')->assertSeeHtml('1:<wbr>5300');
-        $this->renderPage('dns', 'records', ['zone' => '1'])->assertSee('drucker-og.muster.lan')->assertDontSee('vault.muster-gmbh.de');
-        $this->renderPage('dns', 'records', ['zone' => '0'])->assertSee('vault.muster-gmbh.de');
-        $this->renderPage('dns', 'records', ['type' => 'CNAME'])->assertSee('drucker.muster.lan');
+        $this->renderPage('dns', 'records')->assertSee('muster.internal')->assertSee('von Core')
+            ->assertSeeHtml('ad.<wbr>muster.<wbr>example')->assertSeeHtml('1:<wbr>5300');
+        $this->renderPage('dns', 'records', ['zone' => '1'])->assertSee('drucker-og.muster.internal')->assertDontSee('vault.muster.example');
+        $this->renderPage('dns', 'records', ['zone' => '0'])->assertSee('vault.muster.example');
+        $this->renderPage('dns', 'records', ['type' => 'CNAME'])->assertSee('drucker.muster.internal');
         $this->renderPage('dns', 'services')->assertSee('TikTok')->assertSee('KI-Dienste')->assertSee('8 Dienste ausgewählt')
             ->call('save')->assertHasNoErrors();
         $this->renderPage('dns', 'clients')->assertSee('PC-EMPFANG')->assertSee('Proxmox-Hosts')->assertSee('drucker-eg.fritz.box')

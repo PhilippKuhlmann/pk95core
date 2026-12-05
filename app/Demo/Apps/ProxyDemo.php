@@ -44,27 +44,27 @@ class ProxyDemo extends DemoApp
      * Ids 1–6 are fixed (Core's automation links point at them).
      */
     private const HOSTS = [
-        1 => [['nextcloud.muster-gmbh.de'], 'proxy', 'https', '192.168.10.51', 443, 'block', true,
+        1 => [['nextcloud.muster.example'], 'proxy', 'https', '192.168.10.51', 443, 'block', true,
             ['skip_verify' => true, 'notes' => 'Automatisch: Nextcloud (nextcloud)', 'security_headers' => 'strict']],
-        2 => [['vault.muster-gmbh.de'], 'proxy', 'http', '192.168.10.52', 80, 'block', true,
+        2 => [['vault.muster.example'], 'proxy', 'http', '192.168.10.52', 80, 'block', true,
             ['notes' => 'Automatisch: Vaultwarden (vaultwarden)', 'security_headers' => 'strict', 'tls_min' => '1.3']],
-        3 => [['git.muster-gmbh.de'], 'proxy', 'http', '192.168.10.53', 3000, 'detect', false,
+        3 => [['git.muster.example'], 'proxy', 'http', '192.168.10.53', 3000, 'detect', false,
             ['notes' => 'Automatisch: Gitea (gitea)']],
-        4 => [['wiki.muster-gmbh.de'], 'proxy', 'http', '192.168.10.54', 80, 'block', true,
+        4 => [['wiki.muster.example'], 'proxy', 'http', '192.168.10.54', 80, 'block', true,
             ['notes' => 'Automatisch: BookStack (bookstack)']],
-        5 => [['paperless.muster-gmbh.de'], 'proxy', 'http', '192.168.10.55', 8000, 'detect', true,
+        5 => [['paperless.muster.example'], 'proxy', 'http', '192.168.10.55', 8000, 'detect', true,
             ['notes' => 'Automatisch: Paperless-ngx (paperless)', 'access_list_id' => 3]],
-        6 => [['status.muster-gmbh.de'], 'proxy', 'http', '192.168.10.5', 3002, 'block', true,
+        6 => [['status.muster.example'], 'proxy', 'http', '192.168.10.5', 3002, 'block', true,
             ['notes' => 'Statusseiten von PK95 Uptime']],
-        7 => [['home.muster-gmbh.de'], 'proxy', 'http', '192.168.10.60', 8123, 'detect', true,
+        7 => [['home.muster.example'], 'proxy', 'http', '192.168.10.60', 8123, 'detect', true,
             ['notes' => 'Home Assistant (Haustechnik)', 'upstream_host_header' => true]],
-        8 => [['cloud.muster-gmbh.de'], 'redirect', 'http', '', 0, 'off', true,
-            ['redirect_url' => 'https://nextcloud.muster-gmbh.de', 'redirect_code' => 301, 'notes' => 'Alte Adresse aus dem Briefkopf']],
-        9 => [['nas.muster-gmbh.de'], 'proxy', 'https', '192.168.10.20', 5001, 'off', true,
+        8 => [['cloud.muster.example'], 'redirect', 'http', '', 0, 'off', true,
+            ['redirect_url' => 'https://nextcloud.muster.example', 'redirect_code' => 301, 'notes' => 'Alte Adresse aus dem Briefkopf']],
+        9 => [['nas.muster.example'], 'proxy', 'https', '192.168.10.20', 5001, 'off', true,
             ['skip_verify' => true, 'access_list_id' => 1, 'notes' => 'Synology DSM, nur im Büro und per VPN']],
-        10 => [['shop.muster-gmbh.de'], 'dead', 'http', '', 0, 'off', true,
+        10 => [['shop.muster.example'], 'dead', 'http', '', 0, 'off', true,
             ['notes' => 'Domain reserviert, noch kein Shop']],
-        11 => [['crm.muster-gmbh.de'], 'proxy', 'http', '192.168.10.56', 80, 'detect', true,
+        11 => [['crm.muster.example'], 'proxy', 'http', '192.168.10.56', 80, 'detect', true,
             ['enabled' => false, 'access_list_id' => 2, 'notes' => 'Testinstallation, noch nicht freigegeben']],
     ];
 
@@ -73,11 +73,11 @@ class ProxyDemo extends DemoApp
 
     /** visitors per day (working day, weekend) by Host header */
     private const VISITORS = [
-        'nextcloud.muster-gmbh.de' => [26, 8], 'vault.muster-gmbh.de' => [19, 7], 'git.muster-gmbh.de' => [9, 2],
-        'wiki.muster-gmbh.de' => [22, 3], 'paperless.muster-gmbh.de' => [8, 1], 'status.muster-gmbh.de' => [34, 21],
-        'home.muster-gmbh.de' => [5, 4], 'cloud.muster-gmbh.de' => [4, 2], 'nas.muster-gmbh.de' => [3, 1],
-        'shop.muster-gmbh.de' => [7, 6], '' => [14, 13], self::PUBLIC_IP => [11, 10], 'autodiscover.muster-gmbh.de' => [5, 4],
-        'mail.muster-gmbh.de' => [6, 6],
+        'nextcloud.muster.example' => [26, 8], 'vault.muster.example' => [19, 7], 'git.muster.example' => [9, 2],
+        'wiki.muster.example' => [22, 3], 'paperless.muster.example' => [8, 1], 'status.muster.example' => [34, 21],
+        'home.muster.example' => [5, 4], 'cloud.muster.example' => [4, 2], 'nas.muster.example' => [3, 1],
+        'shop.muster.example' => [7, 6], '' => [14, 13], self::PUBLIC_IP => [11, 10], 'autodiscover.muster.example' => [5, 4],
+        'mail.muster.example' => [6, 6],
     ];
 
     // ---- who sends requests ---------------------------------------------------------------
@@ -157,7 +157,7 @@ class ProxyDemo extends DemoApp
     // ---- what they request: [weight, method, path, status, bytes, page, ms, bytes in] ------------
 
     private const ROUTES = [
-        'nextcloud.muster-gmbh.de' => [
+        'nextcloud.muster.example' => [
             [10, 'GET', '/apps/files/', 200, 46000, true, 140], [4, 'GET', '/apps/dashboard/', 200, 39000, true, 160],
             [3, 'GET', '/apps/calendar/', 200, 33000, true, 120], [2, 'GET', '/apps/spreed/', 200, 31000, true, 130],
             [2, 'GET', '/apps/files/?dir=/Vertrieb/Angebote%202026', 200, 47000, true, 150], [2, 'GET', '/apps/files/?dir=/Buchhaltung/Rechnungen', 200, 47000, true, 150],
@@ -183,7 +183,7 @@ class ProxyDemo extends DemoApp
             [6, 'GET', '/index.php/s/{token}', 200, 28000, true, 120], [3, 'GET', '/index.php/s/{token}/download', 200, 6800000, false, 900],
             [4, 'GET', '/dist/core-common.js?v=8f2b4c1e', 200, 410000, false, 6], [2, 'GET', '/index.php/s/{token}/preview', 200, 64000, false, 80],
         ],
-        'vault.muster-gmbh.de' => [
+        'vault.muster.example' => [
             [5, 'GET', '/', 200, 9100, true, 18], [10, 'GET', '/api/sync?excludeDomains=true', 200, 64000, false, 45],
             [6, 'GET', '/api/accounts/revision-date', 200, 13, false, 6], [3, 'POST', '/identity/connect/token', 200, 2400, false, 320, 700],
             [4, 'GET', '/icons/{icon}/icon.png', 200, 3200, false, 25], [3, 'GET', '/app/main.{hash}.js', 304, 0, false, 3],
@@ -192,7 +192,7 @@ class ProxyDemo extends DemoApp
             [10, 'GET', '/api/sync?excludeDomains=true', 200, 64000, false, 45], [6, 'GET', '/api/accounts/revision-date', 200, 13, false, 6],
             [2, 'POST', '/identity/connect/token', 200, 2400, false, 310, 700], [3, 'GET', '/api/config', 200, 1800, false, 9],
         ],
-        'git.muster-gmbh.de' => [
+        'git.muster.example' => [
             [6, 'GET', '/muster/website', 200, 38000, true, 90], [5, 'GET', '/muster/infrastruktur/src/branch/main/ansible', 200, 34000, true, 110],
             [3, 'GET', '/muster/infrastruktur/pulls', 200, 29000, true, 95], [3, 'GET', '/muster/website/commits/branch/main', 200, 41000, true, 120],
             [2, 'GET', '/user/login', 200, 12000, true, 40], [2, 'GET', '/explore/repos', 200, 26000, true, 80],
@@ -206,7 +206,7 @@ class ProxyDemo extends DemoApp
             [3, 'GET', '/muster/website.git/info/refs?service=git-upload-pack', 200, 2900, false, 55],
             [2, 'POST', '/muster/website.git/git-receive-pack', 200, 1200, false, 420, 64000],
         ],
-        'wiki.muster-gmbh.de' => [
+        'wiki.muster.example' => [
             [6, 'GET', '/books/it-handbuch', 200, 24000, true, 90], [5, 'GET', '/books/it-handbuch/page/vpn-einrichten', 200, 31000, true, 110],
             [4, 'GET', '/books/personal/page/urlaubsantrag', 200, 27000, true, 95], [3, 'GET', '/books/vertrieb/page/preisliste-und-rabatte', 200, 29000, true, 100],
             [3, 'GET', '/search?term=drucker', 200, 22000, true, 180], [2, 'GET', '/books/it-handbuch/page/drucker-einrichten', 200, 26000, true, 100],
@@ -215,7 +215,7 @@ class ProxyDemo extends DemoApp
             [3, 'GET', '/uploads/images/gallery/2026-10/vpn-client.png', 200, 148000, false, 12],
             [2, 'PUT', '/ajax/page/{n}/save-draft', 200, 240, false, 60, 9000],
         ],
-        'paperless.muster-gmbh.de' => [
+        'paperless.muster.example' => [
             [5, 'GET', '/dashboard', 200, 7400, true, 40], [4, 'GET', '/documents?sort=created&reverse=1', 200, 7400, true, 40],
             [3, 'GET', '/documents/{n}/details', 200, 7400, true, 45],
             [10, 'GET', '/api/documents/?page=1&page_size=50&ordering=-created&truncate_content=true', 200, 42000, false, 160],
@@ -224,27 +224,27 @@ class ProxyDemo extends DemoApp
             [2, 'GET', '/api/documents/{n}/preview/', 200, 380000, false, 120], [1, 'POST', '/api/documents/post_document/', 200, 40, false, 260, 1200000],
             [5, 'GET', '/static/frontend/de-DE/main.js', 304, 0, false, 3],
         ],
-        'status.muster-gmbh.de' => [
+        'status.muster.example' => [
             [6, 'GET', '/status/muster', 200, 9800, true, 20], [10, 'GET', '/api/public/status/muster', 200, 4300, false, 15],
             [3, 'GET', '/assets/status-6d1f0a2c.js', 304, 0, false, 3], [1, 'GET', '/', 302, 0, false, 3],
         ],
-        'home.muster-gmbh.de' => [
+        'home.muster.example' => [
             [6, 'GET', '/lovelace/0', 200, 6100, true, 30], [3, 'GET', '/energy', 200, 6100, true, 30],
             [5, 'GET', '/frontend_latest/app.{hash}.js', 304, 0, false, 4], [3, 'GET', '/auth/providers', 200, 180, false, 12],
             [4, 'GET', '/api/camera_proxy/camera.eingang?token={hash}', 200, 54000, false, 260],
         ],
-        'nas.muster-gmbh.de' => [
+        'nas.muster.example' => [
             [4, 'GET', '/', 200, 5200, true, 25], [8, 'POST', '/webapi/entry.cgi', 200, 2600, false, 45, 400],
             [3, 'GET', '/webman/3rdparty/SynologyDrive/index.cgi', 200, 8800, true, 60],
         ],
-        'cloud.muster-gmbh.de' => [
+        'cloud.muster.example' => [
             [6, 'GET', '/', 301, 0, false, 1], [4, 'GET', '/index.php/s/{token}', 301, 0, false, 1],
         ],
         'uptime' => [
-            'nextcloud.muster-gmbh.de' => ['/status.php', 180], 'vault.muster-gmbh.de' => ['/alive', 32],
-            'git.muster-gmbh.de' => ['/api/healthz', 120], 'wiki.muster-gmbh.de' => ['/status', 90],
-            'paperless.muster-gmbh.de' => ['/favicon.ico', 15000], 'status.muster-gmbh.de' => ['/api/public/status/muster', 4300],
-            'home.muster-gmbh.de' => ['/manifest.json', 1400],
+            'nextcloud.muster.example' => ['/status.php', 180], 'vault.muster.example' => ['/alive', 32],
+            'git.muster.example' => ['/api/healthz', 120], 'wiki.muster.example' => ['/status', 90],
+            'paperless.muster.example' => ['/favicon.ico', 15000], 'status.muster.example' => ['/api/public/status/muster', 4300],
+            'home.muster.example' => ['/manifest.json', 1400],
         ],
         'bots' => [
             [8, 'GET', '/robots.txt', 200, 120, false, 3], [6, 'GET', '/', 302, 0, false, 4], [3, 'GET', '/login', 200, 14000, true, 50],
@@ -355,7 +355,7 @@ class ProxyDemo extends DemoApp
                 ['central' => array_replace($this->wafSettings()['central'], (array) ($body['central'] ?? []))]),
             $method === 'PUT' && in_array($path, ['/api/security/guard', '/api/error-pages', '/api/settings'], true) => $body,
             $method === 'POST' && $path === '/api/security/guard/scan' => ['added' => 1, 'matches' => [
-                ['ip' => '203.0.113.119', 'country' => 'UA', 'reason' => 'scan', 'detail' => '/.git/config', 'host' => 'wiki.muster-gmbh.de']]],
+                ['ip' => '203.0.113.119', 'country' => 'UA', 'reason' => 'scan', 'detail' => '/.git/config', 'host' => 'wiki.muster.example']]],
             $method === 'POST' && $path === '/api/security/bans' => ['ip' => (string) ($body['ip'] ?? ''), 'ok' => true],
             $method === 'POST' && $path === '/api/blocklists' => self::created(['id' => 'custom-3f9a1c0d2b7e4a51', 'name' => (string) ($body['name'] ?? ''), 'url' => (string) ($body['url'] ?? '')]),
             $method === 'POST' && $path === '/api/acme-certs' => self::created(['id' => 3, 'domain' => (string) ($body['domain'] ?? ''), 'note' => (string) ($body['note'] ?? ''), 'created_at' => $now]),
@@ -430,12 +430,12 @@ class ProxyDemo extends DemoApp
     {
         return [
             ['id' => 1, 'name' => 'Intern', 'title' => '', 'mode' => 'any', 'allow' => ['192.168.10.0/24', '10.8.0.0/24'], 'deny' => [],
-                'session_hours' => 12, 'users' => [], 'is_internal' => true, 'used_by' => ['nas.muster-gmbh.de']],
+                'session_hours' => 12, 'users' => [], 'is_internal' => true, 'used_by' => ['nas.muster.example']],
             ['id' => 2, 'name' => 'IT-Admins', 'title' => 'Muster GmbH – IT-Zugang', 'mode' => 'any', 'allow' => ['192.168.10.0/24'], 'deny' => [],
-                'session_hours' => 12, 'users' => [['username' => 't.becker'], ['username' => 'd.koch']], 'is_internal' => false, 'used_by' => ['crm.muster-gmbh.de']],
+                'session_hours' => 12, 'users' => [['username' => 't.becker'], ['username' => 'd.koch']], 'is_internal' => false, 'used_by' => ['crm.muster.example']],
             ['id' => 3, 'name' => 'Buchhaltung', 'title' => 'Paperless – Anmeldung Buchhaltung', 'mode' => 'any', 'allow' => ['192.168.10.0/24', '10.8.0.0/24'],
                 'deny' => ['203.0.113.77'], 'session_hours' => 168, 'users' => [['username' => 'a.schmidt'], ['username' => 'l.fischer'], ['username' => 'j.schaefer']],
-                'is_internal' => false, 'used_by' => ['paperless.muster-gmbh.de']],
+                'is_internal' => false, 'used_by' => ['paperless.muster.example']],
         ];
     }
 
@@ -495,7 +495,7 @@ class ProxyDemo extends DemoApp
         }
 
         return ['hosts' => $hosts, 'custom' => [
-            ['id' => 'c1', 'name' => 'Firmen-CA intern', 'domains' => ['*.intern.muster-gmbh.de'], 'issuer' => 'Muster GmbH Root CA',
+            ['id' => 'c1', 'name' => 'Firmen-CA intern', 'domains' => ['*.intern.muster.example'], 'issuer' => 'Muster GmbH Root CA',
                 'not_before' => self::agoTs(125 * 86400), 'not_after' => self::agoTs(-240 * 86400), 'fingerprint' => '4F:1A:9C:2E:77:B0:5D:13',
                 'trusted' => false, 'created_at' => self::nowMs() - 125 * 86_400_000],
         ]];
@@ -510,14 +510,14 @@ class ProxyDemo extends DemoApp
                 'fingerprint' => strtoupper(substr(hash('sha256', $domain), 0, 40)), 'updated_at' => $now - (90 - $left) * 86_400_000]];
 
         return [
-            $cert(1, 'pve1.muster-gmbh.de', 'Proxmox-Knoten pve1 (Weboberfläche)', 52, 74),
-            $cert(2, 'pve2.muster-gmbh.de', 'Proxmox-Knoten pve2 (Weboberfläche)', 52, 74),
+            $cert(1, 'pve1.muster.example', 'Proxmox-Knoten pve1 (Weboberfläche)', 52, 74),
+            $cert(2, 'pve2.muster.example', 'Proxmox-Knoten pve2 (Weboberfläche)', 52, 74),
         ];
     }
 
     private function pem(int $id, string $file): mixed
     {
-        $domain = [1 => 'pve1.muster-gmbh.de', 2 => 'pve2.muster-gmbh.de'][$id] ?? null;
+        $domain = [1 => 'pve1.muster.example', 2 => 'pve2.muster.example'][$id] ?? null;
         if ($domain === null) {
             return null;
         }
@@ -544,7 +544,7 @@ class ProxyDemo extends DemoApp
         $pages['unavailable'] = ['title' => 'Dienst kurz nicht verfügbar',
             'text' => 'Dieser Dienst der Muster GmbH antwortet gerade nicht. Die IT ist informiert, die Seite versucht es automatisch weiter.', 'html' => ''];
         $pages['forbidden'] = ['title' => 'Nur im Firmennetz',
-            'text' => 'Dieser Dienst ist nur im Büro oder über das VPN der Muster GmbH erreichbar. Fragen? it@muster-gmbh.de', 'html' => ''];
+            'text' => 'Dieser Dienst ist nur im Büro oder über das VPN der Muster GmbH erreichbar. Fragen? it@muster.example', 'html' => ''];
         $pages['maintenance'] = ['title' => 'Wartungsarbeiten',
             'text' => 'Wir spielen gerade ein Update ein. In wenigen Minuten ist der Dienst wieder da.', 'html' => ''];
 
@@ -575,7 +575,7 @@ class ProxyDemo extends DemoApp
 
     private function settings(): array
     {
-        return ['acme_email' => 'it@muster-gmbh.de', 'retention_days' => 30, 'trusted_proxies' => [],
+        return ['acme_email' => 'it@muster.example', 'retention_days' => 30, 'trusted_proxies' => [],
             'default_action' => '404', 'default_html' => '', 'default_redirect' => ''];
     }
 
@@ -637,13 +637,13 @@ class ProxyDemo extends DemoApp
             'expires_at' => $hours === 0 ? 0 : $now - $minutesAgo * 60_000 + ($hours ?? [1 => 1, 2 => 7, 3 => 30][$strikes]) * 3_600_000,
         ];
         $bans = [
-            $ban('198.51.100.230', 'repeat', 1, '30× /api/token/ in 52 s', 'paperless.muster-gmbh.de', 12),
-            $ban('192.0.2.41', 'waf', 1, '12 Blocks der Web-Firewall', 'git.muster-gmbh.de', 21),
-            $ban('203.0.113.77', 'auth', 1, '24 fehlgeschlagene Anmeldungen', 'vault.muster-gmbh.de', 38),
-            $ban('192.0.2.188', 'scan', 2, '/.env', 'nextcloud.muster-gmbh.de', 130),
-            $ban('203.0.113.9', 'not_found', 2, '41 verschiedene Pfade mit 404', 'wiki.muster-gmbh.de', 300),
-            $ban('203.0.113.212', 'unknown_hosts', 3, 'dev.muster-gmbh.de, staging.muster-gmbh.de, mail.muster-gmbh.de', '', 660),
-            $ban('203.0.113.150', 'scan', 3, '/wp-login.php', 'status.muster-gmbh.de', 1200),
+            $ban('198.51.100.230', 'repeat', 1, '30× /api/token/ in 52 s', 'paperless.muster.example', 12),
+            $ban('192.0.2.41', 'waf', 1, '12 Blocks der Web-Firewall', 'git.muster.example', 21),
+            $ban('203.0.113.77', 'auth', 1, '24 fehlgeschlagene Anmeldungen', 'vault.muster.example', 38),
+            $ban('192.0.2.188', 'scan', 2, '/.env', 'nextcloud.muster.example', 130),
+            $ban('203.0.113.9', 'not_found', 2, '41 verschiedene Pfade mit 404', 'wiki.muster.example', 300),
+            $ban('203.0.113.212', 'unknown_hosts', 3, 'dev.muster.example, staging.muster.example, mail.muster.example', '', 660),
+            $ban('203.0.113.150', 'scan', 3, '/wp-login.php', 'status.muster.example', 1200),
             $ban('192.0.2.99', 'manual', 1, 'Von Hand gesperrt: wiederholte Spam-Anfragen', '', 12 * 1440, 0),
         ];
         $bans[1]['country'] = 'IN';
@@ -758,8 +758,8 @@ class ProxyDemo extends DemoApp
                 $ip = self::pickOne($r, array_keys(self::LAN_PCS));
                 [$user, $ua] = self::LAN_PCS[$ip];
                 $country = 'LAN';
-                $domain = self::pickKey($r, ['nextcloud.muster-gmbh.de' => 42, 'wiki.muster-gmbh.de' => 18, 'paperless.muster-gmbh.de' => 14,
-                    'git.muster-gmbh.de' => 10, 'vault.muster-gmbh.de' => 8, 'home.muster-gmbh.de' => 3, 'nas.muster-gmbh.de' => 3, 'status.muster-gmbh.de' => 2]);
+                $domain = self::pickKey($r, ['nextcloud.muster.example' => 42, 'wiki.muster.example' => 18, 'paperless.muster.example' => 14,
+                    'git.muster.example' => 10, 'vault.muster.example' => 8, 'home.muster.example' => 3, 'nas.muster.example' => 3, 'status.muster.example' => 2]);
                 $route = self::pickRoute($r, self::ROUTES[$domain]);
                 break;
             case 'sync':
@@ -772,15 +772,15 @@ class ProxyDemo extends DemoApp
                     [$country, $user] = self::REMOTE[$ip];
                 }
                 $ua = self::pickOne($r, self::UA_SYNC);
-                $domain = 'nextcloud.muster-gmbh.de';
+                $domain = 'nextcloud.muster.example';
                 $route = self::pickRoute($r, self::ROUTES['nextcloud-sync']);
                 $proto = $r->getInt(0, 2) === 0 ? 'HTTP/1.1' : 'HTTP/2.0';
                 break;
             case 'remote':
                 $ip = self::pickOne($r, array_keys(self::REMOTE));
                 [$country, $user, $ua] = self::REMOTE[$ip];
-                $domain = self::pickKey($r, ['nextcloud.muster-gmbh.de' => 38, 'vault.muster-gmbh.de' => 18, 'git.muster-gmbh.de' => 12,
-                    'wiki.muster-gmbh.de' => 14, 'paperless.muster-gmbh.de' => 8, 'home.muster-gmbh.de' => 10]);
+                $domain = self::pickKey($r, ['nextcloud.muster.example' => 38, 'vault.muster.example' => 18, 'git.muster.example' => 12,
+                    'wiki.muster.example' => 14, 'paperless.muster.example' => 8, 'home.muster.example' => 10]);
                 $route = self::pickRoute($r, self::ROUTES[$domain]);
                 $proto = $r->getInt(0, 3) === 0 ? 'HTTP/3.0' : 'HTTP/2.0';
                 break;
@@ -790,12 +790,12 @@ class ProxyDemo extends DemoApp
                 $country = $lan ? 'LAN' : self::REMOTE[$ip][0];
                 if ($r->getInt(0, 2) === 0) {
                     $ua = 'git/2.52.0';
-                    $domain = 'git.muster-gmbh.de';
+                    $domain = 'git.muster.example';
                     $route = self::pickRoute($r, self::ROUTES['git-client']);
                     $proto = 'HTTP/1.1';
                 } else {
                     $ua = 'Bitwarden_Mobile/2026.11.0 (iOS 26.1; Model iPhone)';
-                    $domain = 'vault.muster-gmbh.de';
+                    $domain = 'vault.muster.example';
                     $route = self::pickRoute($r, self::ROUTES['vault-app']);
                 }
                 break;
@@ -811,10 +811,10 @@ class ProxyDemo extends DemoApp
             case 'bots':
                 $ip = self::pickOne($r, array_keys(self::BOTS));
                 [$country, $ua] = self::BOTS[$ip];
-                $domain = self::pickKey($r, ['status.muster-gmbh.de' => 40, 'nextcloud.muster-gmbh.de' => 22, 'vault.muster-gmbh.de' => 10,
-                    'git.muster-gmbh.de' => 14, 'wiki.muster-gmbh.de' => 8, 'shop.muster-gmbh.de' => 6]);
+                $domain = self::pickKey($r, ['status.muster.example' => 40, 'nextcloud.muster.example' => 22, 'vault.muster.example' => 10,
+                    'git.muster.example' => 14, 'wiki.muster.example' => 8, 'shop.muster.example' => 6]);
                 $route = self::pickRoute($r, self::ROUTES['bots']);
-                if ($domain === 'shop.muster-gmbh.de') {
+                if ($domain === 'shop.muster.example') {
                     $route[3] = 404;
                     $route[5] = false;
                 }
@@ -823,16 +823,16 @@ class ProxyDemo extends DemoApp
             case 'scan':
                 $ip = self::pickOne($r, array_keys(self::SCANNERS));
                 [$country, $ua] = self::SCANNERS[$ip];
-                $domain = self::pickKey($r, ['nextcloud.muster-gmbh.de' => 12, 'vault.muster-gmbh.de' => 8, 'git.muster-gmbh.de' => 6,
-                    'wiki.muster-gmbh.de' => 6, 'status.muster-gmbh.de' => 6, 'home.muster-gmbh.de' => 5, self::PUBLIC_IP => 22, '' => 14,
-                    'shop.muster-gmbh.de' => 8, 'autodiscover.muster-gmbh.de' => 6, 'mail.muster-gmbh.de' => 7]);
+                $domain = self::pickKey($r, ['nextcloud.muster.example' => 12, 'vault.muster.example' => 8, 'git.muster.example' => 6,
+                    'wiki.muster.example' => 6, 'status.muster.example' => 6, 'home.muster.example' => 5, self::PUBLIC_IP => 22, '' => 14,
+                    'shop.muster.example' => 8, 'autodiscover.muster.example' => 6, 'mail.muster.example' => 7]);
                 if ($ip === '203.0.113.77') {
-                    $domain = 'vault.muster-gmbh.de';
+                    $domain = 'vault.muster.example';
                     $route = [1, 'POST', '/identity/connect/token', 400, 180, false, 290, 700];
                 } else {
                     $route = self::pickRoute($r, self::ROUTES['scan']);
                     // a reverse proxy in block mode refuses the obvious attacks itself
-                    if (in_array($domain, ['nextcloud.muster-gmbh.de', 'vault.muster-gmbh.de', 'wiki.muster-gmbh.de'], true) && $r->getInt(0, 3) === 0) {
+                    if (in_array($domain, ['nextcloud.muster.example', 'vault.muster.example', 'wiki.muster.example'], true) && $r->getInt(0, 3) === 0) {
                         $route[3] = 403;
                     }
                 }
@@ -844,12 +844,12 @@ class ProxyDemo extends DemoApp
                 $ua = self::pickOne($r, [self::UA_CHROME, self::UA_SAFARI, self::UA_IPHONE, self::UA_FIREFOX]);
                 if ($r->getInt(0, 2) === 0) {
                     // http:// typed or linked: Caddy sends it to https
-                    $domain = self::pickOne($r, ['nextcloud.muster-gmbh.de', 'wiki.muster-gmbh.de', 'status.muster-gmbh.de', 'vault.muster-gmbh.de']);
+                    $domain = self::pickOne($r, ['nextcloud.muster.example', 'wiki.muster.example', 'status.muster.example', 'vault.muster.example']);
                     $route = [1, 'GET', '/', 308, 0, false, 0];
                     $proto = 'HTTP/1.1';
                 } else {
-                    $domain = 'cloud.muster-gmbh.de';
-                    $route = self::pickRoute($r, self::ROUTES['cloud.muster-gmbh.de']);
+                    $domain = 'cloud.muster.example';
+                    $route = self::pickRoute($r, self::ROUTES['cloud.muster.example']);
                 }
                 break;
             default: // customers and partners: share links and the status page
@@ -858,10 +858,10 @@ class ProxyDemo extends DemoApp
                 $country = self::EXTERNAL_COUNTRIES[$k];
                 $ua = self::pickOne($r, [self::UA_CHROME, self::UA_CHROME, self::UA_SAFARI, self::UA_IPHONE, self::UA_ANDROID, self::UA_EDGE, self::UA_FIREFOX]);
                 if ($r->getInt(0, 2) === 0) {
-                    $domain = 'status.muster-gmbh.de';
-                    $route = self::pickRoute($r, self::ROUTES['status.muster-gmbh.de']);
+                    $domain = 'status.muster.example';
+                    $route = self::pickRoute($r, self::ROUTES['status.muster.example']);
                 } else {
-                    $domain = 'nextcloud.muster-gmbh.de';
+                    $domain = 'nextcloud.muster.example';
                     $route = self::pickRoute($r, self::ROUTES['nextcloud-share']);
                     $referer = $r->getInt(0, 3) === 0 ? 'https://outlook.office.com/' : '';
                 }
@@ -880,7 +880,7 @@ class ProxyDemo extends DemoApp
         }
         $bytes = $bytes > 0 ? (int) round($bytes * $r->getFloat(0.6, 1.4)) : 0;
         $duration = round($ms * $r->getFloat(0.5, 1.8) + $r->getFloat(0.2, 2.0), 1);
-        if ($domain === 'paperless.muster-gmbh.de' && $ts !== null && $ts >= self::nowMs() - self::OUTAGE_START * 1000 && $ts < self::nowMs() - self::OUTAGE_END * 1000) {
+        if ($domain === 'paperless.muster.example' && $ts !== null && $ts >= self::nowMs() - self::OUTAGE_START * 1000 && $ts < self::nowMs() - self::OUTAGE_END * 1000) {
             [$status, $bytes, $duration, $page] = [502, 2140, round($r->getFloat(0.4, 2.5), 1), false];
         }
         if ($page && $referer === '' && $r->getInt(0, 2) === 0) {
@@ -1032,7 +1032,7 @@ class ProxyDemo extends DemoApp
         $avgIn = array_sum(array_column($rows, 'bytes_in')) / $n;
         $outFrom = $now - self::OUTAGE_START * 1000;
         $outTo = $now - self::OUTAGE_END * 1000;
-        $paperless = in_array($host, ['', 'paperless.muster-gmbh.de'], true) ? 1.0 : 0.0;
+        $paperless = in_array($host, ['', 'paperless.muster.example'], true) ? 1.0 : 0.0;
 
         $series = [];
         for ($i = 0; $i + 1 < count($bounds); $i++) {
@@ -1345,7 +1345,7 @@ class ProxyDemo extends DemoApp
 
         // who comes: the office and the employees for the company's services, scanners for the rest
         $people = [];
-        if ($type === 'configured' && ! in_array($host, ['shop.muster-gmbh.de', 'status.muster-gmbh.de', 'cloud.muster-gmbh.de'], true)) {
+        if ($type === 'configured' && ! in_array($host, ['shop.muster.example', 'status.muster.example', 'cloud.muster.example'], true)) {
             foreach (self::LAN_PCS as $ip => [, $ua]) {
                 $people[] = [$ip, 'LAN', $ua];
             }
@@ -1355,7 +1355,7 @@ class ProxyDemo extends DemoApp
             $people = $r->shuffleArray($people);
             usort($people, fn ($a, $b) => ($a[1] === 'LAN' ? 0 : 1) <=> ($b[1] === 'LAN' ? 0 : 1));
         }
-        if ($type !== 'configured' || $host === 'shop.muster-gmbh.de') {
+        if ($type !== 'configured' || $host === 'shop.muster.example') {
             foreach (self::SCANNERS as $ip => [$country, $ua]) {
                 if (! self::classify($ua)[1]) {
                     $people[] = [$ip, $country, $ua];
