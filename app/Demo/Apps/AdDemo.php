@@ -6,7 +6,7 @@ use App\Http\Support\Format;
 use Illuminate\Support\Carbon;
 
 /**
- * PK95 AD (Samba Active Directory) in demo mode: the domain ad.muster-gmbh.de of the Muster GmbH
+ * PK95 AD (Samba Active Directory) in demo mode: the domain ad.muster.example of the Muster GmbH
  * with its OUs, staff accounts, department groups, joined computers, Group Policies (with
  * drive maps, printers, shortcuts and local groups), the AD DNS zones and NETLOGON scripts.
  * Shapes as in pk95ad docs/api.md (1.5.0). Writes succeed without changing anything; the
@@ -17,7 +17,7 @@ class AdDemo extends DemoApp
 {
     public const VERSION = '1.5.0';
 
-    public const REALM = 'ad.muster-gmbh.de';
+    public const REALM = 'ad.muster.example';
 
     public const NETBIOS = 'MUSTER';
 
@@ -30,7 +30,7 @@ class AdDemo extends DemoApp
     /** domain SID; user/group SIDs are this plus the RID */
     public const DOMAIN_SID = 'S-1-5-21-2847163950-1093826457-3920571846';
 
-    private const BASE_DN = 'DC=ad,DC=muster-gmbh,DC=de';
+    private const BASE_DN = 'DC=ad,DC=muster,DC=example';
 
     private const DAY = 86400;
 
@@ -87,12 +87,12 @@ class AdDemo extends DemoApp
 
     /** custom groups in OU Gruppen: name → [RID, description, email] */
     private const GROUPS = [
-        'Geschäftsführung' => [1103, 'Geschäftsführung und Prokura', 'gf@muster-gmbh.de'],
-        'Vertrieb' => [1104, 'Vertrieb Innen- und Außendienst', 'vertrieb@muster-gmbh.de'],
-        'Buchhaltung' => [1105, 'Finanz- und Lohnbuchhaltung', 'buchhaltung@muster-gmbh.de'],
-        'Technik' => [1106, 'Konstruktion, Service und Lager', 'technik@muster-gmbh.de'],
-        'IT-Admins' => [1107, 'IT-Administration, lokale Adminrechte auf allen Clients', 'it@muster-gmbh.de'],
-        'Alle Mitarbeiter' => [1108, 'Alle Beschäftigten der Muster GmbH', 'team@muster-gmbh.de'],
+        'Geschäftsführung' => [1103, 'Geschäftsführung und Prokura', 'gf@muster.example'],
+        'Vertrieb' => [1104, 'Vertrieb Innen- und Außendienst', 'vertrieb@muster.example'],
+        'Buchhaltung' => [1105, 'Finanz- und Lohnbuchhaltung', 'buchhaltung@muster.example'],
+        'Technik' => [1106, 'Konstruktion, Service und Lager', 'technik@muster.example'],
+        'IT-Admins' => [1107, 'IT-Administration, lokale Adminrechte auf allen Clients', 'it@muster.example'],
+        'Alle Mitarbeiter' => [1108, 'Alle Beschäftigten der Muster GmbH', 'team@muster.example'],
     ];
 
     /** built-in groups: name → [RID or S-1-5-32 RID, scope, description, in Builtin] */
@@ -553,7 +553,7 @@ class AdDemo extends DemoApp
         return [
             'id' => self::userId($username), 'username' => $username, 'upn' => $username.'@'.self::REALM,
             'display_name' => $display, 'given_name' => $given, 'surname' => $surname,
-            'email' => ! empty($extra['email']) ? $username.'@muster-gmbh.de' : '', 'description' => $description,
+            'email' => ! empty($extra['email']) ? $username.'@muster.example' : '', 'description' => $description,
             'ou_id' => self::ouId($ou), 'ou_path' => $ou,
             'enabled' => $enabled, 'locked' => (bool) ($extra['locked'] ?? false), 'must_change_password' => (bool) ($extra['must_change'] ?? false),
             'password_never_expires' => (bool) ($extra['never_expires'] ?? ($username === 'Administrator')), 'expires_at' => 0,
@@ -778,7 +778,7 @@ class AdDemo extends DemoApp
     {
         $gpp = fn (string $group, bool $not = false) => ['group_id' => self::groupId($group), 'group_name' => $group, 'not' => $not];
         $file = '\\\\'.self::FILE_SERVER;
-        $intranet = 'https://wiki.muster-gmbh.de';
+        $intranet = 'https://wiki.muster.example';
 
         // name → [links [path, order, enforced, enabled], status, version [computer, user], age days, settings, preferences, other]
         $defs = [
@@ -791,7 +791,7 @@ class AdDemo extends DemoApp
                 'firewall_enabled' => true, 'defender_realtime' => true, 'defender_pua' => true, 'autorun_off' => true,
                 'llmnr_off' => true, 'netbios_off' => true, 'rdp_allow' => true, 'rdp_require_nla' => true,
                 'consumer_features_off' => true, 'telemetry_level' => 1,
-                'edge_homepage' => $intranet, 'edge_startup_urls' => $intranet."\nhttps://nextcloud.muster-gmbh.de", 'edge_password_manager_off' => true,
+                'edge_homepage' => $intranet, 'edge_startup_urls' => $intranet."\nhttps://nextcloud.muster.example", 'edge_password_manager_off' => true,
                 'logon_banner_title' => 'Muster GmbH – Hinweis zur Nutzung',
                 'logon_banner_text' => 'Dieses Gerät ist nur für Beschäftigte der Muster GmbH bestimmt. Anmeldungen werden protokolliert. Bei Fragen: IT, Durchwahl -150.',
                 'startup_scripts' => [['path' => '\\\\'.self::REALM.'\\NETLOGON\\inventar.ps1', 'parameters' => '-Ziel '.$file.'\\Allgemein\\IT\\Inventar']],
@@ -830,12 +830,12 @@ class AdDemo extends DemoApp
                 'logon_scripts' => [['path' => '\\\\'.self::REALM.'\\NETLOGON\\logon.bat', 'parameters' => ''], ['path' => '\\\\'.self::REALM.'\\NETLOGON\\signatur.ps1', 'parameters' => '']],
             ], ['shortcuts' => [
                 ['name' => 'Intranet', 'target_type' => 'url', 'target_path' => $intranet, 'location' => 'desktop', 'target' => null, 'age' => 75],
-                ['name' => 'Nextcloud', 'target_type' => 'url', 'target_path' => 'https://nextcloud.muster-gmbh.de', 'location' => 'desktop', 'target' => null, 'age' => 75],
-                ['name' => 'Passwort-Tresor', 'target_type' => 'url', 'target_path' => 'https://vault.muster-gmbh.de', 'location' => 'desktop', 'target' => null, 'age' => 40],
+                ['name' => 'Nextcloud', 'target_type' => 'url', 'target_path' => 'https://nextcloud.muster.example', 'location' => 'desktop', 'target' => null, 'age' => 75],
+                ['name' => 'Passwort-Tresor', 'target_type' => 'url', 'target_path' => 'https://vault.muster.example', 'location' => 'desktop', 'target' => null, 'age' => 40],
                 ['name' => 'Allgemein', 'target_type' => 'file', 'target_path' => $file.'\\Allgemein', 'location' => 'desktop', 'target' => null, 'age' => 75],
-                ['name' => 'Paperless', 'target_type' => 'url', 'target_path' => 'https://paperless.muster-gmbh.de', 'location' => 'start_menu', 'target' => $gpp('Buchhaltung'), 'age' => 2],
-                ['name' => 'Gitea', 'target_type' => 'url', 'target_path' => 'https://git.muster-gmbh.de', 'location' => 'start_menu', 'target' => $gpp('Technik'), 'age' => 33],
-                ['name' => 'Status der Dienste', 'target_type' => 'url', 'target_path' => 'https://status.muster-gmbh.de', 'location' => 'start_menu', 'target' => null, 'age' => 33],
+                ['name' => 'Paperless', 'target_type' => 'url', 'target_path' => 'https://paperless.muster.example', 'location' => 'start_menu', 'target' => $gpp('Buchhaltung'), 'age' => 2],
+                ['name' => 'Gitea', 'target_type' => 'url', 'target_path' => 'https://git.muster.example', 'location' => 'start_menu', 'target' => $gpp('Technik'), 'age' => 33],
+                ['name' => 'Status der Dienste', 'target_type' => 'url', 'target_path' => 'https://status.muster.example', 'location' => 'start_menu', 'target' => null, 'age' => 33],
             ]], ['computer' => 0, 'user' => 0, 'extensions' => []]],
         ];
 
@@ -1156,8 +1156,8 @@ class AdDemo extends DemoApp
                 ['drucker-eg.'.$realm, 'A', '192.168.10.40', 3600, 0, 0, 0, false, false],
                 ['drucker-og.'.$realm, 'A', '192.168.10.41', 3600, 0, 0, 0, false, false],
                 ['pk95.'.$realm, 'A', '192.168.10.5', 3600, 0, 0, 0, false, false],
-                ['intranet.'.$realm, 'CNAME', 'wiki.muster-gmbh.de', 3600, 0, 0, 0, false, false],
-                [$realm, 'TXT', 'Muster GmbH Active Directory, Ansprechpartner it@muster-gmbh.de', 3600, 0, 0, 0, false, false],
+                ['intranet.'.$realm, 'CNAME', 'wiki.muster.example', 3600, 0, 0, 0, false, false],
+                [$realm, 'TXT', 'Muster GmbH Active Directory, Ansprechpartner it@muster.example', 3600, 0, 0, 0, false, false],
             ];
             foreach (self::COMPUTERS as $name => [, , , , $ip]) {
                 if ($name === 'SRV-DC01') {
@@ -1235,7 +1235,7 @@ class AdDemo extends DemoApp
                 $titel
 
                 Muster GmbH · Musterstraße 1 · 12345 Musterstadt
-                $mail · www.muster-gmbh.de
+                $mail · www.muster.example
                 "@ | Set-Content -Path (Join-Path $ordner 'Muster GmbH.txt') -Encoding UTF8
                 PS1)],
             ['name' => 'vertrieb.cmd', 'changed_at' => self::ms(63 * self::DAY), 'content' => $crlf(<<<'CMD'

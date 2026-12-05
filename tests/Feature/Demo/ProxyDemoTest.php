@@ -47,25 +47,25 @@ class ProxyDemoTest extends DemoTestCase
     {
         foreach (['1h', '24h', '7d', '30d'] as $range) {
             $this->renderPage('proxy', 'overview', ['range' => $range])
-                ->assertSee('nextcloud.muster-gmbh.de')
+                ->assertSee('nextcloud.muster.example')
                 ->assertSee('Uptime-Monitor')
                 ->assertSee('DE');
         }
 
-        $this->renderPage('proxy', 'overview', ['range' => '24h', 'host' => 'paperless.muster-gmbh.de', 'hide_bots' => '1'])
-            ->assertSee('paperless.muster-gmbh.de')
+        $this->renderPage('proxy', 'overview', ['range' => '24h', 'host' => 'paperless.muster.example', 'hide_bots' => '1'])
+            ->assertSee('paperless.muster.example')
             ->assertSee('/api/documents/');
     }
 
     public function test_access_log_and_filters(): void
     {
         $this->renderPage('proxy', 'log')
-            ->assertSee('muster-gmbh.de')
+            ->assertSee('muster.example')
             ->assertSee('192.168.10.');
 
-        $this->renderPage('proxy', 'log', ['host' => 'vault.muster-gmbh.de'])
-            ->assertSee('vault.muster-gmbh.de')
-            ->assertDontSee('wiki.muster-gmbh.de/');
+        $this->renderPage('proxy', 'log', ['host' => 'vault.muster.example'])
+            ->assertSee('vault.muster.example')
+            ->assertDontSee('wiki.muster.example/');
 
         $this->renderPage('proxy', 'log', ['status' => '4xx'])->assertSee('404');
         $this->renderPage('proxy', 'log', ['country' => 'DE', 'hide_bots' => '1'])->assertSee('DE');
@@ -74,35 +74,35 @@ class ProxyDemoTest extends DemoTestCase
     public function test_hosts(): void
     {
         $this->renderPage('proxy', 'hosts')
-            ->assertSee('nextcloud.muster-gmbh.de')
+            ->assertSee('nextcloud.muster.example')
             ->assertSee('192.168.10.51')
-            ->assertSee('home.muster-gmbh.de')
-            ->assertSee('cloud.muster-gmbh.de')
-            ->assertSee('crm.muster-gmbh.de');
+            ->assertSee('home.muster.example')
+            ->assertSee('cloud.muster.example')
+            ->assertSee('crm.muster.example');
 
         $this->renderPage('proxy', 'hosts', ['q' => 'wiki'])
-            ->assertSee('wiki.muster-gmbh.de')
-            ->assertDontSee('vault.muster-gmbh.de');
+            ->assertSee('wiki.muster.example')
+            ->assertDontSee('vault.muster.example');
     }
 
     public function test_views_and_visitors(): void
     {
         $this->renderPage('proxy', 'views')
-            ->assertSee('nextcloud.muster-gmbh.de')
-            ->assertSee('wiki.muster-gmbh.de');
+            ->assertSee('nextcloud.muster.example')
+            ->assertSee('wiki.muster.example');
 
         $this->renderPage('proxy', 'views', ['days' => '30', 'metric' => 'visitors'])
-            ->assertSee('status.muster-gmbh.de');
+            ->assertSee('status.muster.example');
 
         $this->renderPage('proxy', 'views')
-            ->call('showVisitors', 'wiki.muster-gmbh.de', now()->subDay()->format('Y-m-d'))
+            ->call('showVisitors', 'wiki.muster.example', now()->subDay()->format('Y-m-d'))
             ->assertSee('192.168.10.');
     }
 
     public function test_health_streams_access_lists_certificates(): void
     {
         $this->renderPage('proxy', 'health')
-            ->assertSee('paperless.muster-gmbh.de')
+            ->assertSee('paperless.muster.example')
             ->assertSee('192.168.10.55');
 
         $this->renderPage('proxy', 'streams')
@@ -116,16 +116,16 @@ class ProxyDemoTest extends DemoTestCase
             ->assertSee('192.168.10.0/24');
 
         $this->renderPage('proxy', 'certificates')
-            ->assertSee('nextcloud.muster-gmbh.de')
+            ->assertSee('nextcloud.muster.example')
             ->assertSee('Firmen-CA intern')
-            ->assertSee('pve1.muster-gmbh.de');
+            ->assertSee('pve1.muster.example');
     }
 
     public function test_security(): void
     {
         $this->renderPage('proxy', 'security')
             ->assertSee('203.0.113.77')
-            ->assertSee('vault.muster-gmbh.de');
+            ->assertSee('vault.muster.example');
     }
 
     public function test_web_firewall_tabs(): void
@@ -137,11 +137,11 @@ class ProxyDemoTest extends DemoTestCase
         $this->renderPage('proxy', 'waf', ['tab' => 'uebersicht', 'days' => '30'])->assertSee('930130');
 
         $this->renderPage('proxy', 'waf', ['tab' => 'protokoll', 'days' => '7'])
-            ->assertSee('muster-gmbh.de')
+            ->assertSee('muster.example')
             ->assertSee('203.0.113.');
 
         $this->renderPage('proxy', 'waf', ['tab' => 'protokoll', 'days' => '7', 'action' => 'block', 'host' => '1'])
-            ->assertSee('nextcloud.muster-gmbh.de');
+            ->assertSee('nextcloud.muster.example');
 
         $this->renderPage('proxy', 'waf', ['tab' => 'ausnahmen'])
             ->assertSee('Volltextsuche in Paperless')
@@ -165,7 +165,7 @@ class ProxyDemoTest extends DemoTestCase
             ->assertSee('4.25.0');
 
         $this->renderPage('proxy', 'settings')
-            ->assertSet('acmeEmail', 'it@muster-gmbh.de')
+            ->assertSet('acmeEmail', 'it@muster.example')
             ->assertSee('Gespeicherte Zugriffe')
             ->assertSee('Läuft');
     }
@@ -182,8 +182,8 @@ class ProxyDemoTest extends DemoTestCase
         $this->assertGreaterThan(0, $figures['waf']['hits']);
 
         $proxyTexts = array_filter(array_column(app(Problems::class)->collect(), 'text'),
-            fn (string $text) => str_contains($text, 'Proxy') || str_contains($text, 'muster-gmbh.de'));
+            fn (string $text) => str_contains($text, 'Proxy') || str_contains($text, 'muster.example'));
         // the one Proxy problem, matching the certificate warning of the Uptime demo
-        $this->assertSame(['Zertifikat für wiki.muster-gmbh.de läuft in 8 Tagen ab.'], array_values($proxyTexts));
+        $this->assertSame(['Zertifikat für wiki.muster.example läuft in 8 Tagen ab.'], array_values($proxyTexts));
     }
 }

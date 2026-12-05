@@ -76,10 +76,10 @@ class DemoSeeder extends Seeder
     private function settings(): void
     {
         foreach ([
-            'automation_base_domain' => 'muster-gmbh.de',
+            'automation_base_domain' => 'muster.example',
             'automation_public_ip' => '198.51.100.24',
             'automation_lan_ip' => '192.168.10.5',
-            'uptime_public_url' => 'https://status.muster-gmbh.de',
+            'uptime_public_url' => 'https://status.muster.example',
             'file_default_ip' => '192.168.10.12',
             'maintenance_last_run' => now()->toDateString(),
             // Proxy → Zugriffe hides the polling of PK95 Uptime (ProxyDemo's client "Uptime-Monitor")
@@ -108,14 +108,14 @@ class DemoSeeder extends Seeder
         foreach ($deployments as $id => [$name, $hostname, $ip, $sub, $days]) {
             AppLink::query()->create([
                 'source_app' => 'proxapps', 'source_id' => $id, 'name' => $name, 'hostname' => $hostname,
-                'domain' => $sub.'.muster-gmbh.de', 'target' => 'http://'.$ip.':80', 'proxy_host_id' => $id,
+                'domain' => $sub.'.muster.example', 'target' => 'http://'.$ip.':80', 'proxy_host_id' => $id,
                 'monitor_ids' => [$sub], 'state' => AppLink::ACTIVE, 'dns_record_id' => 100 + $id, 'dns_answer' => '192.168.10.5',
                 'checked_at' => now()->subMinutes(7),
             ])->forceFill(['created_at' => now()->subDays($days)])->save();
         }
         AppLink::query()->create([
             'source_app' => Linker::STATUS_SOURCE, 'source_id' => 1, 'name' => 'Statusseiten', 'hostname' => 'PK95 Uptime',
-            'domain' => 'status.muster-gmbh.de', 'target' => 'http://192.168.10.5:3002', 'proxy_host_id' => 6,
+            'domain' => 'status.muster.example', 'target' => 'http://192.168.10.5:3002', 'proxy_host_id' => 6,
             'monitor_ids' => ['status'], 'state' => AppLink::ACTIVE, 'dns_record_id' => 106, 'dns_answer' => '192.168.10.5',
             'checked_at' => now()->subMinutes(7),
         ]);
@@ -172,7 +172,7 @@ class DemoSeeder extends Seeder
         $channels = [
             ['name' => 'IT-Bereitschaft (Telegram)', 'type' => 'telegram', 'config' => ['bot_token' => 'demo', 'chat_id' => '-1001234567890'],
                 'min_severity' => 'warning', 'apps' => null, 'types' => null, 'last_success_at' => now()->subHours(5)],
-            ['name' => 'it@muster-gmbh.de', 'type' => 'email', 'config' => ['to' => 'it@muster-gmbh.de'],
+            ['name' => 'it@muster.example', 'type' => 'email', 'config' => ['to' => 'it@muster.example'],
                 'min_severity' => 'critical', 'apps' => null, 'types' => null, 'last_success_at' => now()->subDays(2)],
             ['name' => 'ntfy Updates', 'type' => 'ntfy', 'config' => ['url' => 'https://ntfy.sh', 'topic' => 'muster-pk95'],
                 'min_severity' => 'info', 'apps' => null, 'types' => ['core.update.*'], 'last_success_at' => now()->subDays(1)],
@@ -190,20 +190,20 @@ class DemoSeeder extends Seeder
         // [minutes ago, app, type, severity, title, body]
         $events = [
             [12, 'uptime', 'monitor.down', 'warning', 'drucker-eg ist nicht erreichbar', 'Ping 192.168.10.40: Zeitüberschreitung nach 3 Versuchen'],
-            [38, 'proxy', 'security.ban', 'info', '203.0.113.77 für 1 Stunde gesperrt', '24 fehlgeschlagene Anmeldungen an vault.muster-gmbh.de'],
+            [38, 'proxy', 'security.ban', 'info', '203.0.113.77 für 1 Stunde gesperrt', '24 fehlgeschlagene Anmeldungen an vault.muster.example'],
             [95, 'dns', 'blocklist.updated', 'info', 'Sperrlisten aktualisiert', '4 Listen, 186.240 Domains'],
             [190, 'core', 'core.update.available', 'info', 'Für PK95 Proxy gibt es Version 1.10.2', null],
             [210, 'core', 'core.backup.done', 'info', 'Planmäßige Sicherung aller Apps abgeschlossen', '7 Apps gesichert, 412 MB'],
-            [6 * 60, 'uptime', 'monitor.up', 'info', 'paperless.muster-gmbh.de ist wieder erreichbar', 'Ausfall dauerte 4 Minuten'],
-            [6 * 60 + 4, 'uptime', 'monitor.down', 'critical', 'paperless.muster-gmbh.de ist ausgefallen', 'HTTP 502 Bad Gateway'],
+            [6 * 60, 'uptime', 'monitor.up', 'info', 'paperless.muster.example ist wieder erreichbar', 'Ausfall dauerte 4 Minuten'],
+            [6 * 60 + 4, 'uptime', 'monitor.down', 'critical', 'paperless.muster.example ist ausgefallen', 'HTTP 502 Bad Gateway'],
             [9 * 60, 'ad', 'user.locked', 'warning', 'Konto j.weber gesperrt', 'Zu viele falsche Kennwörter von NB-WEBER'],
-            [14 * 60, 'proxy', 'certificate.renewed', 'info', 'Zertifikat für nextcloud.muster-gmbh.de erneuert', 'Let\'s Encrypt, gültig bis '.now()->addDays(89)->format('d.m.Y')],
-            [20 * 60, 'dyndns', 'record.updated', 'info', 'home.muster-gmbh.de zeigt auf 198.51.100.24', 'Neue IPv4-Adresse vom Router gemeldet'],
+            [14 * 60, 'proxy', 'certificate.renewed', 'info', 'Zertifikat für nextcloud.muster.example erneuert', 'Let\'s Encrypt, gültig bis '.now()->addDays(89)->format('d.m.Y')],
+            [20 * 60, 'dyndns', 'record.updated', 'info', 'home.muster.example zeigt auf 198.51.100.24', 'Neue IPv4-Adresse vom Router gemeldet'],
             [26 * 60, 'proxapps', 'deployment.done', 'info', 'Paperless-ngx bereitgestellt', 'LXC 205 auf pve2, 192.168.10.55'],
-            [27 * 60, 'core', 'core.link.active', 'info', 'Paperless-ngx ist unter https://paperless.muster-gmbh.de erreichbar', 'Proxy-Host, Monitor und DNS-Eintrag angelegt'],
+            [27 * 60, 'core', 'core.link.active', 'info', 'Paperless-ngx ist unter https://paperless.muster.example erreichbar', 'Proxy-Host, Monitor und DNS-Eintrag angelegt'],
             [2 * 24 * 60, 'file', 'share.created', 'info', 'Freigabe „Buchhaltung“ angelegt', 'Zugriff: Gruppe Buchhaltung'],
             [3 * 24 * 60, 'core', 'core.update.done', 'info', 'PK95 DNS wurde aktualisiert', '1.4.0 → 1.5.0'],
-            [4 * 24 * 60, 'uptime', 'certificate.expiring', 'warning', 'Zertifikat von wiki.muster-gmbh.de läuft in 12 Tagen ab', null],
+            [4 * 24 * 60, 'uptime', 'certificate.expiring', 'warning', 'Zertifikat von wiki.muster.example läuft in 12 Tagen ab', null],
             [5 * 24 * 60, 'ad', 'gpo.changed', 'info', 'Gruppenrichtlinie „Laufwerke Vertrieb“ geändert', null],
         ];
         foreach ($events as [$minutes, $appId, $type, $severity, $title, $body]) {

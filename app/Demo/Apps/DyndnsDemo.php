@@ -29,17 +29,17 @@ class DyndnsDemo extends DemoApp
     private const INSTALLED = 47 * 86400 + 6 * 3600;
 
     private const ACCOUNTS = [
-        1 => ['name' => 'Cloudflare (muster-gmbh.de)', 'provider' => 'cloudflare', 'config' => [], 'secrets' => ['token'], 'age' => 47 * 86400 + 5 * 3600],
+        1 => ['name' => 'Cloudflare (muster.example)', 'provider' => 'cloudflare', 'config' => [], 'secrets' => ['token'], 'age' => 47 * 86400 + 5 * 3600],
         2 => ['name' => 'deSEC Ausweichname', 'provider' => 'desec', 'config' => ['username' => ''], 'secrets' => ['token'], 'age' => 47 * 86400 + 4 * 3600],
         3 => ['name' => 'DuckDNS (alt)', 'provider' => 'duckdns', 'config' => [], 'secrets' => ['token'], 'age' => 46 * 86400 + 2 * 3600],
     ];
 
     /** id → hostname, account, ip version, ipv6 mode, interface ID, options, enabled */
     private const ENTRIES = [
-        1 => ['home.muster-gmbh.de', 1, 'both', 'prefix', '::5054:ff:fe3c:a160', ['zone' => 'muster-gmbh.de', 'ttl' => 60, 'proxied' => 'off', 'create_missing' => false], true],
-        2 => ['vpn.muster-gmbh.de', 1, 'both', 'prefix', '::3a10:d5ff:fe8e:2a01', ['zone' => 'muster-gmbh.de', 'ttl' => 60, 'proxied' => 'off', 'create_missing' => false], true],
-        3 => ['nas.muster-gmbh.de', 1, 'both', 'prefix', '::211:32ff:fe7b:4c20', ['zone' => 'muster-gmbh.de', 'ttl' => 60, 'proxied' => 'off', 'create_missing' => false], true],
-        4 => ['pk95.muster-gmbh.de', 1, 'both', 'host', '', ['zone' => 'muster-gmbh.de', 'ttl' => 1, 'proxied' => 'off', 'create_missing' => true], true],
+        1 => ['home.muster.example', 1, 'both', 'prefix', '::5054:ff:fe3c:a160', ['zone' => 'muster.example', 'ttl' => 60, 'proxied' => 'off', 'create_missing' => false], true],
+        2 => ['vpn.muster.example', 1, 'both', 'prefix', '::3a10:d5ff:fe8e:2a01', ['zone' => 'muster.example', 'ttl' => 60, 'proxied' => 'off', 'create_missing' => false], true],
+        3 => ['nas.muster.example', 1, 'both', 'prefix', '::211:32ff:fe7b:4c20', ['zone' => 'muster.example', 'ttl' => 60, 'proxied' => 'off', 'create_missing' => false], true],
+        4 => ['pk95.muster.example', 1, 'both', 'host', '', ['zone' => 'muster.example', 'ttl' => 1, 'proxied' => 'off', 'create_missing' => true], true],
         5 => ['muster-gmbh.dedyn.io', 2, 'both', 'host', '', [], true],
         6 => ['muster-vpn.duckdns.org', 3, 'ipv4', '', '', [], false],
     ];
@@ -111,7 +111,7 @@ class DyndnsDemo extends DemoApp
         }
         if (preg_match('#^/api/accounts/(\d+)/test$#', $path, $m) && isset(self::ACCOUNTS[(int) $m[1]])) {
             return self::ACCOUNTS[(int) $m[1]]['provider'] === 'cloudflare'
-                ? ['ok' => true, 'message' => 'Token gültig, 1 Zone sichtbar (muster-gmbh.de).']
+                ? ['ok' => true, 'message' => 'Token gültig, 1 Zone sichtbar (muster.example).']
                 : ['ok' => null, 'message' => 'Dieser Anbieter kann Zugangsdaten nur mit einer Aktualisierung prüfen.'];
         }
         if (preg_match('#^/api/accounts/(\d+)$#', $path, $m) && isset(self::ACCOUNTS[$id = (int) $m[1]])) {

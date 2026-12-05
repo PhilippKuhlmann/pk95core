@@ -7,7 +7,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * The repository is public: no value of the real installation may end up in it (LAN and public
  * addresses, domain, AD realm, host names). Demo data, fixtures and docs use example values
- * (192.168.x, 192.0.2.x, 198.51.100.x, 203.0.113.x, example.com, muster.lan …).
+ * (192.168.x, 192.0.2.x, 198.51.100.x, 203.0.113.x, example.com, muster.internal …).
  *
  * The known live values are listed only as sha256 hashes, so this test does not write them into
  * the repository itself:

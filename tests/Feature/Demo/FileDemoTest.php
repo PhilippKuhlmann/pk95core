@@ -6,7 +6,7 @@ use App\Modules\File\FileModule;
 use App\Services\Dashboard\AppFigures;
 
 /**
- * PK95 File in demo mode: srv-file01 in ad.muster-gmbh.de with its shares, snapshots, sessions
+ * PK95 File in demo mode: srv-file01 in ad.muster.example with its shares, snapshots, sessions
  * and open files, answered by App\Demo\Apps\FileDemo.
  */
 class FileDemoTest extends DemoTestCase
@@ -21,7 +21,7 @@ class FileDemoTest extends DemoTestCase
     public function test_the_server_page_shows_the_joined_file_server(): void
     {
         $this->renderPage('file', 'server')
-            ->assertSee('srv-file01.ad.muster-gmbh.de')->assertSee('192.168.10.12')->assertSee('Vertrauensstellung in Ordnung')
+            ->assertSee('srv-file01.ad.muster.example')->assertSee('192.168.10.12')->assertSee('Vertrauensstellung in Ordnung')
             ->assertSee('Speicherplatz')->assertSee('frei von 2,0 TB')->assertSee('Vorgängerversionen')
             ->assertSee('Freigabe „Buchhaltung“: 93 % des Kontingents belegt.')
             ->assertSee('macOS-Unterstützung')
@@ -41,7 +41,7 @@ class FileDemoTest extends DemoTestCase
         foreach (['Allgemein', 'Buchhaltung', 'Vertrieb', 'Technik', 'Scans', 'Home'] as $share) {
             $page->assertSee('data-share="'.$share.'"', false);
         }
-        $page->assertSee('\\\\srv-file01.ad.muster-gmbh.de\\Buchhaltung')->assertSee('Buchhaltung: Ändern, Geschäftsführung: Lesen')
+        $page->assertSee('\\\\srv-file01.ad.muster.example\\Buchhaltung')->assertSee('Buchhaltung: Ändern, Geschäftsführung: Lesen')
             ->assertSee('Kontingent fast voll')->assertSee('93,1 GB');
     }
 
@@ -72,7 +72,7 @@ class FileDemoTest extends DemoTestCase
 
         $this->assertTrue($figures['ok']);
         $this->assertTrue($figures['ready']);
-        $this->assertSame('srv-file01.ad.muster-gmbh.de', $figures['fqdn']);
+        $this->assertSame('srv-file01.ad.muster.example', $figures['fqdn']);
         $this->assertSame(6, $figures['shares']);
         $this->assertSame(9, $figures['sessions']);
         $this->assertSame('ok', $figures['diskTone']);

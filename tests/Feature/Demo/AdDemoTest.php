@@ -9,7 +9,7 @@ use App\Services\Apps\Manifest;
 use App\Services\Dashboard\AppFigures;
 
 /**
- * PK95 AD in demo mode: the domain ad.muster-gmbh.de of Muster GmbH with its staff, groups,
+ * PK95 AD in demo mode: the domain ad.muster.example of Muster GmbH with its staff, groups,
  * computers, OUs, Group Policies, AD DNS and NETLOGON scripts, answered by App\Demo\Apps\AdDemo.
  */
 class AdDemoTest extends DemoTestCase
@@ -25,7 +25,7 @@ class AdDemoTest extends DemoTestCase
     public function test_the_domain_page_shows_the_domain_the_clock_and_the_policy(): void
     {
         $this->renderPage('ad', 'domain')
-            ->assertSee('ad.muster-gmbh.de')->assertSee('srv-dc01.ad.muster-gmbh.de')->assertSee('192.168.10.10')->assertSee('NetBIOS MUSTER')
+            ->assertSee('ad.muster.example')->assertSee('srv-dc01.ad.muster.example')->assertSee('192.168.10.10')->assertSee('NetBIOS MUSTER')
             ->assertSee('33 Benutzer')->assertSee('13 Computer')->assertSee('12 Gruppenrichtlinien')
             ->assertSee('synchron mit de.pool.ntp.org')->assertSee('ptbtime1.ptb.de')->assertSee('Ohne Fehler')
             ->assertDontSee('data-ntp-warning', false)->assertDontSee('data-idmap-warning', false)
@@ -79,7 +79,7 @@ class AdDemoTest extends DemoTestCase
 
         $id = AdDemo::computerId('NB-WEBER');
         $this->renderPage('ad', 'computers')->call('edit', $id)->assertHasNoErrors()->assertSet('editing', $id)
-            ->assertSet('form.ou_id', AdDemo::ouId('Computer/Notebooks'))->assertSee('nb-weber.ad.muster-gmbh.de');
+            ->assertSet('form.ou_id', AdDemo::ouId('Computer/Notebooks'))->assertSee('nb-weber.ad.muster.example');
     }
 
     public function test_the_ou_tree_and_the_inheritance_of_an_ou(): void
@@ -99,7 +99,7 @@ class AdDemoTest extends DemoTestCase
         $page->call('openSettings', AdDemo::gpoId('Laufwerke Vertrieb'))->assertHasNoErrors()->assertSet('settingsTab', 'user')
             ->assertSee('\\\\srv-file01\\Vertrieb')->assertSee('Preislisten')->assertSee('Mitglieder von Vertrieb');
         $page->call('openSettings', AdDemo::gpoId('Drucker EG'))->assertSee('\\\\srv-file01\\Drucker-EG')->assertSee('Alle außer Mitgliedern von Technik');
-        $page->call('openSettings', AdDemo::gpoId('Desktop und Verknüpfungen'))->assertSee('https://wiki.muster-gmbh.de')->assertSee('Passwort-Tresor');
+        $page->call('openSettings', AdDemo::gpoId('Desktop und Verknüpfungen'))->assertSee('https://wiki.muster.example')->assertSee('Passwort-Tresor');
         $page->call('openSettings', AdDemo::gpoId('Basisschutz Clients'))->assertSet('settingsTab', 'computer')
             ->assertSee('Windows-Firewall einschalten')->assertSet('settings.firewall_enabled', '1')->assertSee('IT-Admins');
         $this->assertCount(2, $page->get('gpp')['local_groups']);
@@ -110,7 +110,7 @@ class AdDemoTest extends DemoTestCase
 
     public function test_a_share_from_pk95_file_becomes_a_drive_map(): void
     {
-        $page = $this->renderPage('ad', 'gpo', ['laufwerk' => '\\\\srv-file01.ad.muster-gmbh.de\\Technik'])
+        $page = $this->renderPage('ad', 'gpo', ['laufwerk' => '\\\\srv-file01.ad.muster.example\\Technik'])
             ->call('openSettings', AdDemo::gpoId('Netzlaufwerke'))->assertHasNoErrors();
         $this->assertCount(5, $page->get('gpp')['drives']);
 
@@ -122,17 +122,17 @@ class AdDemoTest extends DemoTestCase
     {
         // names and values are breakable (<wbr>): compare the text
         $this->renderPage('ad', 'dns')
-            ->assertSeeText('srv-dc01.ad.muster-gmbh.de')->assertSeeText('srv-file01.ad.muster-gmbh.de')->assertSeeText('192.168.10.12')
-            ->assertSeeText('pc-empfang.ad.muster-gmbh.de')->assertSeeText('_ldap._tcp.ad.muster-gmbh.de');
+            ->assertSeeText('srv-dc01.ad.muster.example')->assertSeeText('srv-file01.ad.muster.example')->assertSeeText('192.168.10.12')
+            ->assertSeeText('pc-empfang.ad.muster.example')->assertSeeText('_ldap._tcp.ad.muster.example');
 
-        $this->renderPage('ad', 'dns', ['zone' => '_msdcs.ad.muster-gmbh.de'])->assertSeeText('gc._msdcs.ad.muster-gmbh.de');
-        $this->renderPage('ad', 'dns', ['type' => 'CNAME'])->assertSeeText('intranet.ad.muster-gmbh.de')->assertDontSeeText('pc-empfang.ad.muster-gmbh.de');
+        $this->renderPage('ad', 'dns', ['zone' => '_msdcs.ad.muster.example'])->assertSeeText('gc._msdcs.ad.muster.example');
+        $this->renderPage('ad', 'dns', ['type' => 'CNAME'])->assertSeeText('intranet.ad.muster.example')->assertDontSeeText('pc-empfang.ad.muster.example');
     }
 
     public function test_the_scripts_page_and_a_script(): void
     {
         $this->renderPage('ad', 'scripts')
-            ->assertSee('logon.bat')->assertSee('signatur.ps1')->assertSee('inventar.ps1')->assertSee('\\\\ad.muster-gmbh.de\\NETLOGON')
+            ->assertSee('logon.bat')->assertSee('signatur.ps1')->assertSee('inventar.ps1')->assertSee('\\\\ad.muster.example\\NETLOGON')
             ->call('edit', 'logon.bat')->assertHasNoErrors()->assertSet('form.name', 'logon.bat')
             ->assertSet('form.content', fn (string $content) => str_contains($content, 'net time \\\\srv-dc01'));
     }
@@ -143,7 +143,7 @@ class AdDemoTest extends DemoTestCase
 
         $this->assertTrue($figures['ok']);
         $this->assertTrue($figures['ready']);
-        $this->assertSame('ad.muster-gmbh.de', $figures['realm']);
+        $this->assertSame('ad.muster.example', $figures['realm']);
         $this->assertSame([33, 30, 13, 12, 1], [$figures['users'], $figures['groups'], $figures['computers'], $figures['gpos'], $figures['locked']]);
         $this->assertSame('ok', $figures['time']['status']);
         $this->assertSame([], $figures['warnings']);
@@ -153,7 +153,7 @@ class AdDemoTest extends DemoTestCase
     {
         $join = new DomainJoin($this->demoApp('file'), $this->demoApp('ad'));
 
-        $this->assertSame(['realm' => 'ad.muster-gmbh.de', 'netbios_domain' => 'MUSTER', 'dc' => ['hostname' => 'srv-dc01', 'ip' => '192.168.10.10']], $join->domain());
-        $this->assertFalse($join->ensureDns('ad.muster-gmbh.de', 'srv-file01.ad.muster-gmbh.de', '192.168.10.12'), 'the record is there');
+        $this->assertSame(['realm' => 'ad.muster.example', 'netbios_domain' => 'MUSTER', 'dc' => ['hostname' => 'srv-dc01', 'ip' => '192.168.10.10']], $join->domain());
+        $this->assertFalse($join->ensureDns('ad.muster.example', 'srv-file01.ad.muster.example', '192.168.10.12'), 'the record is there');
     }
 }

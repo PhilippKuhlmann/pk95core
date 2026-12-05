@@ -497,10 +497,10 @@ class ProxAppsDemo extends DemoApp
 
         return [
             ['id' => 1, 'name' => 'Server-LAN', 'bridge' => 'vmbr0', 'vlan' => null, 'cidr' => '192.168.10.0/24', 'gateway' => '192.168.10.1',
-                'dns' => '192.168.10.5', 'searchdomain' => 'muster-gmbh.de', 'pool_start' => '192.168.10.50', 'pool_end' => '192.168.10.99',
+                'dns' => '192.168.10.5', 'searchdomain' => 'muster.example', 'pool_start' => '192.168.10.50', 'pool_end' => '192.168.10.99',
                 'vmid_pattern' => null, 'firewall' => false, 'is_default' => true, 'prefix' => 24, 'created_at' => $created, 'updated_at' => $created],
             ['id' => 2, 'name' => 'DMZ (VLAN 20)', 'bridge' => 'vmbr0', 'vlan' => 20, 'cidr' => '192.168.20.0/24', 'gateway' => '192.168.20.1',
-                'dns' => '192.168.10.5', 'searchdomain' => 'muster-gmbh.de', 'pool_start' => '192.168.20.10', 'pool_end' => '192.168.20.49',
+                'dns' => '192.168.10.5', 'searchdomain' => 'muster.example', 'pool_start' => '192.168.20.10', 'pool_end' => '192.168.20.49',
                 'vmid_pattern' => '{o3}{o4:03}', 'firewall' => true, 'is_default' => false, 'prefix' => 24, 'created_at' => $created, 'updated_at' => $created],
         ];
     }
@@ -672,10 +672,10 @@ class ProxAppsDemo extends DemoApp
             'cores' => $app['resources']['cores'], 'memory' => $app['resources']['memory'], 'swap' => $app['resources']['swap'], 'disk' => $app['resources']['disk'],
             'rootfs_storage' => 'local-zfs', 'template_storage' => 'local', 'template' => '',
             'profile_id' => '1', 'net_mode' => 'static', 'ip' => '192.168.10.57', 'prefix' => '24', 'gateway' => '192.168.10.1', 'bridge' => 'vmbr0',
-            'vlan' => '', 'dns' => '192.168.10.5', 'searchdomain' => 'muster-gmbh.de', 'firewall' => false,
+            'vlan' => '', 'dns' => '192.168.10.5', 'searchdomain' => 'muster.example', 'firewall' => false,
             'unprivileged' => true, 'nesting' => true, 'onboot' => true, 'tags' => 'pk95', 'root_password' => '', 'ssh_keys' => $this->adminKey(),
             'apt_upgrade' => true, 'destroy_on_failure' => true, 'params' => $params,
-            'subdomain' => ! empty($app['proxy']) ? $app['hostname'].'.muster-gmbh.de' : '', 'proxy' => ! empty($app['proxy']),
+            'subdomain' => ! empty($app['proxy']) ? $app['hostname'].'.muster.example' : '', 'proxy' => ! empty($app['proxy']),
         ];
         if ($from !== null) {
             $spec = $from['spec'];
@@ -750,8 +750,8 @@ class ProxAppsDemo extends DemoApp
         foreach ($app['parameters'] as $p) {
             if ($p['type'] !== 'password') {
                 $params[$p['key']] = match ($p['key']) {
-                    'ROOT_URL', 'APP_URL', 'DOMAIN' => 'https://'.$sub.'.muster-gmbh.de',
-                    'TRUSTED_DOMAINS' => $sub.'.muster-gmbh.de',
+                    'ROOT_URL', 'APP_URL', 'DOMAIN' => 'https://'.$sub.'.muster.example',
+                    'TRUSTED_DOMAINS' => $sub.'.muster.example',
                     'SIGNUPS_ALLOWED' => false,
                     default => $p['default'],
                 };
@@ -764,7 +764,7 @@ class ProxAppsDemo extends DemoApp
             'rootfs_storage' => 'local-zfs', 'template_storage' => 'local', 'template' => '',
             'unprivileged' => true, 'nesting' => true, 'onboot' => true, 'tags' => 'pk95', 'apt_upgrade' => true, 'destroy_on_failure' => true,
             'net' => ['mode' => 'static', 'ip' => $ip, 'prefix' => 24, 'gateway' => '192.168.10.1', 'bridge' => 'vmbr0', 'vlan' => null,
-                'dns' => '192.168.10.5', 'searchdomain' => 'muster-gmbh.de', 'firewall' => false],
+                'dns' => '192.168.10.5', 'searchdomain' => 'muster.example', 'firewall' => false],
             'profile_id' => 1, 'params' => $params, 'proxy' => true, 'subdomain' => $sub,
         ], $override);
     }
@@ -784,7 +784,7 @@ class ProxAppsDemo extends DemoApp
             'vaultwarden' => ['password_param' => 'ADMIN_TOKEN',
                 'notes' => "Admin-Seite: /admin (mit dem Admin-Token oben).\nRegistrierung ist abgeschaltet – neue Konten über „Benutzer einladen“ in der Admin-Seite anlegen."],
             'gitea' => ['user' => 'gitadmin', 'password_param' => 'ADMIN_PASSWORD',
-                'notes' => "Klonen per SSH: git@git.muster-gmbh.de:<organisation>/<repository>.git\nActions-Runner sind noch nicht eingerichtet."],
+                'notes' => "Klonen per SSH: git@git.muster.example:<organisation>/<repository>.git\nActions-Runner sind noch nicht eingerichtet."],
             'bookstack' => ['user' => 'admin@admin.com', 'password_param' => 'ADMIN_PASSWORD',
                 'notes' => 'Bitte nach der ersten Anmeldung E-Mail-Adresse und Namen des Admin-Kontos ändern.'],
             'paperless-ngx' => ['user' => 'admin', 'password_param' => 'ADMIN_PASSWORD',

@@ -7,7 +7,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 
 /**
- * PK95 File in demo mode: srv-file01 (192.168.10.12), joined to ad.muster-gmbh.de, with the six
+ * PK95 File in demo mode: srv-file01 (192.168.10.12), joined to ad.muster.example, with the six
  * shares of Muster GmbH, their snapshots (the real retention: recent, daily, weekly), the SMB
  * sessions of the office and their open files. Times are Unix milliseconds like the app's.
  */
@@ -28,8 +28,8 @@ class FileDemo extends DemoApp
     private const TOTAL_BYTES = 2199023255552; // 2 TiB mount point
 
     private const SERVER = [
-        'hostname' => 'srv-file01', 'fqdn' => 'srv-file01.ad.muster-gmbh.de', 'netbios_name' => 'SRV-FILE01', 'ip' => '192.168.10.12',
-        'realm' => 'ad.muster-gmbh.de', 'workgroup' => 'MUSTER', 'dc' => ['hostname' => 'srv-dc01', 'ip' => '192.168.10.10'],
+        'hostname' => 'srv-file01', 'fqdn' => 'srv-file01.ad.muster.example', 'netbios_name' => 'SRV-FILE01', 'ip' => '192.168.10.12',
+        'realm' => 'ad.muster.example', 'workgroup' => 'MUSTER', 'dc' => ['hostname' => 'srv-dc01', 'ip' => '192.168.10.10'],
     ];
 
     private const WEEKDAYS = [1, 2, 3, 4, 5];
@@ -190,7 +190,7 @@ class FileDemo extends DemoApp
 
         return [
             'state' => 'ready', 'error' => '',
-            'log' => ['Datenordner geprüft (zfs, 2 TB)', 'Adresse 192.168.10.12 auf eth0 eingerichtet', 'Offline-Beitritt zu ad.muster-gmbh.de', 'winbind verbunden', 'Fertig'],
+            'log' => ['Datenordner geprüft (zfs, 2 TB)', 'Adresse 192.168.10.12 auf eth0 eingerichtet', 'Offline-Beitritt zu ad.muster.example', 'winbind verbunden', 'Fertig'],
             'started_at' => $joined - 34000, 'finished_at' => $joined,
             'defaults' => ['hostname' => 'srv-file01', 'ip' => '192.168.10.12', 'ip_source' => 'probe', 'interface' => 'eth0', 'subnet' => '192.168.10.0/24',
                 'host_ips' => ['192.168.10.5']],
@@ -223,7 +223,7 @@ class FileDemo extends DemoApp
             'ip' => ['address' => self::SERVER['ip'], 'mode' => 'managed', 'interface' => 'eth0', 'present' => true, 'conflict' => false],
             'idmap' => ['backend' => 'rid', 'range' => [10000, 64999], 'max_rid' => 54999, 'next_rid' => 1187, 'percent' => 2, 'checked_at' => $checked, 'warning' => ''],
             'server' => ['hostname' => self::SERVER['hostname'], 'fqdn' => self::SERVER['fqdn'], 'realm' => self::SERVER['realm'],
-                'workgroup' => self::SERVER['workgroup'], 'dc' => 'srv-dc01.ad.muster-gmbh.de'],
+                'workgroup' => self::SERVER['workgroup'], 'dc' => 'srv-dc01.ad.muster.example'],
         ];
     }
 

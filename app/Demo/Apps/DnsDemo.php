@@ -9,7 +9,7 @@ use Random\Randomizer;
 
 /**
  * PK95 DNS of the Muster GmbH in demo mode (pk95dns docs/api.md, version 1.4.0): network-wide
- * filter for ~35 employees in 192.168.10.0/24, a local zone muster.lan, records Core created
+ * filter for ~35 employees in 192.168.10.0/24, a local zone muster.internal, records Core created
  * for the deployed apps, the AD realm forwarded to PK95 AD, a country filter (CN, RU, KP, IR).
  *
  * Statistics come from one function per hour (office hours on weekdays, quiet nights and
@@ -80,8 +80,8 @@ class DnsDemo extends DemoApp
         ['login.microsoftonline.com', 48, 'IE', '20.190.159.68, 40.126.31.69', '2603:1026:3000:c0::5', 'cm', ''],
         ['teams.microsoft.com', 41, 'NL', '52.113.194.132', '', 'cm', ''],
         ['www.google.com', 36, 'DE', '142.250.185.68', '2a00:1450:4001:829::2004', 'cm', ''],
-        ['nextcloud.muster-gmbh.de', 33, '', self::PROXY_IP, '', 'cm', 'record'],
-        ['ad.muster-gmbh.de', 28, '', '192.168.10.10', '', 'cs', 'ad'],
+        ['nextcloud.muster.example', 33, '', self::PROXY_IP, '', 'cm', 'record'],
+        ['ad.muster.example', 28, '', '192.168.10.10', '', 'cs', 'ad'],
         ['graph.microsoft.com', 24, 'IE', '20.190.160.20', '', 'cm', ''],
         ['api.datev.de', 21, 'DE', '193.27.50.164', '', 'c', ''],
         ['clients4.google.com', 18, 'DE', '142.250.186.142', '2a00:1450:4001:80b::200e', 'cm', ''],
@@ -89,29 +89,29 @@ class DnsDemo extends DemoApp
         ['update.googleapis.com', 15, 'DE', '172.217.16.195', '', 'c', ''],
         ['ocsp.digicert.com', 14, 'US', '192.229.211.108', '', 'cs', ''],
         ['fonts.gstatic.com', 13, 'DE', '142.250.185.99', '', 'cm', ''],
-        ['git.muster-gmbh.de', 12, '', self::PROXY_IP, '', 'cs', 'record'],
+        ['git.muster.example', 12, '', self::PROXY_IP, '', 'cs', 'record'],
         ['web.whatsapp.com', 11, 'DE', '157.240.0.53', '', 'cm', ''],
         ['www.youtube.com', 11, 'DE', '142.250.181.238', '2a00:1450:4001:81c::200e', 'cm', ''],
-        ['wiki.muster-gmbh.de', 10, '', self::PROXY_IP, '', 'c', 'record'],
+        ['wiki.muster.example', 10, '', self::PROXY_IP, '', 'c', 'record'],
         ['gateway.icloud.com', 10, 'US', '17.248.211.67', '', 'm', ''],
         ['de.wikipedia.org', 9, 'NL', '185.15.59.224', '2a02:ec80:300:ed1a::1', 'cm', ''],
         ['www.amazon.de', 9, 'IE', '52.95.115.255', '', 'cm', ''],
         ['deb.debian.org', 8, 'US', '151.101.38.132', '', 's', ''],
         ['download.proxmox.com', 7, 'AT', '212.224.123.70', '', 's', ''],
-        ['vault.muster-gmbh.de', 7, '', self::PROXY_IP, '', 'cm', 'record'],
-        ['_ldap._tcp.dc._msdcs.ad.muster-gmbh.de', 6, '', 'SRV 0 100 389 srv-dc01.ad.muster-gmbh.de', '', 'c', 'ad'],
+        ['vault.muster.example', 7, '', self::PROXY_IP, '', 'cm', 'record'],
+        ['_ldap._tcp.dc._msdcs.ad.muster.example', 6, '', 'SRV 0 100 389 srv-dc01.ad.muster.example', '', 'c', 'ad'],
         ['api.github.com', 6, 'DE', '140.82.121.6', '', 'cs', ''],
         ['www.elster.de', 6, 'DE', '193.109.238.75', '', 'c', ''],
-        ['paperless.muster-gmbh.de', 6, '', self::PROXY_IP, '', 'c', 'record'],
+        ['paperless.muster.example', 6, '', self::PROXY_IP, '', 'c', 'record'],
         ['connectivitycheck.gstatic.com', 6, 'DE', '142.250.185.67', '', 'm', ''],
-        ['nas01.muster.lan', 5, '', '192.168.10.20', '', 'cs', 'zone'],
+        ['nas01.muster.internal', 5, '', '192.168.10.20', '', 'cs', 'zone'],
         ['www.tagesschau.de', 5, 'DE', '23.62.226.181', '', 'cm', ''],
         ['mtalk.google.com', 4, 'DE', '142.250.102.188', '', 'm', ''],
         ['services.home-assistant.io', 4, 'US', '104.26.4.238', '', 'i', ''],
         ['de.pool.ntp.org', 4, 'DE', '178.63.9.212', '', 'is', ''],
         ['api.spotify.com', 4, 'US', '35.186.224.25', '', 'm', ''],
         ['www.googleadservices.com', 3, 'DE', '142.250.186.66', '', 'cm', 'allow'],
-        ['drucker-og.muster.lan', 2, '', '192.168.10.41', '', 'c', 'zone'],
+        ['drucker-og.muster.internal', 2, '', '192.168.10.41', '', 'c', 'zone'],
     ];
 
     /**
@@ -590,7 +590,7 @@ class DnsDemo extends DemoApp
         $filtering = ! in_array($ip, ['192.168.10.2', '192.168.10.3'], true);
 
         if ($special < 0.0025 && $kind !== 'server') {
-            return ['name' => 'muster-gmbh.de', 'qtype' => 'ANY', 'status' => 'refused', 'reason' => 'any', 'rcode' => 'NOTIMP'] + $e;
+            return ['name' => 'muster.example', 'qtype' => 'ANY', 'status' => 'refused', 'reason' => 'any', 'rcode' => 'NOTIMP'] + $e;
         }
         if ($special < 0.0065 && $filtering && in_array($kind, ['pc', 'phone'], true)) {
             $c = self::COUNTRY_BLOCKED[$r->getInt(0, count(self::COUNTRY_BLOCKED) - 1)];
@@ -709,10 +709,10 @@ class DnsDemo extends DemoApp
         @@||t.co^
 
         ! --- Nur IPv4 für den alten Scanner im EG ---
-        ||scan.muster.lan^$dnstype=AAAA
+        ||scan.muster.internal^$dnstype=AAAA
 
         ! --- Lokale Namen in Hosts-Schreibweise ---
-        192.168.10.20 backup.muster.lan
+        192.168.10.20 backup.muster.internal
         TXT;
 
     /**
@@ -788,7 +788,7 @@ class DnsDemo extends DemoApp
 
     private function zone(): array
     {
-        return ['id' => 1, 'name' => 'muster.lan', 'ttl' => 300, 'primary_ns' => 'ns.muster.lan', 'enabled' => true,
+        return ['id' => 1, 'name' => 'muster.internal', 'ttl' => 300, 'primary_ns' => 'ns.muster.internal', 'enabled' => true,
             'serial' => self::serial(2), 'created_at' => self::ms(86400 * 58),
             'record_count' => count(array_filter($this->allRecords(), fn ($r) => $r['zone_id'] === 1))];
     }
@@ -803,7 +803,7 @@ class DnsDemo extends DemoApp
     {
         $name = strtolower($name);
 
-        return $name === 'muster.lan' || str_ends_with($name, '.muster.lan') ? 1 : 0;
+        return $name === 'muster.internal' || str_ends_with($name, '.muster.internal') ? 1 : 0;
     }
 
     /**
@@ -820,28 +820,28 @@ class DnsDemo extends DemoApp
         return [
             // published apps: Core keeps them pointing at PK95 Proxy, so the LAN does not go out and back in
             // (ids 101-106 = dns_record_id of the app links in the demo seed)
-            $rec(101, 'nextcloud.muster-gmbh.de', 'A', self::PROXY_IP, $core, 47),
-            $rec(102, 'vault.muster-gmbh.de', 'A', self::PROXY_IP, $core, 47),
-            $rec(103, 'git.muster-gmbh.de', 'A', self::PROXY_IP, $core, 39),
-            $rec(104, 'wiki.muster-gmbh.de', 'A', self::PROXY_IP, $core, 39),
-            $rec(105, 'paperless.muster-gmbh.de', 'A', self::PROXY_IP, $core, 26),
-            $rec(106, 'status.muster-gmbh.de', 'A', self::PROXY_IP, $core, 44),
-            $rec(107, 'home.muster-gmbh.de', 'A', self::PROXY_IP, [], 52),
-            // muster.lan
-            $rec(10, 'router.muster.lan', 'A', '192.168.10.1', ['ptr' => true], 58),
-            $rec(11, 'pve1.muster.lan', 'A', '192.168.10.2', ['ptr' => true], 58),
-            $rec(12, 'pve2.muster.lan', 'A', '192.168.10.3', ['ptr' => true], 58),
-            $rec(13, 'pk95.muster.lan', 'A', self::PROXY_IP, ['ptr' => true], 58),
-            $rec(14, 'nas01.muster.lan', 'A', '192.168.10.20', ['ptr' => true], 58),
-            $rec(15, 'ap-eg.muster.lan', 'A', '192.168.10.30', [], 57),
-            $rec(16, 'ap-og.muster.lan', 'A', '192.168.10.31', [], 57),
-            $rec(17, 'drucker-eg.muster.lan', 'A', '192.168.10.40', ['ptr' => true], 57),
-            $rec(18, 'drucker-og.muster.lan', 'A', '192.168.10.41', ['ptr' => true], 57),
-            $rec(19, 'drucker.muster.lan', 'CNAME', 'drucker-og.muster.lan', ['ttl' => 60], 1),
-            $rec(20, 'homeassistant.muster.lan', 'A', '192.168.10.60', ['ptr' => true], 50),
-            $rec(21, '_ipp._tcp.muster.lan', 'SRV', 'drucker-og.muster.lan', ['priority' => 0, 'weight' => 0, 'port' => 631], 57),
-            $rec(22, 'muster.lan', 'TXT', 'Interne Zone der Muster GmbH, gepflegt in PK95 DNS', [], 58),
-            $rec(23, 'test-vm.muster.lan', 'A', '192.168.10.99', ['enabled' => false], 12),
+            $rec(101, 'nextcloud.muster.example', 'A', self::PROXY_IP, $core, 47),
+            $rec(102, 'vault.muster.example', 'A', self::PROXY_IP, $core, 47),
+            $rec(103, 'git.muster.example', 'A', self::PROXY_IP, $core, 39),
+            $rec(104, 'wiki.muster.example', 'A', self::PROXY_IP, $core, 39),
+            $rec(105, 'paperless.muster.example', 'A', self::PROXY_IP, $core, 26),
+            $rec(106, 'status.muster.example', 'A', self::PROXY_IP, $core, 44),
+            $rec(107, 'home.muster.example', 'A', self::PROXY_IP, [], 52),
+            // muster.internal
+            $rec(10, 'router.muster.internal', 'A', '192.168.10.1', ['ptr' => true], 58),
+            $rec(11, 'pve1.muster.internal', 'A', '192.168.10.2', ['ptr' => true], 58),
+            $rec(12, 'pve2.muster.internal', 'A', '192.168.10.3', ['ptr' => true], 58),
+            $rec(13, 'pk95.muster.internal', 'A', self::PROXY_IP, ['ptr' => true], 58),
+            $rec(14, 'nas01.muster.internal', 'A', '192.168.10.20', ['ptr' => true], 58),
+            $rec(15, 'ap-eg.muster.internal', 'A', '192.168.10.30', [], 57),
+            $rec(16, 'ap-og.muster.internal', 'A', '192.168.10.31', [], 57),
+            $rec(17, 'drucker-eg.muster.internal', 'A', '192.168.10.40', ['ptr' => true], 57),
+            $rec(18, 'drucker-og.muster.internal', 'A', '192.168.10.41', ['ptr' => true], 57),
+            $rec(19, 'drucker.muster.internal', 'CNAME', 'drucker-og.muster.internal', ['ttl' => 60], 1),
+            $rec(20, 'homeassistant.muster.internal', 'A', '192.168.10.60', ['ptr' => true], 50),
+            $rec(21, '_ipp._tcp.muster.internal', 'SRV', 'drucker-og.muster.internal', ['priority' => 0, 'weight' => 0, 'port' => 631], 57),
+            $rec(22, 'muster.internal', 'TXT', 'Interne Zone der Muster GmbH, gepflegt in PK95 DNS', [], 58),
+            $rec(23, 'test-vm.muster.internal', 'A', '192.168.10.99', ['enabled' => false], 12),
         ];
     }
 
@@ -948,7 +948,7 @@ class DnsDemo extends DemoApp
             'upstream_mode' => 'load_balance',
             'upstream_timeout_ms' => 4000,
             'conditional' => [
-                ['domain' => 'ad.muster-gmbh.de', 'upstream' => self::AD_UPSTREAM],
+                ['domain' => 'ad.muster.example', 'upstream' => self::AD_UPSTREAM],
                 ['domain' => 'fritz.box', 'upstream' => '192.168.10.1'],
             ],
             'private_ptr' => true,
