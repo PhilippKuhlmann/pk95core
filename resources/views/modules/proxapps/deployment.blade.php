@@ -3,7 +3,8 @@
     use App\Http\Support\Format;
 
     $active = $d->is_active;
-    $net = (array) ($spec['net'] ?? []);
+    // BridgeData: (array) would give the object's internals, plain() its contents
+    $net = ($spec['net'] ?? null) instanceof \App\Modules\ProxApps\BridgeData ? $spec['net']->plain() : (array) ($spec['net'] ?? []);
     // What Core created for this deployment (proxy host, monitors), also when already taken down.
     $link = \App\Models\AppLink::anyForProxApps((int) $d->id);
     $linkGone = $link && $link->state === \App\Models\AppLink::REMOVED;
@@ -326,7 +327,7 @@
                     <div class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">App-Einstellungen</div>
                     <table class="w-full text-sm">
                         @foreach ($spec['params'] as $key => $value)
-                            <x-kv :label="$app?->param($key)['label'] ?? $key" :value="(string) $value" mono />
+                            <x-kv :label="collect($app?->parameters)->firstWhere('key', $key)['label'] ?? $key" :value="(string) $value" mono />
                         @endforeach
                     </table>
                 </x-panel>
