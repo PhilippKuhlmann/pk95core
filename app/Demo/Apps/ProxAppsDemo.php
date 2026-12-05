@@ -528,7 +528,7 @@ class ProxAppsDemo extends DemoApp
         if ($pattern === '') {
             return null;
         }
-        $ip = trim((string) ($state['pool_start'] ?? '')) ?: preg_replace('#\.0/\d+$#', '.1', (string) ($state['cidr'] ?? '')) ?: '10.10.250.89';
+        $ip = trim((string) ($state['pool_start'] ?? '')) ?: preg_replace('#\.0/\d+$#', '.1', (string) ($state['cidr'] ?? '')) ?: '192.168.10.89';
         $vlan = ctype_digit(trim((string) ($state['vlan'] ?? ''))) ? (int) $state['vlan'] : null;
         $vmid = self::vmidFor(['vmid_pattern' => str_replace('{vlan}', (string) $vlan, $pattern)], $ip);
 
