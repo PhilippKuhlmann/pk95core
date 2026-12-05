@@ -70,15 +70,15 @@ class NoLiveValuesTest extends TestCase
 
     public function test_the_check_finds_hashed_and_local_patterns(): void
     {
-        $prefixes = [hash('sha256', '10.10') => 0];
+        $prefixes = [hash('sha256', '172.31') => 0];
         $addresses = [hash('sha256', '198.51.100.7') => 0];
         $names = [hash('sha256', 'firma.example') => 0];
         $words = [hash('sha256', 'firmadc') => 0];
         $check = fn (string $line, array $local = []) => $this->check($line, $prefixes, $addresses, $names, $words, $local);
 
-        $this->assertSame('IPv4-Präfix', $check("'pool' => '10.10.250.89'"));
-        $this->assertSame('IPv4-Präfix', $check('cidr 10.10.20.0/24'));
-        $this->assertNull($check('version 1.10.10.3 and 110.10.1.1'));
+        $this->assertSame('IPv4-Präfix', $check("'pool' => '172.31.250.89'"));
+        $this->assertSame('IPv4-Präfix', $check('cidr 172.31.20.0/24'));
+        $this->assertNull($check('version 1.172.31.3 and 1172.31.1.1'));
         $this->assertSame('IPv4-Adresse', $check('{"ip": "198.51.100.7"}'));
         $this->assertNull($check('{"ip": "198.51.100.70"}'));
         $this->assertSame('Name', $check('srv-dc01.AD.Firma.Example'));
