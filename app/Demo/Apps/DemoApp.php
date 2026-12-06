@@ -5,6 +5,7 @@ namespace App\Demo\Apps;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
@@ -51,15 +52,202 @@ abstract class DemoApp
             $path === '/core/health' => ['ok' => true],
             $path === '/core/manifest' => $this->manifest(),
             $path === '/core/backup/prepare' => Http::response('', 204),
-            $method === 'GET' => $this->get($path, $query),
-            default => $this->write($method, $path, (array) $request->data()),
+            $method === 'GET' => $this->recall(rawurldecode($path), $this->get($path, $query)),
+            default => $this->write($method, $path, $body = (array) $request->data()),
         };
 
-        return match (true) {
+        $response = match (true) {
             $answer instanceof PromiseInterface => $answer,
             $answer === null => Http::response(['error' => 'Nicht gefunden (Demo).'], 404),
             default => Http::response($answer),
         };
+        if ($method !== 'GET' && ! str_starts_with($path, '/core/')) {
+            $this->remember($method, rawurldecode($path), $body ?? [], $response);
+        }
+
+        return $response;
+    }
+
+    // ---- remembered changes ------------------------------------------------------------
+    //
+    // The sample data are generated on every request, so a write would change nothing visible.
+    // Successful writes are kept in the cache instead (in the demo: the database, created anew
+    // on every start) and laid over the answers of later GETs:
+    //   PUT/PATCH <path>      → its fields replace those of <path> and of the item <path>
+    //                           in a list answer (GET /api/hosts gets PUT /api/hosts/3),
+    //   DELETE <path>         → the item leaves lists, GET <path> answers 404,
+    //   POST <path> (201)     → the returned object is added to the list of GET <path>,
+    //   actionChanges()       → what an action endpoint (…/pause) changes on another path.
+
+    /** Cache key of this app's remembered changes. */
+    private function stateKey(): string
+    {
+        return 'pk95-demo-state:'.static::class;
+    }
+
+    /** @return array{put: array<string, array<string, mixed>>, deleted: array<string, true>, created: array<string, list<array<string, mixed>>>} */
+    private function state(): array
+    {
+        return (array) Cache::get($this->stateKey()) + ['put' => [], 'deleted' => [], 'created' => []];
+    }
+
+    /**
+     * What an action endpoint changes, as [path of the changed object, fields]; null when the
+     * write at $path is not such an action. Example: POST /api/monitors/web/pause →
+     * ['/api/monitors/web', ['status' => 'paused']].
+     *
+     * @param  array<string, mixed>  $body
+     * @return array{0: string, 1: array<string, mixed>}|null
+     */
+    protected function actionChanges(string $method, string $path, array $body): ?array
+    {
+        return null;
+    }
+
+    /** Keep a successful write for later GETs. */
+    private function remember(string $method, string $path, array $body, PromiseInterface $response): void
+    {
+        $result = $response->wait();
+        $status = $result->getStatusCode();
+        if ($status >= 400) {
+            return;
+        }
+        $state = $this->state();
+        $action = $this->actionChanges($method, $path, $body);
+
+        if ($action !== null) {
+            [$target, $changes] = $action;
+            $state['put'][$target] = self::merge($state['put'][$target] ?? [], $changes);
+        } elseif ($method === 'DELETE') {
+            $state['deleted'][$path] = true;
+            unset($state['put'][$path]);
+        } elseif ($method === 'PUT' || $method === 'PATCH') {
+            if ($body === [] || array_is_list($body)) {
+                return;
+            }
+            $state['put'][$path] = self::merge($state['put'][$path] ?? [], $body);
+            unset($state['deleted'][$path]);
+        } elseif ($method === 'POST' && $status === 201) {
+            $item = json_decode((string) $result->getBody(), true);
+            if (! is_array($item) || self::itemId($item) === null) {
+                return;
+            }
+            // a demo answer may hand out the same id twice: make it unique within the list
+            $key = array_key_exists('id', $item) ? 'id' : 'name';
+            $taken = array_map(fn ($i) => (string) self::itemId($i), $state['created'][$path] ?? []);
+            while (in_array((string) self::itemId($item), $taken, true)) {
+                $item[$key] = is_int($item[$key]) ? $item[$key] + 1 : $item[$key].'-2';
+            }
+            $state['created'][$path][] = $item;
+        } else {
+            return;
+        }
+
+        Cache::forever($this->stateKey(), $state);
+    }
+
+    /** Lay the remembered changes over a GET answer. */
+    private function recall(string $path, mixed $answer): mixed
+    {
+        if (! is_array($answer)) {
+            return $answer;
+        }
+        $state = $this->state();
+        if ($state['put'] === [] && $state['deleted'] === [] && $state['created'] === []) {
+            return $answer;
+        }
+        if (isset($state['deleted'][$path])) {
+            return null;
+        }
+        if (! array_is_list($answer) && isset($state['put'][$path])) {
+            $answer = self::merge($answer, $state['put'][$path]);
+        }
+
+        // item paths: below the GET path, and below /api/<last segment> for lists that are
+        // read nested but written flat (GET /api/zones/5/records, PUT /api/records/12)
+        $bases = array_unique([$path, '/api/'.basename($path)]);
+        $items = function (array $list, bool $addCreated) use ($state, $path, $bases): array {
+            $out = [];
+            foreach ($list as $item) {
+                $id = is_array($item) ? self::itemId($item) : null;
+                if ($id === null) {
+                    $out[] = $item;
+
+                    continue;
+                }
+                foreach ($bases as $base) {
+                    if (isset($state['deleted'][$base.'/'.$id])) {
+                        continue 2;
+                    }
+                    if (isset($state['put'][$base.'/'.$id])) {
+                        $item = self::merge($item, $state['put'][$base.'/'.$id]);
+                    }
+                }
+                $out[] = $item;
+            }
+            if ($addCreated) {
+                $ids = array_map(fn ($i) => is_array($i) ? (string) self::itemId($i) : '', $out);
+                foreach ($state['created'][$path] ?? [] as $new) {
+                    $id = (string) self::itemId($new);
+                    if (! in_array($id, $ids, true) && ! isset($state['deleted'][$path.'/'.$id])) {
+                        $out[] = self::merge($new, $state['put'][$path.'/'.$id] ?? []);
+                    }
+                }
+            }
+
+            return $out;
+        };
+
+        if (array_is_list($answer)) {
+            return $items($answer, true);
+        }
+        // {"web": {"id": "web", …}, …}: items keyed by their id
+        $keyed = true;
+        foreach ($answer as $k => $v) {
+            $keyed = $keyed && is_array($v) && self::itemId($v) === (string) $k;
+        }
+        if ($keyed) {
+            $out = [];
+            foreach ($items(array_values($answer), true) as $item) {
+                $out[self::itemId($item)] = $item;
+            }
+
+            return $out;
+        }
+        // {"hosts": [...], "total": 3}: the lists of items one level down
+        $first = true;
+        foreach ($answer as $key => $value) {
+            if (is_array($value) && $value !== [] && array_is_list($value) && is_array($value[0]) && self::itemId($value[0]) !== null) {
+                $answer[$key] = $items($value, $first);
+                $first = false;
+            }
+        }
+
+        return $answer;
+    }
+
+    /** Id of a list item: "id", else "name" (shares, groups). */
+    private static function itemId(array $item): ?string
+    {
+        foreach (['id', 'name'] as $key) {
+            if (isset($item[$key]) && (is_int($item[$key]) || is_string($item[$key])) && $item[$key] !== '') {
+                return (string) $item[$key];
+            }
+        }
+
+        return null;
+    }
+
+    /** Objects merge key by key (recursively), lists and values are replaced. */
+    private static function merge(array $base, array $changes): array
+    {
+        foreach ($changes as $key => $value) {
+            $base[$key] = is_array($value) && ! array_is_list($value) && is_array($base[$key] ?? null) && ! array_is_list($base[$key])
+                ? self::merge($base[$key], $value)
+                : $value;
+        }
+
+        return $base;
     }
 
     /**
