@@ -74,6 +74,15 @@ class AppsPageTest extends FeatureTestCase
             return $m[1];
         };
         $this->assertSame(['6', '1', '1'], [$figure('installed'), $figure('running'), $figure('updates')]);
+        // the labels wrap instead of being cut ("Updates ve…" next to the buttons at ~800 px)
+        preg_match_all('#<span class="([^"]*)" data-figure-label>([^<]*)</span>#', $html, $labels);
+        $this->assertSame(['installiert', 'laufen', 'Updates verfügbar'], $labels[2]);
+        foreach ($labels[1] as $class) {
+            $this->assertStringNotContainsString('truncate', $class);
+            $this->assertStringContainsString('break-words', $class);
+        }
+        // figures and buttons: a grid of their own, the buttons beside them only from xl on
+        $this->assertStringContainsString('grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_auto]', $html);
         $this->assertStringContainsString('Nach Updates suchen', $html);
         $this->assertStringContainsString('Alle aktualisieren (1)', $html);
 

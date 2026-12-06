@@ -34,7 +34,7 @@ class Index extends Component
     /** header, figures row, Core card, the app cards (as in livewire/apps/index.blade.php) */
     public const PLACEHOLDER = [
         ['header', 'Apps', 0, 'sub' => 1],
-        ['tiles', 3, 'grid-cols-3 lg:max-w-2xl', 'h-[3.75rem]'],
+        ['tiles', 3, 'grid-cols-3', 'h-[3.75rem]'],
         ['panel', 'h-28'],
         ['cards', 6, 'h-52', 'md:grid-cols-2 2xl:grid-cols-3'],
     ];
