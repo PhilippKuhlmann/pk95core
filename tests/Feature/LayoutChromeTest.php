@@ -41,6 +41,32 @@ class LayoutChromeTest extends FeatureTestCase
         }
     }
 
+    public function test_top_bar_has_menu_and_brand_left_theme_and_user_right(): void
+    {
+        $this->signIn();
+        $html = $this->get(route('apps.index'))->assertOk()->getContent();
+        $nav = $this->topBar($html);
+
+        // two groups like Backup: menu buttons and the brand (to the dashboard), theme and user
+        $this->assertSame(1, preg_match('#^<nav\b[^>]*>\s*<div\b[^>]*>(.*?)</div>\s*<div\b[^>]*>(.*)</div>\s*</nav>$#s', $nav, $groups));
+        $this->assertStringContainsString('<a href="'.route('dashboard').'"', $groups[1]);
+        $this->assertStringContainsString('aria-label="PK95 Core – Dashboard"', $groups[1]);
+        $this->assertStringContainsString('id="theme-toggle"', $groups[2]);
+        $this->assertStringContainsString('data-user-chip', $groups[2]);
+
+        // no Dashboard or Apps buttons in the middle any more (the user menu keeps its "Apps" entry)
+        $this->assertStringNotContainsString('href="'.route('apps.index').'"', $groups[1]);
+        $this->assertDoesNotMatchRegularExpression('#<a\b[^>]*class="bar-btn"#', $nav, 'no icon links in the bar');
+        $this->assertSame(1, substr_count($nav, 'href="'.route('dashboard').'"'), 'only the brand');
+        $this->assertStringNotContainsString('data-tip="Dashboard"', $nav);
+        $this->assertStringNotContainsString('data-tip="Apps"', $nav);
+
+        // both stay in the sidebar, which is also the drawer on phones
+        $this->assertSame(1, preg_match('#<aside\b[^>]*id="logo-sidebar".*?</aside>#s', $html, $aside));
+        $this->assertMatchesRegularExpression('#href="'.preg_quote(route('dashboard'), '#').'"[^>]*>.*?Dashboard#s', $aside[0]);
+        $this->assertMatchesRegularExpression('#href="'.preg_quote(route('apps.index'), '#').'"[^>]*>.*?Apps#s', $aside[0]);
+    }
+
     public function test_sidebar_icons_are_outline_with_stroke_width_one_and_a_half(): void
     {
         $this->signIn();
