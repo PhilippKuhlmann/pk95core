@@ -39,7 +39,8 @@ class AppPagesTest extends FeatureTestCase
 
     public function test_apps_page_lists_catalog_and_activates(): void
     {
-        $this->get('/apps')->assertOk()->assertSee('Demo-App')->assertSee('example/demo:1.0.0')->assertSee('Aktivieren');
+        // not installed yet: under "Verfügbar" with its summary and "Installieren", no image
+        $this->get('/apps')->assertOk()->assertSeeInOrder(['Verfügbar', 'Demo-App', 'Installieren'])->assertDontSee('data-installed-apps', false);
 
         Livewire::test(Index::class)
             ->call('activate', 'demo')
@@ -156,7 +157,7 @@ class AppPagesTest extends FeatureTestCase
             ->assertSee('>example/demo</span>', false)          // image without its tag
             ->assertDontSee('entfernen?')                          // removing is on the details page
             ->getContent();
-        $this->assertStringContainsString('md:auto-rows-fr', $html);  // cards equally high side by side
+        $this->assertStringContainsString('md:grid-cols-2 2xl:grid-cols-3', $html);  // two columns on desktop, three on wide screens
     }
 
     public function test_show_page_keeps_remove_in_a_danger_zone(): void

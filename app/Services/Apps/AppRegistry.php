@@ -152,6 +152,24 @@ class AppRegistry
     }
 
     /**
+     * The first page of the app in Core (its first menu entry Core can show), or null when the
+     * app has none right now (not running, no module, version does not fit).
+     */
+    public function openUrl(InstalledApp $app): ?string
+    {
+        if (! in_array($app->status, [InstalledApp::RUNNING, InstalledApp::UNHEALTHY], true)) {
+            return null;
+        }
+        foreach ($app->manifest()?->menu ?? [] as $entry) {
+            if ($this->page($app, $entry['key']) !== null) {
+                return route('apps.page', [$app, $entry['key']]);
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Sidebar groups: one per running app, each with the manifest pages the matching Core
      * module provides and Core's details page of the app.
      *

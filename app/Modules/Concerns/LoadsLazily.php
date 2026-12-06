@@ -2,6 +2,7 @@
 
 namespace App\Modules\Concerns;
 
+use App\Models\InstalledApp;
 use Livewire\Attributes\Locked;
 
 /**
@@ -25,7 +26,10 @@ trait LoadsLazily
 
     public function placeholder(array $params = [])
     {
-        return view('partials.skeleton', ['parts' => static::PLACEHOLDER]);
+        // module pages get their InstalledApp along: the skeleton header shows its logo
+        $app = $params['installedApp'] ?? null;
+
+        return view('partials.skeleton', ['parts' => static::PLACEHOLDER, 'skeletonApp' => $app instanceof InstalledApp ? $app : null]);
     }
 
     /** A value of the page URL named in static::QUERY. */

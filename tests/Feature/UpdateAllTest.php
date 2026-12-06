@@ -179,7 +179,7 @@ class UpdateAllTest extends FeatureTestCase
         $app = $this->app('demo', '1.3.0');
 
         Livewire::test(Index::class)
-            ->assertSee('Update verfügbar')->assertSee('installiert Version 1.0.0 → neu Version 1.3.0')->assertSee('Alle aktualisieren (1)')
+            ->assertSee('Update auf 1.3.0 verfügbar')->assertSee('installiert Version 1.0.0 → neu Version 1.3.0')->assertSee('Alle aktualisieren (1)')
             ->call('updateApp', 'demo')
             ->assertDispatched('notice', kind: 'success', text: 'Update von App demo gestartet – vorher wird gesichert.')
             ->assertSee('Update eingeplant')->assertDontSee('installiert Version 1.0.0');

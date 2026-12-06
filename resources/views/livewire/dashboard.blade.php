@@ -93,9 +93,7 @@
             @foreach ($apps as $app)
                 <a href="{{ route('apps.show', $app) }}" wire:key="dash-{{ $app->app_id }}"
                     class="group flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-xs transition hover:border-cerulean-300 hover:shadow-md dark:border-gray-700 dark:bg-gray-800 dark:hover:border-cerulean-500">
-                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-cerulean-50 text-cerulean-600 dark:bg-gray-700 dark:text-cerulean-400">
-                        <x-icon :name="$app->manifest['icon'] ?? $app->definition()?->icon ?? 'box'" class="h-5 w-5" />
-                    </span>
+                    <x-app-logo :app="$app" :size="40" />
                     <span class="min-w-0 flex-1">
                         <span class="block truncate font-DINPro-bold text-gray-900 dark:text-gray-100">{{ $app->displayName() }}</span>
                         <span class="flex flex-wrap items-center gap-x-2 text-xs text-gray-500 dark:text-gray-400">

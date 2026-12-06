@@ -92,7 +92,7 @@
                     <div class="mt-2 flex flex-col">
                         @foreach ($apps as $id => $name)
                             <label class="inline-flex items-center gap-2 py-0.5 text-sm text-gray-700 dark:text-gray-300">
-                                <input type="checkbox" value="{{ $id }}" wire:model="form.apps" class="rounded border-gray-300 text-cerulean-600 focus:ring-cerulean-500 dark:border-gray-600 dark:bg-gray-700">{{ $name }}
+                                <input type="checkbox" value="{{ $id }}" wire:model="form.apps" class="rounded border-gray-300 text-cerulean-600 focus:ring-cerulean-500 dark:border-gray-600 dark:bg-gray-700"><x-app-logo :app="$id" :size="16" />{{ $name }}
                             </label>
                         @endforeach
                     </div>

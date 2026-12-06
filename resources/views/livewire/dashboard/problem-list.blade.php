@@ -15,6 +15,7 @@
                     <li>
                         <a href="{{ $p['href'] }}" wire:navigate class="flex items-start gap-2.5 py-2 hover:text-cerulean-700 dark:hover:text-cerulean-300">
                             <span @class(['mt-1.5 h-2 w-2 shrink-0 rounded-full', 'bg-rose-500' => $p['tone'] === 'bad', 'bg-amber-500' => $p['tone'] !== 'bad']) aria-hidden="true"></span>
+                            @if ($p['app'] ?? null)<x-app-logo :app="$p['app']" :size="16" class="mt-0.5" />@endif
                             <span class="min-w-0 flex-1 text-gray-800 dark:text-gray-100">{{ $p['text'] }}</span>
                             <x-icon name="arrow-right" class="mt-0.5 h-4 w-4 shrink-0 text-gray-400" sw="2" />
                         </a>

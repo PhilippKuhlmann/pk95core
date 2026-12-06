@@ -9,6 +9,7 @@ use App\Services\Apps\AppManager;
 use App\Services\Apps\AppRegistry;
 use App\Services\Backups\BackupService;
 use App\Services\Updates\UpdateService;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Throwable;
 
@@ -20,6 +21,8 @@ class Show extends Component
 {
     public InstalledApp $installedApp;
 
+    /** ?logs=1 opens the container log (the Logs button on the Apps page) */
+    #[Url(as: 'logs', except: false)]
     public bool $showLogs = false;
 
     public string $updatePolicy = 'notify';

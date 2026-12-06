@@ -23,7 +23,7 @@
                     'text-cerulean-700 dark:text-cerulean-400' => $hasActive,
                     'text-gray-700 hover:bg-gray-100 hover:text-cerulean-700 dark:text-gray-200 dark:hover:bg-gray-700/50 dark:hover:text-cerulean-400' => ! $hasActive,
                 ])>
-                <x-icon :name="$group['icon']" @class(['h-5 w-5 shrink-0', 'text-cerulean-600 dark:text-cerulean-500' => $hasActive, 'text-gray-400 group-hover:text-cerulean-600 dark:text-gray-500 dark:group-hover:text-cerulean-500' => ! $hasActive]) />
+                <x-app-logo :app="$group['id']" :icon="$group['icon']" :size="20" />
                 <span class="flex-1 truncate text-left">{{ $group['label'] }}</span>
                 <x-icon name="chevron-down" class="h-4 w-4 shrink-0 text-gray-400 transition-transform" x-bind:class="open ? 'rotate-180' : ''" />
             </button>

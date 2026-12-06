@@ -45,7 +45,12 @@
                             <span class="skeleton-bar mb-1 h-5 w-24"></span>
                         @endif
                         @if (($part[1] ?? null) !== null)
-                            <h1 class="text-2xl font-CoconPro text-gray-900 dark:text-gray-100">{{ $part[1] }}</h1>
+                            <h1 class="flex items-center gap-3 text-2xl font-CoconPro text-gray-900 dark:text-gray-100">
+                                @if ($skeletonApp ?? null)
+                                    <x-app-logo :app="$skeletonApp" :size="28" />
+                                @endif
+                                {{ $part[1] }}
+                            </h1>
                         @else
                             <span class="skeleton-bar my-1 h-6 w-56"></span>
                         @endif
