@@ -94,6 +94,20 @@ textarea::placeholder {
 .font-DINPro-medium { font-family: "Space Grotesk"; font-weight: 500; }
 .font-DINPro-bold   { font-family: "Space Grotesk"; font-weight: 700; }
 
+/* Icon button of the top bar (menu, Dashboard, Apps, theme), the measures of PK95 Backup's
+   .bar-btn: 8px padding, 24px outline icon, muted grey, hover on the hover surface. Phones
+   (up to 480px) move a little closer like there. In a layer, so a caller's utilities win. */
+@layer components {
+  .bar-btn {
+    @apply inline-flex shrink-0 items-center justify-center rounded-lg p-2 text-gray-500 transition-colors
+      hover:bg-gray-100 hover:text-gray-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cerulean-500
+      dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-100 max-[480px]:p-[7px];
+  }
+}
+/* Outside the layer: wins over the w-5 h-5 default of x-icon. */
+.bar-btn > svg { width: 24px; height: 24px; }
+@media (max-width: 480px) { .bar-btn > svg { width: 22px; height: 22px; } }
+
 /* Login page background grid + animated packets */
 .netzplan-raster {
   background-image:
