@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Http\Support\Format;
 use App\Livewire\Dashboard\AppPanel;
 use App\Models\InstalledApp;
+use App\Models\User;
 use App\Modules\Proxy\AccessLog;
 use App\Modules\Proxy\Certificates;
 use App\Modules\Proxy\Daily;
@@ -887,6 +888,132 @@ class ProxyModuleTest extends FeatureTestCase
         $this->installed->update(['version' => '1.4.0']);
         Livewire::withQueryParams(['from' => '1796500000000'])->test(AccessLog::class, ['installedApp' => $this->installed->fresh()])
             ->assertSeeHtml('data-day-unsupported');
+    }
+
+    private function lastRequestQuery(): string
+    {
+        return $this->requestQueries()[array_key_last($this->requestQueries())];
+    }
+
+    public function test_the_access_log_sets_every_filter_on_the_page_and_sends_it_to_the_panel(): void
+    {
+        $this->installed->update(['version' => '1.10.2']);
+        $page = Livewire::test(AccessLog::class, ['installedApp' => $this->installed->fresh()])
+            ->set('host', 'app.example.de')->set('status', '4xx')->set('proto', 'HTTP/3.0')->set('country', ' de ')
+            ->set('ip', '198.51.100.4')->set('referer', 'https://www.example.org/a?b=c&d')->set('hideBots', true)
+            ->set('q', '/wp')->call('setRange', '24h')
+            ->assertSet('country', 'DE')
+            ->assertSee('Host: app.example.de ×')->assertSee('Status: 4xx Client-Fehler ×')->assertSee('HTTP/3.0 ×')->assertSee('Land: Deutschland ×')
+            ->assertSee('IP: 198.51.100.4 ×')->assertSee('Pfad enthält: /wp ×')->assertSee('Ohne Bots ×')->assertSee('Letzte 24 Std. ×')
+            ->assertSeeHtml('data-clear-filters');
+        $this->assertSame('host=app.example.de&status=4xx&ip=198.51.100.4&country=DE&q=%2Fwp&hide_bots=1&limit=100'
+            .'&proto=HTTP%2F3.0&referer=https%3A%2F%2Fwww.example.org%2Fa%3Fb%3Dc%26d&from='.(now()->getTimestampMs() - 86_400_000), $this->lastRequestQuery());
+
+        // "exakt" moves the text from the substring search (q) to the exact path
+        $page->call('setPathExact', true)->assertSet('q', '')->assertSet('path', '/wp')->assertSee('Pfad: /wp ×');
+        $this->assertStringContainsString('&path=%2Fwp', $this->lastRequestQuery());
+        $this->assertStringNotContainsString('q=', $this->lastRequestQuery());
+        $page->call('setPathExact', false)->assertSet('q', '/wp')->assertSet('path', '');
+
+        // a day replaces the range; "Alle" removes both
+        $page->set('day', '2026-11-14')->assertSet('range', '')->assertSee('Tag: Sa 14.11.');
+        $this->assertStringContainsString('from=1794610800000&to=1794697200000', $this->lastRequestQuery());
+        $page->call('setRange', 'all')->assertSet('day', '')->assertSet('range', '');
+        $this->assertStringNotContainsString('from=', $this->lastRequestQuery());
+
+        $page->call('clearAllFilters')->assertSet('host', '')->assertSet('proto', '')->assertSet('hideBots', false)->assertDontSeeHtml('data-filter-chip=');
+        $this->assertSame('limit=100', $this->lastRequestQuery());
+    }
+
+    public function test_the_filter_fields_suggest_the_top_lists_of_the_range_and_load_them_once_a_minute(): void
+    {
+        $this->installed->update(['version' => '1.10.2']);
+        $this->statsOverride = ['protos' => [['key' => 'HTTP/2.0', 'count' => 9], ['key' => 'HTTP/0.9', 'count' => 1]],
+            'referers' => [['key' => 'https://www.example.org/', 'count' => 2]], 'paths' => [['key' => '/login', 'count' => 4]],
+            'statuses' => [['key' => '404', 'count' => 3]], 'hosts' => [['key' => 'scan.example.de', 'count' => 2]]];
+        $page = Livewire::test(AccessLog::class, ['installedApp' => $this->installed->fresh()])
+            ->assertSeeHtml('<option value="/login">4</option>')->assertSeeHtml('<option value="https://www.example.org/">2</option>')
+            ->assertSeeHtml('<option value="198.51.100.4">12</option>')->assertSeeHtml('<option value="DE">Deutschland · 11</option>');
+        $html = $page->html();
+        // HTTP versions: the four fixed ones plus those of the range; status codes and unknown hosts of the range
+        foreach (['HTTP/0.9', 'HTTP/1.0', 'HTTP/1.1', 'HTTP/2.0', 'HTTP/3.0', 'Status 404', 'scan.example.de'] as $option) {
+            $this->assertStringContainsString(e(json_encode($option)), $html, $option);
+        }
+        $statsCalls = fn () => count(array_filter($this->calls, fn ($c) => $c['path'] === '/api/stats'));
+        $this->assertSame(1, $statsCalls());
+        $this->assertStringContainsString('range=24h', $this->lastQuery('/api/stats'));
+        // the live poll does not ask again within the minute; another range does
+        $page->call('$refresh')->call('$refresh');
+        $this->assertSame(1, $statsCalls());
+        $page->call('setRange', '7d');
+        $this->assertSame(2, $statsCalls());
+        $this->assertStringContainsString('range=7d', $this->lastQuery('/api/stats'));
+    }
+
+    public function test_without_proxy_1_10_2_the_exact_fields_are_disabled_with_a_hint(): void
+    {
+        $this->installed->update(['version' => '1.10.1']);
+        $html = Livewire::test(AccessLog::class, ['installedApp' => $this->installed->fresh()])
+            ->assertSeeHtml('data-proto-disabled')->assertSee('HTTP-Version, exakter Pfad und Verweis brauchen PK95 Proxy 1.10.2.')->html();
+        $this->assertMatchesRegularExpression('/<input type="checkbox"\s+disabled[^>]*data-path-exact/', $html);
+        $this->assertMatchesRegularExpression('/id="log-referer"[^>]*disabled/', $html);
+
+        $html = Livewire::test(AccessLog::class, ['installedApp' => $this->installed->fresh()->forceFill(['version' => '1.10.2'])])->html();
+        $this->assertStringNotContainsString('data-proto-disabled', $html);
+        $this->assertStringNotContainsString('data-exact-missing', $html);
+    }
+
+    public function test_the_columns_are_chosen_per_user_and_stay_after_a_reload(): void
+    {
+        $columns = fn ($page) => array_map(fn ($m) => $m, preg_match_all('/data-col="([a-z_]+)"/', $page->html(), $m) ? $m[1] : []);
+        $page = Livewire::test(AccessLog::class, ['installedApp' => $this->installed]);
+        $this->assertSame(['time', 'status', 'method', 'host', 'path', 'ip', 'client', 'bytes', 'duration'], $columns($page));
+
+        $page->call('toggleColumn', 'proto')->call('toggleColumn', 'client')->call('toggleColumn', 'nonsense')
+            ->assertSeeHtml('data-col="proto"')->assertSee('HTTP-Version')->assertSee('HTTP/2.0');
+        $this->assertSame(['time', 'status', 'method', 'host', 'path', 'proto', 'ip', 'bytes', 'duration'], auth()->user()->fresh()->preference(AccessLog::COLUMNS_PREFERENCE));
+
+        // a reload shows the stored choice; another user keeps the default
+        $this->assertSame(['time', 'status', 'method', 'host', 'path', 'proto', 'ip', 'bytes', 'duration'],
+            $columns(Livewire::test(AccessLog::class, ['installedApp' => $this->installed])));
+        $other = User::factory()->create(['username' => 'zweiter']);
+        $this->assertSame(AccessLog::defaultColumns(), $columns(Livewire::actingAs($other)->test(AccessLog::class, ['installedApp' => $this->installed])));
+        $this->assertNull($other->fresh()->preferences);
+
+        // "Standard wiederherstellen"
+        $this->actingAs(User::where('username', 'admin')->first());
+        Livewire::test(AccessLog::class, ['installedApp' => $this->installed])->call('resetColumns')->assertSet('columns', AccessLog::defaultColumns());
+        $this->assertNull(User::where('username', 'admin')->first()->preference(AccessLog::COLUMNS_PREFERENCE));
+    }
+
+    public function test_at_least_one_column_stays_and_every_field_can_be_shown(): void
+    {
+        $page = Livewire::test(AccessLog::class, ['installedApp' => $this->installed]);
+        foreach (AccessLog::defaultColumns() as $key) {
+            $page->call('toggleColumn', $key);
+        }
+        $page->assertDispatched('notice', kind: 'error', text: 'Mindestens eine Spalte bleibt sichtbar.')->assertSet('columns', ['duration']);
+        foreach (array_keys(AccessLog::COLUMNS) as $key) {
+            if ($key !== 'duration') {
+                $page->call('toggleColumn', $key);
+            }
+        }
+        $page->assertSet('columns', array_keys(AccessLog::COLUMNS))
+            ->assertSee('Mozilla/5.0')->assertSee('Seitenaufruf')->assertSee('User-Agent');
+    }
+
+    public function test_on_small_screens_the_other_columns_move_to_a_second_line(): void
+    {
+        $html = Livewire::test(AccessLog::class, ['installedApp' => $this->installed])->html();
+        // time, status and path stay in the row; the others are hidden there below md and listed in a second line
+        $this->assertMatchesRegularExpression('/<th class="px-3 py-2 whitespace-nowrap" data-col="path">/', $html);
+        $this->assertMatchesRegularExpression('/<th class="px-3 py-2 whitespace-nowrap max-md:hidden" data-col="host">/', $html);
+        $this->assertStringContainsString('data-second-line', $html);
+        $this->assertMatchesRegularExpression('/<span class="text-gray-400 dark:text-gray-500">Host<\/span> app.example.de/', $html);
+        // no horizontal scrolling below md; the filters open with a button that counts them
+        $this->assertStringContainsString('m-3 md:overflow-x-auto', $html);
+        Livewire::withQueryParams(['host' => 'app.example.de', 'status' => '4xx', 'hide_bots' => '1'])->test(AccessLog::class, ['installedApp' => $this->installed])
+            ->assertSeeHtml('data-filters-toggle')->assertSee('Filter (3)');
     }
 
     public function test_the_access_log_filters_one_day(): void
