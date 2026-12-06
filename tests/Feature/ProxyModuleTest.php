@@ -9,6 +9,7 @@ use App\Modules\Proxy\AccessLog;
 use App\Modules\Proxy\Certificates;
 use App\Modules\Proxy\Daily;
 use App\Modules\Proxy\ErrorPages;
+use App\Modules\Proxy\Fmt;
 use App\Modules\Proxy\Hosts;
 use App\Modules\Proxy\Overview;
 use App\Modules\Proxy\ProxyModule;
@@ -787,6 +788,105 @@ class ProxyModuleTest extends FeatureTestCase
 
         $this->assertSame(['curl/8.0'], Settings::get(AccessLog::HIDDEN_SETTING));
         $this->assertStringEndsWith('&exclude_client=curl%2F8.0', $this->visitorQueries()[array_key_last($this->visitorQueries())]);
+    }
+
+    /** Overview with filled top lists; returns the hrefs of the top-list entries, decoded. */
+    private function overviewTopLinks(string $version, array $query = []): array
+    {
+        $this->installed->update(['version' => $version]);
+        $this->statsOverride = ['from' => 1796500000000,
+            'clients' => [['key' => 'Firefox', 'count' => 7], ['key' => '', 'count' => 1]],
+            'protos' => [['key' => 'HTTP/3.0', 'count' => 9], ['key' => 'HTTP/1.1', 'count' => 3]],
+            'referers' => [['key' => 'https://www.example.org/a?b=c&d', 'count' => 2]],
+            'paths' => [['key' => '/wp login.php', 'count' => 4]]];
+        $html = Livewire::withoutLazyLoading()->withQueryParams($query)
+            ->test(Overview::class, ['installedApp' => $this->installed->fresh()])->html();
+        preg_match_all('/<a\s+href="([^"]+)"\s+wire:navigate\s+data-top-link/', $html, $m);
+
+        return array_map(fn ($h) => rawurldecode(html_entity_decode($h)), $m[1]);
+    }
+
+    public function test_every_top_list_entry_links_the_filtered_log_with_the_range_of_the_overview(): void
+    {
+        $base = route('apps.page', [$this->installed, 'log']);
+        $links = $this->overviewTopLinks('1.10.2', ['range' => '7d', 'hide_bots' => '1']);
+        $from = 'hide_bots=1&from=1796500000000';
+        foreach (['country=DE', 'host=app.example.de', 'path=/wp login.php', 'ip=198.51.100.4', 'client=Firefox', 'proto=HTTP/3.0',
+            'proto=HTTP/1.1', 'status=200', 'referer=https://www.example.org/a?b=c&d'] as $filter) {
+            $this->assertContains($base.'?'.$filter.'&'.$from, $links, $filter);
+        }
+        // an empty key (client unknown) is no link
+        $this->assertNotContains($base.'?client=&'.$from, $links);
+
+        // with a host filter the host goes along (and the host card is left out)
+        $links = $this->overviewTopLinks('1.10.2', ['host' => 'app.example.de']);
+        $this->assertContains($base.'?proto=HTTP/3.0&host=app.example.de&from=1796500000000', $links);
+        $this->assertEmpty(array_filter($links, fn ($l) => str_starts_with($l, $base.'?host=')));
+    }
+
+    public function test_top_list_links_are_marked_on_hover_and_focus(): void
+    {
+        $this->installed->update(['version' => '1.10.2']);
+        $html = Livewire::withoutLazyLoading()->test(Overview::class, ['installedApp' => $this->installed->fresh()])->html();
+        $this->assertMatchesRegularExpression('/data-top-link\s+class="[^"]*hover:bg-cerulean-50[^"]*focus-visible:ring-2/', $html);
+        $this->assertStringContainsString('group-focus-visible:opacity-100', $html);
+        $this->assertStringContainsString('<span class="sr-only">, Zugriffe anzeigen</span>', $html);
+    }
+
+    public function test_without_proxy_1_10_2_the_overview_does_not_link_filters_the_log_would_ignore(): void
+    {
+        $base = route('apps.page', [$this->installed, 'log']);
+        // 1.10.1: no exact filters yet: proto and referer stay plain text, a path is a substring search
+        $links = $this->overviewTopLinks('1.10.1');
+        $this->assertEmpty(array_filter($links, fn ($l) => str_contains($l, 'proto=') || str_contains($l, 'referer=') || str_contains($l, 'path=')));
+        $this->assertContains($base.'?q=/wp login.php&from=1796500000000', $links);
+        $this->assertContains($base.'?client=Firefox&from=1796500000000', $links);
+
+        // before 1.3.0 there is no client filter either
+        $this->assertEmpty(array_filter($this->overviewTopLinks('1.2.0'), fn ($l) => str_contains($l, 'client=')));
+
+        // a build without a version number: unknown, everything is linked
+        $this->assertContains($base.'?proto=HTTP/3.0&from=1796500000000', $this->overviewTopLinks('dev'));
+    }
+
+    public function test_the_access_log_takes_the_exact_filters_and_the_range_as_removable_chips(): void
+    {
+        $this->installed->update(['version' => '1.10.2']);
+        $page = Livewire::withQueryParams(['proto' => 'HTTP/3.0', 'referer' => 'https://www.example.org/', 'path' => '/login', 'from' => '1796500000000'])
+            ->test(AccessLog::class, ['installedApp' => $this->installed->fresh()])
+            ->assertSeeHtml('data-filter-chip="proto"')->assertSee('HTTP/3.0 ×')
+            ->assertSee('Pfad: /login ×')->assertSee('Verweis: https://www.example.org/ ×')
+            ->assertSeeHtml('data-filter-chip="from"')->assertSee('Seit '.Fmt::at(1796500000000)->format('d.m., H:i').' ×')
+            ->assertDontSeeHtml('data-exact-unsupported')->assertDontSeeHtml('data-day-unsupported');
+        $query = $this->requestQueries()[array_key_last($this->requestQueries())];
+        $this->assertStringContainsString('proto=HTTP%2F3.0&referer=https%3A%2F%2Fwww.example.org%2F&path=%2Flogin', $query);
+        $this->assertStringContainsString('&from=1796500000000', $query);
+        $this->assertStringNotContainsString('&to=', $query);
+
+        $page->call('clearFilter', 'proto')->assertSet('proto', '')->assertDontSeeHtml('data-filter-chip="proto"')
+            ->call('clearFilter', 'from')->assertSet('from', '')->assertDontSeeHtml('data-filter-chip="from"')
+            // only the chip filters
+            ->call('clearFilter', 'host')->call('clearFilter', 'installedApp');
+        $query = $this->requestQueries()[array_key_last($this->requestQueries())];
+        $this->assertStringNotContainsString('proto=', $query);
+        $this->assertStringNotContainsString('from=', $query);
+        $this->assertStringContainsString('path=%2Flogin', $query);
+    }
+
+    public function test_the_access_log_says_when_the_proxy_ignores_the_exact_filters_and_a_day_beats_the_range(): void
+    {
+        $this->installed->update(['version' => '1.10.1']);
+        Livewire::withQueryParams(['proto' => 'HTTP/3.0'])->test(AccessLog::class, ['installedApp' => $this->installed->fresh()])
+            ->assertSee('HTTP/3.0 ×')->assertSee('Dieser Filter braucht PK95 Proxy 1.10.2, gezeigt werden alle Zugriffe.');
+
+        // a day is a range of its own; a broken from is dropped
+        Livewire::withQueryParams(['day' => '2026-11-14', 'from' => '1796500000000'])->test(AccessLog::class, ['installedApp' => $this->installed->fresh()])
+            ->assertSet('from', '')->assertDontSeeHtml('data-filter-chip="from"');
+        Livewire::withQueryParams(['from' => 'gestern'])->test(AccessLog::class, ['installedApp' => $this->installed->fresh()])->assertSet('from', '');
+        // the range needs PK95 Proxy 1.5.0 like the day
+        $this->installed->update(['version' => '1.4.0']);
+        Livewire::withQueryParams(['from' => '1796500000000'])->test(AccessLog::class, ['installedApp' => $this->installed->fresh()])
+            ->assertSeeHtml('data-day-unsupported');
     }
 
     public function test_the_access_log_filters_one_day(): void

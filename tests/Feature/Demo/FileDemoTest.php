@@ -4,6 +4,8 @@ namespace Tests\Feature\Demo;
 
 use App\Modules\File\FileModule;
 use App\Services\Dashboard\AppFigures;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * PK95 File in demo mode: srv-file01 in ad.muster.example with its shares, snapshots, sessions
@@ -64,6 +66,18 @@ class FileDemoTest extends DemoTestCase
 
         $this->renderPage('file', 'sessions', ['freigabe' => 'Vertrieb'])
             ->assertSee('ANG-2026-0412_Stadtwerke_Musterstadt.docx')->assertDontSee('Bilanz_2025_Entwurf.xlsx');
+    }
+
+    public function test_the_dashboard_figures_answer_on_a_weekend_and_early_on_a_monday(): void
+    {
+        // snapshots run on weekdays only: the last one lies up to three days back
+        foreach (['2026-12-06 10:00', '2026-12-07 05:00'] as $now) {
+            $this->travelTo(Carbon::parse($now, 'Europe/Berlin'));
+            Cache::flush();
+            $figures = app(AppFigures::class)->for($this->demoApp('file'));
+            $this->assertTrue($figures['ok'], $now);
+            $this->assertTrue($figures['ready'], $now);
+        }
     }
 
     public function test_the_dashboard_figures_answer(): void

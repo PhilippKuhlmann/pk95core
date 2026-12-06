@@ -4,7 +4,8 @@
     use App\Modules\Proxy\WafToday;
     $card = 'font-DINPro-bold text-gray-900 dark:text-gray-100';
     $tile = 'rounded-xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-700 dark:bg-gray-800';
-    $link = fn (array $p) => $this->logLink($logBase, $p);
+    // every link of a top list: the log with the same range, host and bot filter
+    $link = fn (array $p) => $this->logLink($logBase, $p, isset($d['from']) ? (int) $d['from'] : null);
 @endphp
 
 <div wire:poll.{{ $range === '1h' ? '10s' : '30s' }}>
@@ -261,12 +262,13 @@
                 @include('modules.proxy.partials.top-card', ['title' => 'Hosts', 'items' => $d['hosts'], 'topLabel' => fn ($k) => $k ?: '(ohne Hostname)',
                     'topHref' => fn ($k) => $link(['host' => $k]), 'topUnknown' => $configured])
             @endunless
-            @include('modules.proxy.partials.top-card', ['title' => 'Pfade', 'items' => $d['paths'], 'topHref' => fn ($k) => $link(['q' => $k])])
+            {{-- exact filters from PK95 Proxy 1.10.2; before that a path is a substring search and proto/referer are not linked --}}
+            @include('modules.proxy.partials.top-card', ['title' => 'Pfade', 'items' => $d['paths'], 'topHref' => fn ($k) => $link($exactLinks ? ['path' => $k] : ['q' => $k])])
             @include('modules.proxy.partials.top-card', ['title' => 'IP-Adressen', 'items' => $d['ips'], 'topHref' => fn ($k) => $link(['ip' => $k])])
-            @include('modules.proxy.partials.top-card', ['title' => 'Clients', 'items' => $d['clients']])
-            @include('modules.proxy.partials.top-card', ['title' => 'HTTP-Versionen', 'items' => $d['protos']])
+            @include('modules.proxy.partials.top-card', ['title' => 'Clients', 'items' => $d['clients'], 'topHref' => $clientLinks ? fn ($k) => $link(['client' => $k]) : null])
+            @include('modules.proxy.partials.top-card', ['title' => 'HTTP-Versionen', 'items' => $d['protos'], 'topHref' => $exactLinks ? fn ($k) => $link(['proto' => $k]) : null])
             @include('modules.proxy.partials.top-card', ['title' => 'Statuscodes', 'items' => $d['statuses'], 'topHref' => fn ($k) => $link(['status' => $k])])
-            @include('modules.proxy.partials.top-card', ['title' => 'Verweise', 'items' => $d['referers']])
+            @include('modules.proxy.partials.top-card', ['title' => 'Verweise', 'items' => $d['referers'], 'topHref' => $exactLinks ? fn ($k) => $link(['referer' => $k]) : null])
         </div>
     @endif
     </x-loading-area>

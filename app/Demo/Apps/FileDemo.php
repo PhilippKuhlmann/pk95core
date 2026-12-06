@@ -238,7 +238,8 @@ class FileDemo extends DemoApp
                 continue;
             }
             $count += count($this->snapshots($name));
-            $last = max($last, self::slots($def[6], 1)[0]->getTimestampMs());
+            // the last weekday slot: on a weekend or early on a Monday it lies up to three days back
+            $last = max($last, self::slots($def[6], 3)[0]->getTimestampMs());
             $next = min($next, self::nextSlot($def[6])->getTimestampMs());
         }
         $warnings = [];
