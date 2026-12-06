@@ -70,7 +70,7 @@
                     class="min-w-0 flex-1 basis-56 rounded-lg border-gray-300 bg-white py-2 text-sm text-gray-900 focus:border-cerulean-500 focus:ring-cerulean-500 dark:border-gray-700 dark:bg-gray-700 dark:text-gray-100">
                 <label class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-gray-700 sm:min-h-0 dark:text-gray-300">
                     <input type="checkbox" wire:model.live="onlyConfigured" role="switch" class="peer sr-only" data-only-configured>
-                    <span class="relative inline-flex h-6 w-11 shrink-0 rounded-full bg-gray-300 transition-colors peer-checked:bg-cerulean-600 peer-focus-visible:ring-2 peer-focus-visible:ring-cerulean-500 peer-focus-visible:ring-offset-2 dark:bg-gray-600 dark:peer-focus-visible:ring-offset-gray-800 after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5" aria-hidden="true"></span>
+                    <span class="relative inline-flex h-6 w-11 shrink-0 rounded-md bg-gray-300 transition-colors peer-checked:bg-cerulean-600 peer-focus-visible:ring-2 peer-focus-visible:ring-cerulean-500 peer-focus-visible:ring-offset-2 dark:bg-gray-600 dark:peer-focus-visible:ring-offset-gray-800 after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-sm after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5" aria-hidden="true"></span>
                     Nur konfigurierte
                 </label>
             </div>

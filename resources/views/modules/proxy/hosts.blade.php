@@ -320,8 +320,8 @@
                             <td class="align-top md:px-3 md:py-3 xl:px-4">
                                 <button type="button" role="switch" aria-checked="{{ $x['enabled'] ? 'true' : 'false' }}" aria-label="{{ $x['domains'][0] }} aktiv"
                                     wire:click="toggle({{ $x['id'] }})" wire:loading.attr="disabled"
-                                    @class(['relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors', 'bg-cerulean-600' => $x['enabled'], 'bg-gray-300 dark:bg-gray-600' => ! $x['enabled']])>
-                                    <span @class(['inline-block h-5 w-5 translate-y-0.5 rounded-full bg-white shadow transition-transform', 'translate-x-5.5' => $x['enabled'], 'translate-x-0.5' => ! $x['enabled']])></span>
+                                    @class(['relative inline-flex h-6 w-11 shrink-0 rounded-md transition-colors', 'bg-cerulean-600' => $x['enabled'], 'bg-gray-300 dark:bg-gray-600' => ! $x['enabled']])>
+                                    <span @class(['inline-block h-5 w-5 translate-y-0.5 rounded-sm bg-white shadow transition-transform', 'translate-x-5.5' => $x['enabled'], 'translate-x-0.5' => ! $x['enabled']])></span>
                                 </button>
                             </td>
                             <td class="min-w-0 align-top md:px-3 md:py-3 xl:px-4">
