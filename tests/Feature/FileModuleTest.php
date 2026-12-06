@@ -906,7 +906,7 @@ class FileModuleTest extends FeatureTestCase
     {
         Livewire::withoutLazyLoading()->test(AppPanel::class, ['appId' => 'file'])
             ->assertSee('Der Dateiserver ist noch nicht eingerichtet.')->assertSee(route('apps.page', [$this->file, 'server']), false);
-        $this->assertContains(['tone' => 'warn', 'text' => 'PK95 File: Dateiserver noch nicht eingerichtet', 'href' => route('apps.page', [$this->file, 'server'])],
+        $this->assertContains(['tone' => 'warn', 'text' => 'PK95 File: Dateiserver noch nicht eingerichtet', 'href' => route('apps.page', [$this->file, 'server']), 'app' => 'file'],
             app(Problems::class)->collect());
 
         Cache::flush();
@@ -921,9 +921,9 @@ class FileModuleTest extends FeatureTestCase
             ->assertSeeHtml('data-tone="bad"')->assertSee('92 % belegt');
 
         $problems = app(Problems::class)->collect();
-        $this->assertSame(['tone' => 'bad', 'text' => 'PK95 File: Nur noch 8 % frei.', 'href' => route('apps.page', [$this->file, 'server'])], $problems[0]);
-        $this->assertContains(['tone' => 'warn', 'text' => 'PK95 File: Freigabe „Buchhaltung“: 93 % des Kontingents belegt.', 'href' => route('apps.page', [$this->file, 'shares'])], $problems);
-        $this->assertContains(['tone' => 'warn', 'text' => 'PK95 File: Vorgängerversion von „Buchhaltung“ fehlgeschlagen.', 'href' => route('apps.page', [$this->file, 'shares'])], $problems);
+        $this->assertSame(['tone' => 'bad', 'text' => 'PK95 File: Nur noch 8 % frei.', 'href' => route('apps.page', [$this->file, 'server']), 'app' => 'file'], $problems[0]);
+        $this->assertContains(['tone' => 'warn', 'text' => 'PK95 File: Freigabe „Buchhaltung“: 93 % des Kontingents belegt.', 'href' => route('apps.page', [$this->file, 'shares']), 'app' => 'file'], $problems);
+        $this->assertContains(['tone' => 'warn', 'text' => 'PK95 File: Vorgängerversion von „Buchhaltung“ fehlgeschlagen.', 'href' => route('apps.page', [$this->file, 'shares']), 'app' => 'file'], $problems);
         Livewire::withoutLazyLoading()->test(ProblemList::class)->assertSee('PK95 File: Nur noch 8 % frei.');
         $this->assertContains('file', Dashboard::PANELS);
     }

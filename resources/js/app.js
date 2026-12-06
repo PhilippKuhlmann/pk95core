@@ -428,6 +428,7 @@ document.addEventListener('alpine:init', () => {
     // before Core ever went down (it was current), waiting ends without a reload.
     Alpine.data('coreRestart', (running) => ({
         waiting: false,
+        details: false, // the folded-out details of the Core card
         init() {
             if (running) this.start();
         },

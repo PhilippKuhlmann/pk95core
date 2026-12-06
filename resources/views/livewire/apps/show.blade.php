@@ -169,7 +169,7 @@
             @endif
         </x-panel>
 
-        <x-panel>
+        <x-panel id="logs" class="scroll-mt-20">
             <div class="mb-3 flex items-center justify-between gap-3">
                 <div class="text-lg font-CoconPro text-gray-900 dark:text-gray-100">Container-Log</div>
                 <x-input.button type="button" color="gray" size="sm" wire:click="$toggle('showLogs')">

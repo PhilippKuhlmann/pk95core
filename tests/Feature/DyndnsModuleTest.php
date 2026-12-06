@@ -923,9 +923,9 @@ class DyndnsModuleTest extends FeatureTestCase
 
         $problems = app(Problems::class)->collect();
         $page = fn (string $key) => route('apps.page', [$this->dyndns, $key]);
-        $this->assertContains(['tone' => 'bad', 'text' => 'PK95 DynDNS: Eintrag „nas.example.com“: Der Anbieter kennt den Namen nicht (nohost).', 'href' => $page('entries')], $problems);
-        $this->assertContains(['tone' => 'bad', 'text' => 'PK95 DynDNS: Konto „spDYN“: Anmeldung abgelehnt.', 'href' => $page('accounts')], $problems);
-        $this->assertContains(['tone' => 'warn', 'text' => 'PK95 DynDNS: Der Anschluss hat keine öffentliche IPv4-Adresse (CGNAT/DS-Lite).', 'href' => $page('overview')], $problems);
+        $this->assertContains(['tone' => 'bad', 'text' => 'PK95 DynDNS: Eintrag „nas.example.com“: Der Anbieter kennt den Namen nicht (nohost).', 'href' => $page('entries'), 'app' => 'dyndns'], $problems);
+        $this->assertContains(['tone' => 'bad', 'text' => 'PK95 DynDNS: Konto „spDYN“: Anmeldung abgelehnt.', 'href' => $page('accounts'), 'app' => 'dyndns'], $problems);
+        $this->assertContains(['tone' => 'warn', 'text' => 'PK95 DynDNS: Der Anschluss hat keine öffentliche IPv4-Adresse (CGNAT/DS-Lite).', 'href' => $page('overview'), 'app' => 'dyndns'], $problems);
         // only the problem codes: a disagreement of the sources stays on the overview
         $this->assertEmpty(array_filter($problems, fn ($p) => str_contains($p['text'], 'verschiedene Adressen')));
         Livewire::withoutLazyLoading()->test(ProblemList::class)->assertSee('PK95 DynDNS: Konto „spDYN“: Anmeldung abgelehnt.');

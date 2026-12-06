@@ -31,7 +31,13 @@ class Index extends Component
 {
     use LoadsLazily;
 
-    public const PLACEHOLDER = [['header', 'Apps', 2, 'sub' => 1], ['cards', 7, 'h-[32rem]', 'md:grid-cols-2 xl:grid-cols-3']];
+    /** header, figures row, Core card, the app cards (as in livewire/apps/index.blade.php) */
+    public const PLACEHOLDER = [
+        ['header', 'Apps', 0, 'sub' => 1],
+        ['tiles', 3, 'grid-cols-3 lg:max-w-2xl', 'h-[3.75rem]'],
+        ['panel', 'h-28'],
+        ['cards', 6, 'h-52', 'md:grid-cols-2 2xl:grid-cols-3'],
+    ];
 
     public function activate(string $id, AppManager $manager): void
     {
@@ -153,15 +159,26 @@ class Index extends Component
         }
         $installed = InstalledApp::query()->get()->keyBy('app_id');
         $run = $all->running();
+        $updateCount = $all->apps()->count() + (UpdateAll::coreReady($coreStatus) ? 1 : 0);
+        // installed apps as cards, the rest of the catalog below as "Verfügbar"
+        [$mine, $more] = collect($definitions)->partition(fn ($def) => $installed->has($def->id));
 
         return view('livewire.apps.index', [
             'definitions' => $definitions,
+            'mine' => $mine->values(),
+            'more' => $more->values(),
             'installed' => $installed,
+            'figures' => [
+                'installed' => $mine->count(),
+                'running' => $mine->filter(fn ($def) => $installed[$def->id]->status === InstalledApp::RUNNING)->count(),
+                'updates' => $updateCount,
+            ],
+            'openUrls' => $installed->map(fn (InstalledApp $a) => $registry->openUrl($a)),
             'catalogError' => $error,
             'dockerOk' => $docker->available(),
             'core' => $coreStatus,
             'hints' => $installed->map(fn (InstalledApp $a) => $registry->updateHint($a)),
-            'updateCount' => $all->apps()->count() + (UpdateAll::coreReady($coreStatus) ? 1 : 0),
+            'updateCount' => $updateCount,
             'run' => $run,
             'progress' => $run ? $all->progress($run) : [],
             'lastRun' => $all->lastResult(),

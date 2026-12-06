@@ -48,8 +48,10 @@ class LayoutChromeTest extends FeatureTestCase
         $this->assertSame(1, preg_match('#<aside\b.*?</aside>#s', $html, $m));
 
         preg_match_all('/<svg\b[^>]*>/', $m[0], $svgs);
-        $this->assertNotEmpty($svgs[0]);
-        foreach ($svgs[0] as $svg) {
+        // app logos (x-app-logo) are pictures, not icons: they draw their own sign
+        $icons = array_filter($svgs[0], fn ($svg) => ! str_contains($svg, 'data-app-logo'));
+        $this->assertNotEmpty($icons);
+        foreach ($icons as $svg) {
             $this->assertStringContainsString('fill="none"', $svg);
             $this->assertStringContainsString('stroke-width="1.5"', $svg);
         }

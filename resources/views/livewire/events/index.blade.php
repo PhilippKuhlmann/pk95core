@@ -29,7 +29,7 @@
                     <span class="inline-flex shrink-0 rounded px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide {{ $classes }}">{{ $label }}</span>
                     <div class="min-w-0 flex-1">
                         <div class="text-sm text-gray-900 dark:text-gray-100">
-                            <span class="font-DINPro-bold">{{ $apps[$event->app_id] ?? $event->app_id }}:</span> {{ $event->title }}
+                            <x-app-logo :app="$event->app_id" :size="16" class="mr-1 inline-block align-[-3px]" /><span class="font-DINPro-bold">{{ $apps[$event->app_id] ?? $event->app_id }}:</span> {{ $event->title }}
                         </div>
                         @if ($event->body)
                             <div class="mt-0.5 whitespace-pre-line text-sm text-gray-500 dark:text-gray-400">{{ $event->body }}</div>

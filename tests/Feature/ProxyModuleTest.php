@@ -1289,14 +1289,14 @@ class ProxyModuleTest extends FeatureTestCase
         Livewire::withoutLazyLoading()->test(AppPanel::class, ['appId' => 'proxy'])
             ->assertSee('Web-Firewall heute')->assertSee('37 Treffer')->assertSee('4 blockiert')->assertSeeHtml('data-waf-tile-rules');
         $this->assertContains(['tone' => 'bad', 'text' => 'Web-Firewall für app.example.de nicht geladen, der Host läuft ohne Schutz: Regeldatei fehlt',
-            'href' => route('apps.page', [$this->installed, 'waf'])], app(Problems::class)->collect());
+            'href' => route('apps.page', [$this->installed, 'waf']), 'app' => 'proxy'], app(Problems::class)->collect());
 
         // the rules did not load at all: red, for every host
         Cache::flush();
         $this->waf['status']['rules_loaded'] = false;
         $this->waf['status']['error'] = 'CRS-Regeln beschädigt';
         $this->assertContains(['tone' => 'bad', 'text' => 'Web-Firewall: Die Regeln sind nicht geladen, kein Host ist geschützt: CRS-Regeln beschädigt',
-            'href' => route('apps.page', [$this->installed, 'waf'])], app(Problems::class)->collect());
+            'href' => route('apps.page', [$this->installed, 'waf']), 'app' => 'proxy'], app(Problems::class)->collect());
         Livewire::withoutLazyLoading()->test(WebFirewall::class, ['installedApp' => $this->installed])->assertSee('Die Regeln sind nicht geladen, kein Host ist geschützt:');
 
         // stats not answering: the line stays, without figures

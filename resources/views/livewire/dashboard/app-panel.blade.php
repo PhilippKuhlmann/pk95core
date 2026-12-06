@@ -24,7 +24,7 @@
 <div wire:poll.60s>
     <x-panel class="flex h-full flex-col" data-app-panel="{{ $appId }}">
         <a href="{{ $href }}" wire:navigate class="group flex items-center gap-2">
-            <x-icon :name="$app?->manifest['icon'] ?? $app?->definition()?->icon ?? 'box'" class="h-5 w-5 shrink-0 text-cerulean-600 dark:text-cerulean-400" />
+            <x-app-logo :app="$app ?? $appId" :size="20" />
             <span class="min-w-0 flex-1 truncate font-DINPro-bold text-gray-900 group-hover:text-cerulean-700 dark:text-gray-100 dark:group-hover:text-cerulean-300">{{ $app?->displayName() ?? $appId }}</span>
             @if ($corner !== '')<span class="min-w-0 shrink truncate text-xs text-gray-500 dark:text-gray-400" @if ($appId === 'ad') data-realm @endif>{{ $corner }}</span>@endif
         </a>
