@@ -59,6 +59,15 @@ class UptimeDemo extends DemoApp
         return null;
     }
 
+    protected function actionChanges(string $method, string $path, array $body): ?array
+    {
+        if ($method === 'POST' && preg_match('#^(/api/monitors/[\w-]+)/(pause|resume)$#', $path, $m) === 1) {
+            return [$m[1], ['status' => $m[2] === 'pause' ? 'paused' : 'up']];
+        }
+
+        return null;
+    }
+
     protected function write(string $method, string $path, array $body): mixed
     {
         $monitors = $this->monitors();
