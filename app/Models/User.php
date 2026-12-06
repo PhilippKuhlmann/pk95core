@@ -22,6 +22,26 @@ class User extends Authenticatable
     {
         return [
             'password' => 'hashed',
+            'preferences' => 'array',
         ];
+    }
+
+    /** A per-user setting (users.preferences), $default when it is not set. */
+    public function preference(string $key, mixed $default = null): mixed
+    {
+        return ($this->preferences ?? [])[$key] ?? $default;
+    }
+
+    /** Store a per-user setting; null removes it. */
+    public function setPreference(string $key, mixed $value): void
+    {
+        $prefs = $this->preferences ?? [];
+        if ($value === null) {
+            unset($prefs[$key]);
+        } else {
+            $prefs[$key] = $value;
+        }
+        $this->preferences = $prefs ?: null;
+        $this->save();
     }
 }
