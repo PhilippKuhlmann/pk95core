@@ -88,6 +88,9 @@ class Overview extends Component
             'security' => is_array($security) ? $security : null,
             'configured' => $configured,
             'logBase' => route('apps.page', [$this->installedApp, 'log']),
+            // top-list links that need a newer PK95 Proxy (older ones would ignore the filter)
+            'exactLinks' => AccessLog::supports($this->installedApp, AccessLog::EXACT_FILTERS),
+            'clientLinks' => AccessLog::supports($this->installedApp, AccessLog::CLIENT_FILTER),
             'loadError' => $error,
             'timedOut' => $timedOut,
             // the web firewall of today (null: this Proxy has none, no card)
@@ -96,8 +99,11 @@ class Overview extends Component
         ]);
     }
 
-    /** Log page link with the current host and bot filter. */
-    public function logLink(string $base, array $params): string
+    /**
+     * Log page link with the current host and bot filter and the start of the range ($from, UTC
+     * ms from /api/stats): the log shows the same requests the overview counted, with an open end.
+     */
+    public function logLink(string $base, array $params, ?int $from = null): string
     {
         if ($this->host !== '' && ! isset($params['host'])) {
             $params['host'] = $this->host;
@@ -105,8 +111,11 @@ class Overview extends Component
         if ($this->hideBots) {
             $params['hide_bots'] = '1';
         }
+        if ($from > 0) {
+            $params['from'] = (string) $from;
+        }
 
-        return $base.'?'.http_build_query($params);
+        return $base.'?'.http_build_query($params, '', '&', PHP_QUERY_RFC3986);
     }
 
     public static function niceStep(float $max, int $ticks): float

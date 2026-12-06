@@ -1,6 +1,7 @@
 @php
     use App\Modules\Proxy\Fmt;
     $input = 'rounded-lg border-gray-300 bg-white py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300';
+    $chip = 'rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs text-gray-700 hover:border-rose-300 hover:bg-rose-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cerulean-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:border-rose-800 dark:hover:bg-rose-950';
 @endphp
 
 <div @if ($live) wire:poll.2s @endif>
@@ -21,9 +22,24 @@
             <button type="button" wire:click="clearDay" data-tip="Filter entfernen" data-day-filter class="rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs text-gray-700 hover:border-rose-300 hover:bg-rose-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:border-rose-800 dark:hover:bg-rose-950">
                 Tag: {{ \App\Modules\Proxy\Daily::weekday($day) }} {{ \App\Modules\Proxy\Daily::label($day) }} ×
             </button>
-            @if ($dayUnsupported)
-                <span class="text-xs text-amber-700 dark:text-amber-300" data-day-unsupported>Tagesfilter braucht PK95 Proxy {{ \App\Modules\Proxy\AccessLog::DAY_FILTER }}, gezeigt werden alle Tage.</span>
+        @endif
+        @if ($from !== '')
+            {{-- the start of the overview's range, open end --}}
+            <button type="button" wire:click="clearFilter('from')" data-tip="Filter entfernen" aria-label="Filter seit {{ Fmt::at((int) $from)->format('d.m., H:i') }} entfernen" data-filter-chip="from" class="{{ $chip }}">
+                Seit {{ Fmt::at((int) $from)->format('d.m., H:i') }} ×
+            </button>
+        @endif
+        @if ($dayUnsupported)
+            <span class="text-xs text-amber-700 dark:text-amber-300" data-day-unsupported>Tagesfilter braucht PK95 Proxy {{ \App\Modules\Proxy\AccessLog::DAY_FILTER }}, gezeigt werden alle Tage.</span>
+        @endif
+        @foreach (['proto' => '', 'path' => 'Pfad: ', 'referer' => 'Verweis: '] as $key => $prefix)
+            @if ($this->{$key} !== '')
+                <button type="button" wire:click="clearFilter('{{ $key }}')" data-tip="{{ $this->{$key} }} – Filter entfernen" aria-label="Filter {{ $prefix }}{{ $this->{$key} }} entfernen" data-filter-chip="{{ $key }}"
+                    wire:key="chip-{{ $key }}" class="{{ $chip }} max-w-80 truncate">{{ $prefix }}{{ $this->{$key} }} ×</button>
             @endif
+        @endforeach
+        @if ($exactUnsupported)
+            <span class="text-xs text-amber-700 dark:text-amber-300" data-exact-unsupported>Dieser Filter braucht PK95 Proxy {{ \App\Modules\Proxy\AccessLog::EXACT_FILTERS }}, gezeigt werden alle Zugriffe.</span>
         @endif
         <x-input.combobox wire:model.live="host" label="Host" :options="array_combine($domains, $domains)" placeholder="Alle Hosts" reset="Alle Hosts" :search="true" class="w-full sm:w-56" />
         <x-input.combobox wire:model.live="status" label="Status" :options="array_diff_key($statuses, ['' => true])" placeholder="Alle Status" reset="Alle Status" class="w-full sm:w-44" />
@@ -69,7 +85,7 @@
     @endif
 
     {{-- dims while a filter or "Ältere laden" loads (not on the live poll) --}}
-    <x-loading-area target="host, status, ip, q, hideBots, hidden, client, clearDay, clearCountry, filterBy, hideClient, showClient, showAllClients, onlyClient, clearClient, older">
+    <x-loading-area target="host, status, ip, q, hideBots, hidden, client, clearDay, clearCountry, clearFilter, filterBy, hideClient, showClient, showAllClients, onlyClient, clearClient, older">
     @if ($loadError)
         <x-callout title="Zugriffe konnten nicht geladen werden" ton="gelb" class="m-3">{{ $loadError }}</x-callout>
     @endif

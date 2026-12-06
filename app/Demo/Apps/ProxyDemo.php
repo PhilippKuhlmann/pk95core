@@ -21,7 +21,7 @@ use Random\Randomizer;
 class ProxyDemo extends DemoApp
 {
     /** newest PK95 Proxy the module fully supports (web firewall with central settings: 1.9.0+) */
-    public const VERSION = '1.10.1';
+    public const VERSION = '1.10.2';
 
     /** public IPv4 of the office: requests "directly on the IP" use it as host */
     private const PUBLIC_IP = '198.51.100.24';
@@ -1175,6 +1175,9 @@ class ProxyDemo extends DemoApp
         $hideBots = in_array($query['hide_bots'] ?? '', ['1', 'true'], true);
         $client = (string) ($query['client'] ?? '');
         $exclude = self::excluded($query);
+        // exact filters of PK95 Proxy 1.10.2 (the keys of the stats top lists)
+        $exact = array_filter(['proto' => (string) ($query['proto'] ?? ''), 'referer' => (string) ($query['referer'] ?? ''),
+            'path' => (string) ($query['path'] ?? '')], fn ($v) => $v !== '');
 
         $out = [];
         $seen = 0;
@@ -1191,7 +1194,8 @@ class ProxyDemo extends DemoApp
                     && ($q === '' || str_contains(mb_strtolower($row['path']), $q))
                     && (! $hideBots || ! $row['is_bot'])
                     && ($client === '' || $row['client'] === $client)
-                    && ! in_array($row['client'], $exclude, true);
+                    && ! in_array($row['client'], $exclude, true)
+                    && array_intersect_assoc($exact, $row) === $exact;
                 if ($ok) {
                     unset($row['page']);
                     $out[] = $row;

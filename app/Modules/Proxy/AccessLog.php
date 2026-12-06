@@ -18,6 +18,10 @@ use Livewire\Component;
  * PK95 Proxy: live access log with filters (host, status, IP, country, path, bots, clients)
  * and details per request. Live mode reloads the newest entries every two seconds.
  *
+ * The entries of the overview's top lists link here with an exact filter (proto, referer, path:
+ * PK95 Proxy 1.10.2; older versions ignore them, so the overview only links them from that version
+ * on) and the start of the overview's range as "from" (open end, so live mode keeps working).
+ *
  * Clients (e.g. "Uptime-Monitor") can be hidden or shown alone. The panel filters them
  * (exclude_client / client on /api/requests), never this page: filtering loaded rows here
  * would break the paging. PK95 Proxy before 1.3.0 does not know the parameters (and ignores
@@ -67,7 +71,30 @@ class AccessLog extends Component
     #[Url]
     public string $day = '';
 
+    /** start of a time range in UTC ms with an open end (the range of the overview); same version as $day */
+    #[Url(except: '')]
+    public string $from = '';
+
+    /** exact HTTP version, e.g. "HTTP/3.0" (PK95 Proxy 1.10.2) */
+    #[Url(except: '')]
+    public string $proto = '';
+
+    /** exact referrer (PK95 Proxy 1.10.2) */
+    #[Url(except: '')]
+    public string $referer = '';
+
+    /** exact path; "q" is the substring search (PK95 Proxy 1.10.2) */
+    #[Url(except: '')]
+    public string $path = '';
+
     public const DAY_FILTER = '1.5.0';
+
+    public const CLIENT_FILTER = '1.3.0';
+
+    public const EXACT_FILTERS = '1.10.2';
+
+    /** filters with a chip that clearFilter() removes */
+    public const CHIP_FILTERS = ['from', 'proto', 'referer', 'path'];
 
     public bool $live = true;
 
@@ -107,6 +134,29 @@ class AccessLog extends Component
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $this->day) !== 1) {
             $this->day = '';
         }
+        // a day is a closed range of its own
+        if (preg_match('/^[1-9]\d{0,15}$/', $this->from) !== 1 || $this->day !== '') {
+            $this->from = '';
+        }
+    }
+
+    /**
+     * Whether the installed PK95 Proxy has a feature of version $min. A build without a version
+     * number ("dev") counts as new enough: unknown, so no hint and no missing link.
+     */
+    public static function supports(InstalledApp $app, string $min): bool
+    {
+        $version = (string) $app->version;
+
+        return ! UpdateService::isVersion($version) || version_compare(ltrim($version, 'v'), $min, '>=');
+    }
+
+    public function clearFilter(string $key): void
+    {
+        if (in_array($key, self::CHIP_FILTERS, true)) {
+            $this->{$key} = '';
+            $this->updated($key);
+        }
     }
 
     public function clearDay(): void
@@ -139,7 +189,7 @@ class AccessLog extends Component
 
     public function updated(string $property): void
     {
-        if (in_array($property, ['host', 'status', 'ip', 'country', 'q', 'hideBots', 'client', 'hidden', 'day'], true)) {
+        if (in_array($property, ['host', 'status', 'ip', 'country', 'q', 'hideBots', 'client', 'hidden', 'day', 'from', 'proto', 'referer', 'path'], true)) {
             $this->limit = 100;
             $this->open = [];
         }
@@ -245,6 +295,7 @@ class AccessLog extends Component
             'host' => $this->host, 'status' => $this->status, 'ip' => trim($this->ip), 'country' => $this->country,
             'q' => $this->q, 'hide_bots' => $this->hideBots ? '1' : null, 'limit' => $this->limit,
             'client' => $filter ? $this->client : null,
+            'proto' => $this->proto, 'referer' => $this->referer, 'path' => $this->path,
         ], fn ($v) => $v !== '' && $v !== null), '', '&', PHP_QUERY_RFC3986);
         // repeated key, not "a,b": client names may contain commas
         foreach ($filter ? $this->hidden : [] as $name) {
@@ -254,6 +305,8 @@ class AccessLog extends Component
         if ($this->day !== '') {
             $start = Carbon::parse($this->day, Format::timezone())->startOfDay();
             $query .= ($query === '' ? '' : '&').'from='.$start->getTimestampMs().'&to='.$start->copy()->addDay()->getTimestampMs();
+        } elseif ($this->from !== '') {
+            $query .= ($query === '' ? '' : '&').'from='.$this->from;
         }
         [$rows, $error] = $this->load('/api/requests', $query);
         $rows = is_array($rows) ? $rows : [];
@@ -278,7 +331,9 @@ class AccessLog extends Component
             'more' => count($rows) >= $this->limit && $this->limit < 500,
             'loadError' => $error,
             // the day filter needs PK95 Proxy 1.5.0; an older one would show every day (a dev build: unknown, no hint)
-            'dayUnsupported' => $this->day !== '' && UpdateService::isVersion((string) $this->installedApp->version) && version_compare(ltrim($this->installedApp->version, 'v'), self::DAY_FILTER, '<'),
+            'dayUnsupported' => ($this->day !== '' || $this->from !== '') && ! self::supports($this->installedApp, self::DAY_FILTER),
+            // proto, referer and path need PK95 Proxy 1.10.2; an older one shows every request
+            'exactUnsupported' => ($this->proto !== '' || $this->referer !== '' || $this->path !== '') && ! self::supports($this->installedApp, self::EXACT_FILTERS),
             'clientFilter' => $filter,
             // names to pick: the panel's list, plus the clients of the rows on screen
             'clientNames' => collect($this->clients)->pluck('client')
