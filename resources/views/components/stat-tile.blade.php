@@ -15,6 +15,7 @@
     </span>
     <span class="flex min-w-0 flex-col">
         <span class="text-base font-bold leading-none text-chathams-blue-800 dark:text-gray-100">{{ $value }}</span>
-        <span class="mt-0.5 truncate text-xs text-gray-500 dark:text-gray-400">{{ $label }}</span>
+        {{-- the label wraps (never cut off) when the tile gets narrow --}}
+        <span class="mt-0.5 text-xs leading-tight break-words hyphens-auto text-gray-500 dark:text-gray-400">{{ $label }}</span>
     </span>
 </a>

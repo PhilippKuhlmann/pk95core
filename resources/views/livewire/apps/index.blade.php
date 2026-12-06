@@ -20,21 +20,22 @@
         <x-slot:sub>PK95 Core und die Apps aus dem Katalog. Aktivierte Apps laufen als eigene Container im Core-LXC und erscheinen in der Seitenleiste.</x-slot:sub>
     </x-page-header>
 
-    {{-- figures and the two update buttons --}}
-    <div class="m-3 flex flex-wrap items-center gap-3" data-app-figures>
-        <x-loading-area target="checkAll" class="grid min-w-0 flex-1 grid-cols-3 gap-2 sm:gap-3 lg:max-w-2xl">
+    {{-- figures and the two update buttons: the figures are a grid of their own, the buttons go
+         below them and only stand beside them from xl on; labels wrap instead of being cut --}}
+    <div class="m-3 grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center" data-app-figures>
+        <x-loading-area target="checkAll" class="grid min-w-0 grid-cols-3 gap-2 sm:gap-3">
             <div class="{{ $tile }}" data-figure="installed">
                 <span class="{{ $tileIcon }} bg-cerulean-50 text-cerulean-600 dark:bg-gray-700 dark:text-cerulean-400"><x-icon name="apps" class="h-4 w-4" sw="1.8" /></span>
                 <span class="flex min-w-0 flex-col">
                     <span class="text-xl font-bold leading-none text-chathams-blue-800 dark:text-gray-100">{{ $figures['installed'] }}</span>
-                    <span class="mt-1 truncate text-xs text-gray-500 dark:text-gray-400">installiert</span>
+                    <span class="mt-1 text-xs leading-tight break-words hyphens-auto text-gray-500 dark:text-gray-400" data-figure-label>installiert</span>
                 </span>
             </div>
             <div class="{{ $tile }}" data-figure="running">
                 <span class="{{ $tileIcon }} bg-green-50 text-green-600 dark:bg-gray-700 dark:text-green-400"><x-icon name="play" class="h-4 w-4" sw="1.8" /></span>
                 <span class="flex min-w-0 flex-col">
                     <span class="text-xl font-bold leading-none text-chathams-blue-800 dark:text-gray-100">{{ $figures['running'] }}</span>
-                    <span class="mt-1 truncate text-xs text-gray-500 dark:text-gray-400">laufen</span>
+                    <span class="mt-1 text-xs leading-tight break-words hyphens-auto text-gray-500 dark:text-gray-400" data-figure-label>laufen</span>
                 </span>
             </div>
             <div @class([$tile, 'border-amber-300! dark:border-amber-700/60!' => $figures['updates'] > 0]) data-figure="updates">
@@ -43,12 +44,12 @@
                     'bg-gray-50 text-gray-500 dark:bg-gray-700 dark:text-gray-400' => $figures['updates'] === 0])><x-icon name="rocket" class="h-4 w-4" sw="1.8" /></span>
                 <span class="flex min-w-0 flex-col">
                     <span class="text-xl font-bold leading-none text-chathams-blue-800 dark:text-gray-100">{{ $figures['updates'] }}</span>
-                    <span class="mt-1 truncate text-xs text-gray-500 dark:text-gray-400">Updates<span class="max-sm:hidden"> verfügbar</span></span>
+                    <span class="mt-1 text-xs leading-tight break-words hyphens-auto text-gray-500 dark:text-gray-400" data-figure-label>Updates verfügbar</span>
                 </span>
             </div>
         </x-loading-area>
         @if ($dockerOk)
-            <div class="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:*:w-full">
+            <div class="flex flex-wrap items-center justify-end gap-2 max-sm:*:w-full">
                 <x-input.button type="button" color="gray" wire:click="checkAll" wire:loading.attr="disabled" wire:target="checkAll">
                     <x-icon name="refresh" class="h-4 w-4" sw="2" wire:loading.class="animate-spin" wire:target="checkAll" />Nach Updates suchen
                 </x-input.button>

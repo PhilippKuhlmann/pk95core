@@ -11,7 +11,7 @@
             </x-input.linkbutton>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 mb-6">
+        <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2 mb-6">
             <x-stat-tile :href="$this->pageUrl('connections')" icon="server" :value="$connections->count()" label="Verbindungen" />
             <x-stat-tile :href="$this->pageUrl('apps')" icon="apps" :value="count($apps)" label="Apps im Katalog" />
             <x-stat-tile :href="$this->pageUrl('deployments')" icon="check" ton="gruen" :value="$counts['success'] ?? 0" label="Erfolgreich ausgerollt" />
