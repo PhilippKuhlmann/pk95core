@@ -5,11 +5,13 @@ namespace Tests\Feature;
 use App\Livewire\Dashboard;
 use App\Livewire\Dashboard\AppPanel;
 use App\Models\InstalledApp;
+use App\Modules\Dns\Records;
 use App\Modules\Time\Clients;
 use App\Modules\Time\ClientSetup;
 use App\Modules\Time\Overview;
 use App\Modules\Time\Settings;
 use App\Modules\Time\Sources;
+use App\Modules\Time\TimeDns;
 use App\Modules\Time\TimeModule;
 use App\Services\Catalog\Catalog;
 use App\Services\Dashboard\AppFigures;
@@ -296,18 +298,45 @@ class TimeModuleTest extends FeatureTestCase
     {
         $url = parse_url($r->url());
         parse_str($url['query'] ?? '', $query);
-        $this->calls[] = ['method' => 'DNS '.$r->method(), 'path' => $url['path'], 'query' => $query, 'body' => json_decode($r->body(), true)];
+        $body = json_decode($r->body(), true);
+        $this->calls[] = ['method' => 'DNS '.$r->method(), 'path' => $url['path'], 'query' => $query, 'body' => $body];
         if ($url['path'] === '/api/records' && $r->method() === 'GET') {
             return Http::response(array_values(array_filter($this->records, fn ($rec) => ! isset($query['name']) || $rec['name'] === $query['name'])));
         }
         if ($url['path'] === '/api/records' && $r->method() === 'POST') {
-            $record = json_decode($r->body(), true) + ['id' => count($this->records) + 1];
+            $record = $body + ['id' => max([0, ...array_column($this->records, 'id')]) + 1];
             $this->records[] = $record;
 
             return Http::response($record, 201);
         }
+        if (preg_match('#^/api/records/(\d+)$#', $url['path'], $m)) {
+            $i = array_search((int) $m[1], array_column($this->records, 'id'), true);
+            if ($i === false) {
+                return Http::response(['error' => 'Nicht gefunden.'], 404);
+            }
+            if ($r->method() === 'DELETE') {
+                array_splice($this->records, $i, 1);
+
+                return Http::response('', 204);
+            }
+            $this->records[$i] = ['id' => (int) $m[1]] + $body;
+
+            return Http::response($this->records[$i]);
+        }
+        if ($url['path'] === '/api/zones') {
+            return Http::response([]);
+        }
+        if ($url['path'] === '/api/settings') {
+            return Http::response(['conditional' => []]);
+        }
 
         return Http::response(['error' => 'Nicht gefunden.'], 404);
+    }
+
+    /** @return list<string> "TYPE name → value [managed_by]" of the fake PK95 DNS */
+    private function dnsRecords(): array
+    {
+        return array_map(fn ($r) => "{$r['type']} {$r['name']} → {$r['value']} [".($r['managed_by'] ?? '').']', $this->records);
     }
 
     /** @return list<array<string, mixed>> */
@@ -521,22 +550,84 @@ class TimeModuleTest extends FeatureTestCase
         Livewire::test(ClientSetup::class, ['installedApp' => $this->time])->assertSee('server 192.0.2.123 iburst');
     }
 
-    public function test_the_dns_records_are_created_in_pk95_dns_once(): void
+    public function test_core_creates_moves_renames_and_removes_the_records_in_pk95_dns(): void
     {
-        InstalledApp::factory()->create(['app_id' => 'dns', 'version' => '1.5.0', 'tag' => '1.5.0']);
-        $this->records = [['id' => 1, 'name' => 'zeit.muster.internal', 'type' => 'AAAA', 'value' => '2001:db8:5:1::123', 'ttl' => 300, 'enabled' => true]];
+        $dnsApp = InstalledApp::factory()->create(['app_id' => 'dns', 'version' => '1.5.0', 'tag' => '1.5.0']);
+
+        $this->assertSame('ok', TimeDns::syncAndRecord()['state']);
+        $this->assertSame(['A zeit.muster.internal → 192.0.2.123 [core]', 'AAAA zeit.muster.internal → 2001:db8:5:1::123 [core]'], $this->dnsRecords());
+        $this->assertSame(['name' => 'zeit.muster.internal', 'ttl' => 300, 'enabled' => true, 'managed_by' => 'core'],
+            array_intersect_key($this->sent('DNS POST', '/api/records')[0]['body'], array_flip(['name', 'ttl', 'enabled', 'managed_by'])));
+        // nothing to do the second time
+        $this->assertSame([], TimeDns::sync()['changed']);
+        $this->assertCount(2, $this->sent('DNS POST', '/api/records'));
 
         Livewire::test(ClientSetup::class, ['installedApp' => $this->time])
-            ->assertSeeHtml('data-create-dns')
-            ->call('createDnsRecords')
-            ->assertDispatched('notice', kind: 'success', text: 'In PK95 DNS angelegt: zeit.muster.internal → A 192.0.2.123.');
-        $posted = array_column($this->sent('DNS POST', '/api/records'), 'body');
-        $this->assertSame([['name' => 'zeit.muster.internal', 'type' => 'A', 'value' => '192.0.2.123', 'ttl' => 300, 'enabled' => true]], $posted);
+            ->assertSeeHtml('data-dns-sync="ok"')->assertSee('automatisch')->assertSee('von Core gepflegt')
+            ->assertDontSeeHtml('data-sync-dns')->assertDontSeeHtml('data-adopt-dns');
+        Livewire::test(Settings::class, ['installedApp' => $this->time])->assertSeeHtml('data-dns-badge="ok"')->assertSee('in PK95 DNS');
+        // PK95 DNS shows whose records they are
+        Livewire::test(Records::class, ['installedApp' => $dnsApp])->assertSeeHtml('data-record-time')->assertSee('PK95 Time');
 
-        // a record of that name pointing elsewhere stays as it is
-        $this->records[0]['value'] = '2001:db8:5:1::99';
-        Livewire::test(ClientSetup::class, ['installedApp' => $this->time])->call('createDnsRecords');
-        $this->assertCount(1, $this->sent('DNS POST', '/api/records'));
+        // a new address moves the records, the toast says so
+        $page = Livewire::test(Settings::class, ['installedApp' => $this->time])
+            ->call('openWizard')->set('net.ipv4', '192.0.2.125')->call('saveAddress')->assertHasNoErrors()
+            ->assertDispatched('notice', kind: 'success', text: 'Adresse gespeichert. chronyd startet neu, nach wenigen Sekunden antwortet der Zeitserver auf 192.0.2.125. In PK95 DNS: A zeit.muster.internal → 192.0.2.125.');
+        $this->assertSame(['A zeit.muster.internal → 192.0.2.125 [core]', 'AAAA zeit.muster.internal → 2001:db8:5:1::123 [core]'], $this->dnsRecords());
+        $this->assertSame([1], array_map(fn ($c) => (int) basename($c['path']), $this->sent('DNS PUT', '/api/records/1')));
+
+        // a new name: the records move to it
+        $page->set('dnsName', 'ntp.muster.internal')->call('saveDnsName');
+        $this->assertSame(['A ntp.muster.internal → 192.0.2.125 [core]', 'AAAA ntp.muster.internal → 2001:db8:5:1::123 [core]'], $this->dnsRecords());
+
+        // no address any more: the records go
+        $page->call('removeNetwork');
+        $this->assertSame([], $this->dnsRecords());
+        $this->assertSame(['name' => '', 'ids' => []], CoreSettings::get(TimeDns::SETTING));
+    }
+
+    public function test_a_record_core_did_not_create_stays_until_the_user_hands_it_over(): void
+    {
+        InstalledApp::factory()->create(['app_id' => 'dns', 'version' => '1.5.0', 'tag' => '1.5.0']);
+        $this->records = [['id' => 7, 'name' => 'zeit.muster.internal', 'type' => 'A', 'value' => '192.0.2.99', 'ttl' => 600, 'ptr' => true, 'enabled' => true, 'managed_by' => '']];
+
+        $this->assertSame('conflict', TimeDns::sync()['state']);
+        $this->assertSame(['A zeit.muster.internal → 192.0.2.99 []', 'AAAA zeit.muster.internal → 2001:db8:5:1::123 [core]'], $this->dnsRecords());
+
+        Livewire::test(ClientSetup::class, ['installedApp' => $this->time])
+            ->assertSeeHtml('data-dns-record="A" data-dns-state="other"')->assertSee('anderer Eintrag: 192.0.2.99')
+            ->call('adoptDns')->assertDispatched('notice', kind: 'success', text: 'In PK95 DNS geändert: A zeit.muster.internal → 192.0.2.123.');
+        // TTL and PTR stay, the address and the owner change
+        $this->assertSame(['id' => 7, 'name' => 'zeit.muster.internal', 'type' => 'A', 'value' => '192.0.2.123', 'ttl' => 600, 'ptr' => true, 'enabled' => true, 'managed_by' => 'core'],
+            $this->records[0]);
+        $this->assertSame('ok', TimeDns::sync(false)['state']);
+    }
+
+    public function test_without_automation_or_with_a_cname_core_leaves_pk95_dns_alone(): void
+    {
+        InstalledApp::factory()->create(['app_id' => 'dns', 'version' => '1.5.0', 'tag' => '1.5.0']);
+        CoreSettings::put('automation_dns', false);
+        $this->assertSame('off', TimeDns::sync()['state']);
+        Livewire::test(ClientSetup::class, ['installedApp' => $this->time])->assertSeeHtml('data-dns-sync="off"')->assertSee('ausgeschaltet');
+
+        CoreSettings::put('automation_dns', true);
+        $this->records = [['id' => 3, 'name' => 'zeit.muster.internal', 'type' => 'CNAME', 'value' => 'ntp.muster.internal', 'managed_by' => '']];
+        $result = TimeDns::sync();
+        $this->assertSame(['conflict', false], [$result['state'], $result['records']['A']['adoptable']]);
+        $this->assertSame([], $this->sent('DNS POST', '/api/records'));
+        Livewire::test(ClientSetup::class, ['installedApp' => $this->time])->assertDontSeeHtml('data-adopt-dns')->assertSee('anderer Eintrag: CNAME → ntp.muster.internal');
+    }
+
+    public function test_removing_pk95_time_removes_only_cores_records(): void
+    {
+        InstalledApp::factory()->create(['app_id' => 'dns', 'version' => '1.5.0', 'tag' => '1.5.0']);
+        TimeDns::sync();
+        // someone took the AAAA record over in PK95 DNS
+        $this->records[1]['managed_by'] = '';
+        $this->time->delete();
+
+        $this->assertSame('no_time', TimeDns::syncAndRecord()['state']);
+        $this->assertSame(['AAAA zeit.muster.internal → 2001:db8:5:1::123 []'], $this->dnsRecords());
     }
 
     // --- settings ------------------------------------------------------------------------

@@ -66,9 +66,12 @@
 
     {{-- record form --}}
     @if ($editing !== null)
+        @php $editTime = $editing !== 'new' && \App\Modules\Time\TimeDns::owns(['id' => (int) $editing, 'managed_by' => $form['managed_by'] ?? ''], $timeIds); @endphp
         <x-modal wire:key="record-form" submit="save">
-            <x-slot:title><span class="flex flex-wrap items-center gap-2">{{ $editing === 'new' ? 'Eintrag hinzufügen' : 'Eintrag bearbeiten' }} @if (($form['managed_by'] ?? '') === 'core')<span class="{{ $badge }} bg-violet-100 font-sans text-violet-800 dark:bg-violet-900/70 dark:text-violet-100">von Core</span>@endif</span></x-slot:title>
-            @if (($form['managed_by'] ?? '') === 'core')
+            <x-slot:title><span class="flex flex-wrap items-center gap-2">{{ $editing === 'new' ? 'Eintrag hinzufügen' : 'Eintrag bearbeiten' }} @if (($form['managed_by'] ?? '') === 'core')<span class="{{ $badge }} bg-violet-100 font-sans text-violet-800 dark:bg-violet-900/70 dark:text-violet-100">{{ $editTime ? 'PK95 Time' : 'von Core' }}</span>@endif</span></x-slot:title>
+            @if ($editTime)
+                <p class="mt-1 max-w-3xl text-sm text-gray-500 dark:text-gray-400">PK95 Core pflegt diesen Eintrag für PK95 Time: Ändern sich Adresse oder DNS-Name von PK95 Time, passt Core ihn an. Eine Änderung hier überschreibt der nächste Abgleich.</p>
+            @elseif (($form['managed_by'] ?? '') === 'core')
                 <p class="mt-1 max-w-3xl text-sm text-gray-500 dark:text-gray-400">PK95 Core hat diesen Eintrag für eine ausgerollte App angelegt und setzt ihn auf die neue LAN-IP, wenn sie sich ändert.</p>
             @endif
             <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-[1fr_2fr_1fr]">
@@ -239,21 +242,26 @@
                     @foreach ($rows as $r)
                         @php
                             $core = ($r['managed_by'] ?? '') === 'core';
+                            $forTime = $core && \App\Modules\Time\TimeDns::owns($r, $timeIds);
                             $chips = match ($r['type']) {
                                 'MX' => ['Priorität '.$r['priority']],
                                 'SRV' => ['Priorität '.$r['priority'], 'Gewicht '.$r['weight'], 'Port '.$r['port']],
                                 default => [],
                             };
-                            $confirm = $core
+                            $confirm = $forTime
+                                ? ['title' => 'Eintrag von Core löschen?', 'text' => $r['name'].' ('.$r['type'].') pflegt PK95 Core für PK95 Time. Core legt ihn beim nächsten Abgleich wieder an. Dauerhaft abschalten lässt sich das unter Automatik.']
+                                : ($core
                                 ? ['title' => 'Eintrag von Core löschen?', 'text' => $r['name'].' ('.$r['type'].') hat PK95 Core für eine ausgerollte App angelegt. Core kann ihn wieder anlegen, etwa beim DNS-Abgleich nach einer neuen LAN-IP. Dauerhaft abschalten lässt sich das unter Automatik.']
-                                : ['title' => 'Eintrag löschen?', 'text' => $r['name'].' ('.$r['type'].' → '.Str::limit($r['value'], 60).') wird gelöscht.'];
+                                : ['title' => 'Eintrag löschen?', 'text' => $r['name'].' ('.$r['type'].' → '.Str::limit($r['value'], 60).') wird gelöscht.']);
                         @endphp
                         <tr wire:key="rec-{{ $r['id'] }}">
                             <td class="px-4 py-3 align-top"><x-proxy.switch :on="$r['enabled']" :label="$r['name'].' '.$r['type'].' aktiv'" wire:click="toggle({{ $r['id'] }})" /></td>
                             <td class="min-w-36 px-4 py-3 align-top">
                                 <span class="font-mono">{{ Fmt::breakable($r['name']) }}</span>
                                 <span class="block text-xs text-gray-500 dark:text-gray-400 xl:hidden">{{ (int) ($r['zone_id'] ?? 0) === 0 ? 'Einzeleintrag' : 'Zone '.$zoneLabel((int) $r['zone_id']) }}</span>
-                                @if ($core)
+                                @if ($forTime)
+                                    <span class="{{ $badge }} ml-1 bg-violet-100 text-violet-800 dark:bg-violet-900/70 dark:text-violet-100" data-tip="Von PK95 Core für PK95 Time angelegt; folgt der Adresse von PK95 Time" data-record-time>PK95 Time<span class="sr-only">: von PK95 Core angelegt, folgt der Adresse von PK95 Time</span></span>
+                                @elseif ($core)
                                     <span class="{{ $badge }} ml-1 bg-violet-100 text-violet-800 dark:bg-violet-900/70 dark:text-violet-100" data-tip="Von PK95 Core für eine ausgerollte App angelegt">von Core<span class="sr-only">: für eine ausgerollte App angelegt</span></span>
                                 @endif
                             </td>

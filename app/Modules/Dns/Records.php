@@ -6,6 +6,7 @@ use App\Models\InstalledApp;
 use App\Modules\Ad\DnsForward;
 use App\Modules\Concerns\LoadsLazily;
 use App\Modules\Concerns\TalksToApp;
+use App\Modules\Time\TimeDns;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -324,6 +325,7 @@ class Records extends Component
         return view('modules.dns.records', [
             'forwards' => $forwards,
             'adRule' => $forwards ? DnsForward::adRule() : null,
+            'timeIds' => TimeDns::recordIds(),
             'zones' => $zones,
             'zoneNames' => array_column($zones, 'name', 'id'),
             'rows' => is_array($rows) ? array_values($rows) : [],

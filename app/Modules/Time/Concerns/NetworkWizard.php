@@ -2,6 +2,8 @@
 
 namespace App\Modules\Time\Concerns;
 
+use App\Modules\Time\TimeDns;
+
 /**
  * The own server address of PK95 Time (like PK95 File's server address): IPv4 required, IPv6
  * optional, the DNS name shown in the client instructions. Pre-filled from GET /api/network
@@ -142,11 +144,26 @@ trait NetworkWizard
         $this->net = $body;
         $this->ipChecks = [];
         $addressChanged = $current === null || ($current['ipv4'] ?? '') !== $ipv4 || ($current['ipv6'] ?? '') !== $ipv6 || ($current['ip_mode'] ?? '') !== $mode;
-        $this->done($addressChanged
+        $this->done(($addressChanged
             ? 'Adresse gespeichert. chronyd startet neu, nach wenigen Sekunden antwortet der Zeitserver auf '.$ipv4.'.'
-            : 'DNS-Name gespeichert.');
+            : 'DNS-Name gespeichert.').self::dnsNote(TimeDns::syncAndRecord()));
 
         return true;
+    }
+
+    /**
+     * Sentence for the save toast: what Core changed in PK95 DNS (TimeDns), empty otherwise.
+     *
+     * @param  array{state: string, changed: list<string>}  $dns
+     */
+    private static function dnsNote(array $dns): string
+    {
+        return match (true) {
+            $dns['changed'] !== [] => ' In PK95 DNS: '.implode(', ', $dns['changed']).'.',
+            $dns['state'] === 'conflict' => ' Den DNS-Eintrag in PK95 DNS hat nicht Core angelegt; er bleibt unverändert.',
+            $dns['state'] === 'error' => ' PK95 DNS ließ sich nicht anpassen; Core versucht es erneut.',
+            default => '',
+        };
     }
 
     /** @return array<string, mixed>|null the saved network (without defaults) */

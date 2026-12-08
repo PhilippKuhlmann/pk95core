@@ -59,6 +59,18 @@
                             <x-input.text id="tm-dnsname" feld="dns_name" wire:model="dnsName" maxlength="253" autocomplete="off" spellcheck="false" placeholder="zeit.muster.internal" class="mt-1 w-full font-mono sm:w-80" />
                         </x-field>
                         <x-input.button class="mb-6">Speichern</x-input.button>
+                        @if ($dnsSync && $dnsName === ($network['dns_name'] ?? ''))
+                            @php
+                                $foreign = collect($dnsSync['records'])->contains('adoptable', true);
+                                [$dnsLabel, $dnsTone, $dnsTip] = match (true) {
+                                    $dnsSync['state'] === 'ok' && ! $foreign => ['in PK95 DNS', 'bg-violet-100 text-violet-800 dark:bg-violet-900/70 dark:text-violet-100', 'Core legt den DNS-Eintrag an und passt ihn an, wenn sich Adresse oder Name ändern'],
+                                    $dnsSync['state'] === 'ok', $dnsSync['state'] === 'conflict' => ['DNS: Eintrag nicht von Core', 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-100', 'Unter „Clients einrichten“ lässt er sich von Core übernehmen'],
+                                    $dnsSync['state'] === 'off' => ['DNS: Automatik aus', 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200', 'Lokale DNS-Einträge sind unter Automatik ausgeschaltet'],
+                                    default => ['DNS: noch nicht eingetragen', 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200', $dnsSync['message'] ?? 'Core trägt den Namen beim nächsten Abgleich in PK95 DNS ein'],
+                                };
+                            @endphp
+                            <span class="mb-8 inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium {{ $dnsTone }}" data-tip="{{ $dnsTip }}" data-dns-badge="{{ $dnsSync['state'] }}">{{ $dnsLabel }}</span>
+                        @endif
                     </form>
                 @endif
             @endif

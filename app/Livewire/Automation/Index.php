@@ -3,6 +3,7 @@
 namespace App\Livewire\Automation;
 
 use App\Models\AppLink;
+use App\Modules\Time\TimeDns;
 use App\Services\Automation\Dns;
 use App\Services\Automation\LanIp;
 use App\Services\Automation\Linker;
@@ -90,6 +91,11 @@ class Index extends Component
     public function syncDns(Linker $linker): void
     {
         $result = $linker->syncDns();
+        $time = TimeDns::syncAndRecord();
+        $result['changed'] += count($time['changed']);
+        if (in_array($time['state'], ['conflict', 'error'], true) && $time['name'] !== '') {
+            $result['open'][] = $time['name'];
+        }
         $text = match (true) {
             $result['open'] !== [] => ($result['changed'] ? $result['changed'].' angelegt oder angepasst. ' : '').'Noch offen: '.implode(', ', $result['open']).'. Den Grund siehst du in der Liste.',
             $result['changed'] > 0 => $result['changed'].($result['changed'] === 1 ? ' DNS-Eintrag' : ' DNS-Einträge').' angelegt oder angepasst.',

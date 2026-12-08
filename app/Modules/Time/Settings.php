@@ -2,6 +2,7 @@
 
 namespace App\Modules\Time;
 
+use App\Models\InstalledApp;
 use App\Modules\Concerns\LoadsLazily;
 use App\Modules\Time\Concerns\NetworkWizard;
 use App\Modules\Time\Concerns\TimePage;
@@ -130,7 +131,7 @@ class Settings extends Component
         $response = $this->appRequest(fn ($api) => $api->delete('/api/network'));
         if ($this->succeeded($response, '')) {
             $this->wizardOpen = false;
-            $this->done('Adresse entfernt. PK95 Time gleicht nur noch die Uhr ab und beantwortet keine Anfragen.');
+            $this->done('Adresse entfernt. PK95 Time gleicht nur noch die Uhr ab und beantwortet keine Anfragen.'.self::dnsNote(TimeDns::syncAndRecord()));
         }
     }
 
@@ -150,7 +151,7 @@ class Settings extends Component
         $response = $this->appRequest(fn ($api) => $api->put('/api/network', $body));
         if ($this->succeeded($response, '')) {
             $this->dnsName = (string) ($response->json('dns_name') ?? $name);
-            $this->done($name === '' ? 'DNS-Name entfernt.' : 'DNS-Name gespeichert.');
+            $this->done(($name === '' ? 'DNS-Name entfernt.' : 'DNS-Name gespeichert.').self::dnsNote(TimeDns::syncAndRecord()));
         }
     }
 
@@ -279,8 +280,12 @@ class Settings extends Component
         [$network] = $this->loaded ? $this->load('/api/network') : [null];
         [$status] = $this->loaded ? $this->load('/api/status') : [null];
 
+        $dnsSync = is_array($network) && trim((string) ($network['dns_name'] ?? '')) !== '' && InstalledApp::query()->where('app_id', 'dns')->exists()
+            ? TimeDns::sync(false) : null;
+
         return view('modules.time.settings', [
             'network' => is_array($network) ? $network : null,
+            'dnsSync' => $dnsSync,
             'serverState' => is_array($status) ? (string) ($status['server']['state'] ?? '') : '',
         ]);
     }
