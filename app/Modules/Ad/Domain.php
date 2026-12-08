@@ -2,6 +2,7 @@
 
 namespace App\Modules\Ad;
 
+use App\Models\InstalledApp;
 use App\Modules\Ad\Concerns\AdPage;
 use App\Modules\Concerns\LoadsLazily;
 use App\Services\Apps\AppException;
@@ -133,6 +134,44 @@ class Domain extends Component
     }
 
     /**
+     * „PK95 Time übernehmen“: the address of PK95 Time first, the other servers stay behind it as
+     * fallback (at most MAX_SERVERS), then saved. AD never depends on PK95 Time: without it the
+     * button is not shown, and chrony simply uses the remaining servers when Time is gone.
+     */
+    public function usePk95Time(): void
+    {
+        $address = self::pk95TimeAddress();
+        if ($address === null) {
+            $this->dispatch('notice', kind: 'error', text: 'PK95 Time ist nicht eingerichtet oder antwortet nicht.');
+
+            return;
+        }
+        $rest = array_values(array_filter(array_map('trim', $this->servers), fn ($s) => $s !== '' && $s !== $address));
+        $this->servers = array_slice([$address, ...$rest], 0, self::MAX_SERVERS);
+        $this->saveServers();
+    }
+
+    /**
+     * The address clients use for PK95 Time (its IPv4: the domain controller needs no DNS name
+     * for it), null when PK95 Time is not installed, not running or not serving yet.
+     */
+    public static function pk95TimeAddress(): ?string
+    {
+        $time = InstalledApp::query()->where('app_id', 'time')->where('status', InstalledApp::RUNNING)->first();
+        if ($time === null) {
+            return null;
+        }
+        try {
+            $setup = $time->client()->get('/api/client-setup', [], 3);
+        } catch (AppException) {
+            return null;
+        }
+        $ipv4 = (string) $setup->json('ipv4');
+
+        return $setup->successful() && $setup->json('ready') === true && $ipv4 !== '' ? $ipv4 : null;
+    }
+
+    /**
      * GET /api/time: [answer|null, unsupported (404: PK95 AD before 1.4.0), error]
      *
      * @return array{0: array<string, mixed>|null, 1: bool, 2: ?string}
@@ -179,7 +218,7 @@ class Domain extends Component
         [$setup, $loadError] = $this->fetch('/api/setup');
         $state = is_array($setup) ? (string) ($setup['state'] ?? '') : '';
         $data = ['setup' => $setup, 'state' => $state, 'loadError' => $loadError, 'domain' => null, 'status' => null, 'dbcheck' => null, 'forward' => null, 'dnsLink' => null,
-            'time' => null, 'timeRaw' => null, 'timeUnsupported' => false, 'timeError' => null];
+            'time' => null, 'timeRaw' => null, 'timeUnsupported' => false, 'timeError' => null, 'pk95Time' => null];
 
         if ($state === 'ready') {
             [$data['domain']] = $this->fetch('/api/domain');
@@ -187,6 +226,7 @@ class Domain extends Component
             [$data['dbcheck']] = $this->fetch('/api/domain/dbcheck');
             [$data['timeRaw'], $data['timeUnsupported'], $data['timeError']] = $this->loadTime();
             $data['time'] = AdTime::normalize($data['timeRaw']);
+            $data['pk95Time'] = $data['timeRaw'] !== null ? self::pk95TimeAddress() : null;
             if ($data['timeRaw'] !== null && ! $this->serversLoaded) {
                 $this->servers = array_values(array_map('strval', (array) ($data['timeRaw']['servers'] ?? [])));
                 $this->serversLoaded = true;

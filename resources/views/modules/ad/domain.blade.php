@@ -195,7 +195,16 @@
 
                 {{-- the reference servers, up to five rows --}}
                 <form wire:submit="saveServers" class="mt-4" data-time-servers>
-                    <div class="text-sm font-medium text-gray-900 dark:text-gray-100">Zeitserver (Referenz)</div>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="text-sm font-medium text-gray-900 dark:text-gray-100">Zeitserver (Referenz)</div>
+                        @if ($pk95Time && ($servers[0] ?? '') !== $pk95Time)
+                            <x-input.button type="button" color="gray" size="sm" wire:click="usePk95Time" loading="usePk95Time" data-use-pk95time>
+                                <x-icon name="clock" class="h-4 w-4" />PK95 Time übernehmen
+                            </x-input.button>
+                        @elseif ($pk95Time)
+                            <span class="text-xs text-gray-500 dark:text-gray-400" data-pk95time-used>Erste Quelle ist PK95 Time ({{ $pk95Time }}).</span>
+                        @endif
+                    </div>
                     <div class="mt-2 space-y-2">
                         @forelse ($servers as $i => $server)
                             <div wire:key="ntp-{{ $i }}">
