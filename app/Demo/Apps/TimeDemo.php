@@ -38,7 +38,7 @@ class TimeDemo extends DemoApp
 
     /** id → kind, preset, address, name, prefer, max_sources, enabled, servers [name, address, state, stratum, reach, last_rx_s, offset_ms] */
     private const SOURCES = [
-        1 => ['preset', 'ptb', '', 'PTB Braunschweig', true, 0, true, [
+        1 => ['preset', 'ptb', '', 'PTB (amtliche Zeit Deutschlands)', true, 0, true, [
             ['ptbtime1.ptb.de', '198.51.100.17', 'selected', 1, 255, 33, 0.218],
             ['ptbtime2.ptb.de', '198.51.100.18', 'candidate', 1, 255, 412, 0.304],
             ['ptbtime3.ptb.de', '198.51.100.19', 'candidate', 1, 251, 870, -0.127],
@@ -328,7 +328,7 @@ class TimeDemo extends DemoApp
     private static function presets(): array
     {
         return [
-            ['id' => 'ptb', 'name' => 'PTB Braunschweig', 'pool' => false, 'servers' => ['ptbtime1.ptb.de', 'ptbtime2.ptb.de', 'ptbtime3.ptb.de'],
+            ['id' => 'ptb', 'name' => 'PTB (amtliche Zeit Deutschlands)', 'pool' => false, 'servers' => ['ptbtime1.ptb.de', 'ptbtime2.ptb.de', 'ptbtime3.ptb.de'],
                 'nts' => false, 'smear' => false, 'help' => 'Gesetzliche Zeit für Deutschland, Stratum 1.'],
             ['id' => 'cloudflare', 'name' => 'Cloudflare', 'pool' => false, 'servers' => ['time.cloudflare.com'],
                 'nts' => true, 'smear' => false, 'help' => 'Anycast, unterstützt NTS.'],

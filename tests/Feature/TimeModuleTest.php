@@ -63,7 +63,7 @@ class TimeModuleTest extends FeatureTestCase
                     $this->server('de.pool.ntp.org', '203.0.113.41', 'candidate', 255, 120, 0.611),
                     $this->server('de.pool.ntp.org', '203.0.113.42', 'unreachable', 0, null, null),
                 ]]),
-                2 => $this->source(2, ['kind' => 'preset', 'preset' => 'ptb', 'name' => 'PTB Braunschweig', 'prefer' => true, 'servers' => [
+                2 => $this->source(2, ['kind' => 'preset', 'preset' => 'ptb', 'name' => 'PTB (amtliche Zeit Deutschlands)', 'prefer' => true, 'servers' => [
                     $this->server('ptbtime1.ptb.de', '198.51.100.17', 'selected', 255, 33, 0.218),
                 ]]),
                 3 => $this->source(3, ['kind' => 'server', 'address' => 'ntp.example.com', 'name' => 'ntp.example.com', 'state' => 'unreachable', 'servers' => [
@@ -108,7 +108,7 @@ class TimeModuleTest extends FeatureTestCase
     private static function presets(): array
     {
         return [
-            ['id' => 'ptb', 'name' => 'PTB Braunschweig', 'pool' => false, 'servers' => ['ptbtime1.ptb.de', 'ptbtime2.ptb.de'], 'nts' => false, 'smear' => false, 'help' => 'Stratum 1.'],
+            ['id' => 'ptb', 'name' => 'PTB (amtliche Zeit Deutschlands)', 'pool' => false, 'servers' => ['ptbtime1.ptb.de', 'ptbtime2.ptb.de'], 'nts' => false, 'smear' => false, 'help' => 'Stratum 1.'],
             ['id' => 'cloudflare', 'name' => 'Cloudflare', 'pool' => false, 'servers' => ['time.cloudflare.com'], 'nts' => true, 'smear' => false, 'help' => 'Anycast, unterstützt NTS.'],
             ['id' => 'google', 'name' => 'Google', 'pool' => false, 'servers' => ['time1.google.com'], 'nts' => false, 'smear' => true, 'help' => 'Verschmiert Schaltsekunden.'],
             ['id' => 'pool-de', 'name' => 'NTP-Pool Deutschland', 'pool' => true, 'servers' => ['de.pool.ntp.org'], 'nts' => false, 'smear' => false, 'help' => 'Freiwillige Server.'],
@@ -434,7 +434,7 @@ class TimeModuleTest extends FeatureTestCase
     public function test_sources_list_servers_reach_and_the_missing_answer(): void
     {
         Livewire::test(Sources::class, ['installedApp' => $this->time])
-            ->assertSee('NTP-Pool Deutschland')->assertSee('PTB Braunschweig')->assertSee('ntp.example.com')
+            ->assertSee('NTP-Pool Deutschland')->assertSee('PTB (amtliche Zeit Deutschlands)')->assertSee('ntp.example.com')
             ->assertSee('198.51.100.17')->assertSee('Ausgewählt')->assertSee('noch keine Antwort')
             ->assertSee('Google verschmiert Schaltsekunden, die anderen Quellen nicht.');
     }
@@ -466,7 +466,7 @@ class TimeModuleTest extends FeatureTestCase
     public function test_the_switch_shows_the_apps_refusal_and_delete_its_conflict(): void
     {
         Livewire::test(Sources::class, ['installedApp' => $this->time])
-            ->call('toggle', 2, true, 'PTB Braunschweig')
+            ->call('toggle', 2, true, 'PTB (amtliche Zeit Deutschlands)')
             ->assertHasErrors(['toggle.2.enabled'])->assertSee('Die letzte eingeschaltete Zeitquelle kann nicht ausgeschaltet werden.')
             ->call('toggle', 3, true, 'ntp.example.com')->assertHasNoErrors()
             ->assertDispatched('notice', kind: 'success', text: 'Zeitquelle „ntp.example.com“ ausgeschaltet.');
@@ -475,7 +475,7 @@ class TimeModuleTest extends FeatureTestCase
         $this->ts['sources'][1]['enabled'] = false;
         $this->ts['sources'][3]['enabled'] = false;
         Livewire::test(Sources::class, ['installedApp' => $this->time])
-            ->call('deleteSource', 2, 'PTB Braunschweig')
+            ->call('deleteSource', 2, 'PTB (amtliche Zeit Deutschlands)')
             ->assertDispatched('notice', kind: 'error', text: 'Die letzte Zeitquelle kann nicht gelöscht werden.');
         $this->assertArrayHasKey(2, $this->ts['sources']);
     }

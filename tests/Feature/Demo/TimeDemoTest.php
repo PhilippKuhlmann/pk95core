@@ -29,7 +29,7 @@ class TimeDemoTest extends DemoTestCase
     public function test_the_sources_page_lists_the_servers_and_tests_an_address(): void
     {
         $this->renderPage('time', 'sources')
-            ->assertSee('PTB Braunschweig')->assertSee('NTP-Pool Deutschland')->assertSee('FRITZ!Box (Reserve)')
+            ->assertSee('PTB (amtliche Zeit Deutschlands)')->assertSee('NTP-Pool Deutschland')->assertSee('FRITZ!Box (Reserve)')
             ->assertSee('ptbtime1.ptb.de')->assertSee('198.51.100.17')->assertSee('noch keine Antwort')
             ->call('test', 1)->assertSee('203.0.113.40')
             ->call('edit', 2)->assertSet('editing', '2')->assertHasNoErrors();
