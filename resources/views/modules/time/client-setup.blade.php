@@ -138,12 +138,34 @@
                 <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">Soll nur PK95 Time gelten, die <span class="font-mono">pool</span>-Zeilen in <span class="font-mono">/etc/chrony/chrony.conf</span> auskommentieren. Auf Red Hat und Fedora steht die Zeile in <span class="font-mono">/etc/chrony.conf</span>.</p>
             </x-panel>
 
-            {{-- systemd-timesyncd --}}
+            {{-- systemd-timesyncd (Debian, Ubuntu, Raspberry Pi OS, Arch …) --}}
             <x-panel class="m-3" data-setup-os="timesyncd">
                 <div class="{{ $card }}">Linux mit systemd-timesyncd</div>
-                <p class="{{ $intro }}">In <span class="font-mono">/etc/systemd/timesyncd.conf</span> im Abschnitt <span class="font-mono">[Time]</span>:</p>
-                @include('modules.time.partials.command', ['text' => "[Time]\nNTP=".$addr])
-                @include('modules.time.partials.command', ['text' => "systemctl restart systemd-timesyncd\ntimedatectl timesync-status"])
+                <p class="{{ $intro }}">Der Zeitdienst vieler Debian-, Ubuntu- und Raspberry-Pi-Systeme. Die Einstellung kommt in eine eigene Datei, damit ein Paket-Update sie nicht überschreibt.</p>
+                <ol class="mt-3 space-y-3 text-sm text-gray-700 dark:text-gray-200">
+                    <li data-step="1">
+                        <span class="font-medium">1. Einstellung anlegen</span>
+                        @include('modules.time.partials.command', ['text' => "sudo mkdir -p /etc/systemd/timesyncd.conf.d\nprintf '[Time]\\nNTP=".$addr."\\nFallbackNTP=de.pool.ntp.org\\n' | sudo tee /etc/systemd/timesyncd.conf.d/pk95.conf"])
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400"><span class="font-mono">FallbackNTP</span> greift nur, wenn PK95 Time nicht erreichbar ist. Soll ausschließlich PK95 Time gelten, die Zeile weglassen.</p>
+                    </li>
+                    <li data-step="2">
+                        <span class="font-medium">2. Einschalten und neu starten</span>
+                        @include('modules.time.partials.command', ['text' => "sudo timedatectl set-ntp true\nsudo systemctl restart systemd-timesyncd"])
+                    </li>
+                    <li data-step="3">
+                        <span class="font-medium">3. Prüfen</span>
+                        @include('modules.time.partials.command', ['text' => 'timedatectl timesync-status'])
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Bei <span class="font-mono">Server:</span> steht {{ $addr }}, <span class="font-mono">Packet count</span> ist größer als 0. Nach ein, zwei Minuten erscheint der Rechner unter <a href="{{ route('apps.page', [$installedApp, 'clients']) }}" wire:navigate class="font-medium text-cerulean-700 hover:underline dark:text-cerulean-300">Clients</a>.</p>
+                    </li>
+                </ol>
+                <div class="mt-4 border-t border-gray-100 pt-3 dark:border-gray-700" data-timesyncd-help>
+                    <div class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Wenn es nicht klappt</div>
+                    <ul class="mt-1 list-disc space-y-1 pl-5 text-xs text-gray-600 dark:text-gray-300">
+                        <li><strong>Kein Paket kommt an:</strong> Das Netz des Rechners muss unter <a href="{{ route('apps.page', [$installedApp, 'settings']) }}" wire:navigate class="font-medium text-cerulean-700 hover:underline dark:text-cerulean-300">Einstellungen</a> erlaubt sein, und keine Firewall darf UDP-Port 123 zu {{ $addr }} sperren.</li>
+                        <li><strong>Auf dem Rechner läuft chrony oder ntpd:</strong> Dann ist timesyncd meist aus. Den Server dort eintragen (Abschnitt „Linux mit chrony“).</li>
+                        <li><strong>Proxmox-Host:</strong> nicht umstellen, siehe Hinweis oben.</li>
+                    </ul>
+                </div>
             </x-panel>
 
             {{-- macOS --}}
