@@ -38,6 +38,8 @@ services:
       SESSION_SECURE_COOKIE: "${SESSION_SECURE_COOKIE:-false}"
       # PK95 File: the server address its setup wizard suggests (optional, e.g. 192.168.1.20).
       PK95FILE_DEFAULT_IP: "${PK95FILE_DEFAULT_IP:-}"
+      # PK95 Time: the NTP server address its network wizard suggests (optional, e.g. 192.168.1.123).
+      PK95TIME_DEFAULT_IP: "${PK95TIME_DEFAULT_IP:-}"
       # PK95 Uptime: starting value of the public status pages address (optional, e.g.
       # https://status.example.com); what is saved under Uptime → Statusseiten wins.
       PK95_UPTIME_PUBLIC_URL: "${PK95_UPTIME_PUBLIC_URL:-}"

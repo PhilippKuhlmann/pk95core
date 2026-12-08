@@ -7,6 +7,7 @@ use App\Modules\Ad\AdTime;
 use App\Modules\Dns\CountrySplit as DnsCountrySplit;
 use App\Modules\Proxy\AccessLog;
 use App\Modules\Proxy\Waf;
+use App\Modules\Time\Overview as TimeOverview;
 use App\Modules\Uptime\Bars;
 use App\Services\Apps\AppException;
 use App\Support\Settings;
@@ -41,7 +42,7 @@ class AppFigures
             return ['ok' => false, 'error' => 'Die App läuft gerade nicht.'];
         }
         $method = match ($app->app_id) {
-            'dns' => 'dns', 'proxy' => 'proxy', 'uptime' => 'uptime', 'proxapps' => 'proxapps', 'ad' => 'ad', 'file' => 'file', 'dyndns' => 'dyndns',
+            'dns' => 'dns', 'proxy' => 'proxy', 'uptime' => 'uptime', 'proxapps' => 'proxapps', 'ad' => 'ad', 'file' => 'file', 'dyndns' => 'dyndns', 'time' => 'time',
             default => null,
         };
         if ($method === null) {
@@ -406,6 +407,47 @@ class AppFigures
                 'page' => self::DYNDNS_PROBLEMS[$w['code']],
                 'tone' => ($w['level'] ?? '') === 'critical' ? 'bad' : 'warn',
             ], $warnings),
+        ];
+    }
+
+    /**
+     * PK95 Time: the figures of /api/dashboard (sync, server, sources, clients of 24 h) and all its
+     * warnings as problems ("critical" as bad), each linked to the page that deals with it. While the
+     * server has no address yet that is the one problem, linked to the setup on the overview.
+     *
+     * @return array<string, mixed>
+     */
+    private function time(InstalledApp $app): array
+    {
+        $d = self::json($app->client()->get('/api/dashboard'));
+        $serverState = (string) ($d['server']['state'] ?? '');
+        $warnings = array_values(array_filter((array) ($d['warnings'] ?? []), 'is_array'));
+        $problems = array_map(fn (array $w) => [
+            'text' => 'PK95 Time: '.(string) ($w['message'] ?? $w['code'] ?? ''),
+            'page' => TimeOverview::WARNING_PAGES[$w['code'] ?? ''] ?? 'overview',
+            'tone' => ($w['level'] ?? '') === 'critical' ? 'bad' : 'warn',
+        ], $warnings);
+        if ($serverState === 'unconfigured') {
+            $problems = [['text' => 'PK95 Time: Zeitserver noch nicht eingerichtet', 'page' => 'overview', 'tone' => 'warn']];
+        }
+
+        return [
+            'ok' => true,
+            'unconfigured' => $serverState === 'unconfigured',
+            'sync' => (string) ($d['sync']['state'] ?? ''),
+            'reference' => (string) ($d['sync']['reference'] ?? ''),
+            'stratum' => (int) ($d['sync']['stratum'] ?? 0),
+            'offsetMs' => isset($d['sync']['offset_ms']) ? (float) $d['sync']['offset_ms'] : null,
+            'lastSync' => (int) ($d['sync']['last_sync_at'] ?? 0),
+            'server' => $serverState,
+            'ipv4' => (string) ($d['server']['ipv4'] ?? ''),
+            'ipv6' => (string) ($d['server']['ipv6'] ?? ''),
+            'sources' => (int) ($d['sources']['total'] ?? 0),
+            'reachable' => (int) ($d['sources']['reachable'] ?? 0),
+            'clients' => (int) ($d['clients']['active_24h'] ?? 0),
+            'requests' => (int) ($d['clients']['requests_24h'] ?? 0),
+            'dropped' => (int) ($d['clients']['dropped_24h'] ?? 0),
+            'warnings' => $problems,
         ];
     }
 

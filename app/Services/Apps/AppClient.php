@@ -45,10 +45,12 @@ class AppClient
 
     /**
      * @param  array<string, mixed>  $data
+     * @param  int|null  $timeout  seconds for this one request (a probe that may take its own
+     *                             10 s, e.g. PK95 Time's source test); null: the usual timeout
      */
-    public function post(string $path, array $data = []): Response
+    public function post(string $path, array $data = [], ?int $timeout = null): Response
     {
-        return $this->call(fn () => $this->request()->post($path, $data));
+        return $this->call(fn () => $this->request($timeout)->post($path, $data));
     }
 
     /**

@@ -1,0 +1,177 @@
+@php
+    use App\Modules\Time\ClientSetup;
+    $card = 'font-DINPro-bold text-gray-900 dark:text-gray-100';
+    $intro = 'mt-1 text-sm text-gray-600 dark:text-gray-300';
+    $ready = (bool) ($setup['ready'] ?? false);
+    $ipv4 = (string) ($setup['ipv4'] ?? '');
+    $ipv6 = (string) ($setup['ipv6'] ?? '');
+    $dnsName = (string) ($setup['dns_name'] ?? '');
+    // names for the systems that resolve them, the IPv4 address for router and DHCP
+    $addr = $dnsName !== '' ? $dnsName : $ipv4;
+    $allow = array_values(array_map('strval', (array) ($setup['allow'] ?? [])));
+    $badge = 'inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium';
+@endphp
+
+<div>
+    <x-page-header title="Clients einrichten">
+        <x-slot:sub>So holen sich Rechner, Server und Router die Zeit von PK95 Time.</x-slot:sub>
+    </x-page-header>
+
+    @if ($loadError)
+        <x-callout title="PK95 Time antwortet nicht" ton="gelb" class="m-3">{{ $loadError }}</x-callout>
+    @elseif ($setup && ! $ready)
+        <x-callout title="Der Zeitserver antwortet noch nicht" ton="gelb" class="m-3" data-not-ready>
+            {{ ($setup['message'] ?? '') !== '' ? $setup['message'] : 'Der Zeitserver beantwortet noch keine Anfragen.' }}
+            <x-slot:aktionen>
+                <x-input.linkbutton :href="route('apps.page', [$installedApp, 'overview'])" wire:navigate size="sm">Zur Übersicht</x-input.linkbutton>
+            </x-slot:aktionen>
+        </x-callout>
+    @elseif ($setup)
+        {{-- the server --}}
+        <x-panel class="m-3" data-server-address>
+            <div class="{{ $card }}">Adresse des Zeitservers</div>
+            <dl class="mt-2 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
+                @if ($dnsName !== '')
+                    <dt class="text-gray-500 dark:text-gray-400">DNS-Name</dt><dd><x-copy :value="$dnsName" class="font-mono" /></dd>
+                @endif
+                <dt class="text-gray-500 dark:text-gray-400">IPv4</dt><dd><x-copy :value="$ipv4" class="font-mono" /></dd>
+                @if ($ipv6 !== '')
+                    <dt class="text-gray-500 dark:text-gray-400">IPv6</dt><dd><x-copy :value="$ipv6" class="font-mono" /></dd>
+                @endif
+                <dt class="text-gray-500 dark:text-gray-400">Port</dt><dd class="font-mono">{{ (int) ($setup['port'] ?? 123) }}/udp</dd>
+                <dt class="text-gray-500 dark:text-gray-400">Erlaubte Netze</dt>
+                <dd class="font-mono text-xs" data-allow>{{ $allow ? implode(', ', $allow) : '–' }}</dd>
+            </dl>
+            <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                Nur Clients aus den erlaubten Netzen bekommen eine Antwort (<a href="{{ route('apps.page', [$installedApp, 'settings']) }}" wire:navigate class="text-cerulean-700 hover:underline dark:text-cerulean-300">Einstellungen</a>).
+                In den Anleitungen steht {{ $dnsName !== '' ? 'der DNS-Name' : 'die IPv4-Adresse' }}@if ($ipv6 !== ''); statt dessen geht auch die IPv6-Adresse <span class="font-mono">{{ $ipv6 }}</span>@endif.
+                @if ($dnsName === '') Mit einem DNS-Namen (Einstellungen → Netzwerk) lassen sich die Clients später leichter umziehen. @endif
+            </p>
+            @if (! ($setup['synchronized'] ?? true))
+                <p class="mt-2 text-sm text-amber-800 dark:text-amber-300" data-not-synced>PK95 Time ist gerade nicht mit einer Zeitquelle synchron (Stratum {{ (int) ($setup['stratum'] ?? 0) }}). Clients bekommen trotzdem eine Antwort, aber keine verlässliche.</p>
+            @endif
+
+            {{-- PK95 DNS --}}
+            @if ($dns)
+                <div class="mt-4 rounded-lg border border-gray-200 p-3 text-sm dark:border-gray-700" data-dns>
+                    <div class="font-medium text-gray-900 dark:text-gray-100">DNS-Eintrag in PK95 DNS</div>
+                    @if (! $dns['running'])
+                        <p class="mt-1 text-gray-600 dark:text-gray-300">PK95 DNS läuft gerade nicht.</p>
+                    @elseif ($dns['error'])
+                        <p class="mt-1 text-amber-800 dark:text-amber-300">{{ $dns['error'] }}</p>
+                    @else
+                        <ul class="mt-1 space-y-0.5">
+                            @foreach ($dns['records'] as $type => $r)
+                                <li class="flex flex-wrap items-center gap-2" data-dns-record="{{ $type }}" data-dns-state="{{ $r['state'] }}">
+                                    <span class="font-mono">{{ $type }} {{ $dnsName }} → {{ $r['value'] }}</span>
+                                    @if ($r['state'] === 'ok')
+                                        <span class="{{ $badge }} {{ ClientSetup::TONES['green'] }}">vorhanden</span>
+                                    @elseif ($r['state'] === 'other')
+                                        <span class="{{ $badge }} {{ ClientSetup::TONES['amber'] }}">anderer Eintrag: {{ $r['found'] }}</span>
+                                    @else
+                                        <span class="{{ $badge }} {{ ClientSetup::TONES['gray'] }}">fehlt</span>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                        @if (collect($dns['records'])->contains('state', 'missing'))
+                            <x-input.button type="button" size="sm" class="mt-2" wire:click="createDnsRecords" wire:loading.attr="disabled" wire:target="createDnsRecords" data-create-dns>
+                                DNS-Eintrag in PK95 DNS anlegen
+                            </x-input.button>
+                        @endif
+                        @if (collect($dns['records'])->contains('state', 'other'))
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Einen vorhandenen Eintrag ändert Core nicht; das geht unter <a href="{{ route('apps.page', [$dns['app'], 'records']) }}" wire:navigate class="text-cerulean-700 hover:underline dark:text-cerulean-300">PK95 DNS → DNS-Einträge</a>.</p>
+                        @endif
+                    @endif
+                </div>
+            @endif
+        </x-panel>
+
+        {{-- never the Proxmox host --}}
+        <div class="m-3 flex gap-3 rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-800 dark:bg-rose-900/20 dark:text-rose-100" data-proxmox-warning>
+            <x-icon name="warn" class="mt-0.5 h-5 w-5 shrink-0" sw="2" />
+            <div>
+                <div class="font-DINPro-bold">Proxmox-Host: nicht auf PK95 Time umstellen</div>
+                <p class="mt-1">
+                    Der Proxmox-Host holt seine Zeit weiter direkt aus externen Quellen (sein eigenes chrony mit Pool oder PTB). PK95 Time stellt die Uhr nicht
+                    selbst (chronyd <span class="font-mono">-x</span>), sondern gibt die Uhr des Hosts weiter. Fragte der Host PK95 Time, liefe die Zeit im Kreis.
+                </p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-2">
+            {{-- Windows --}}
+            <x-panel class="m-3" data-setup-os="windows">
+                <div class="{{ $card }}">Windows (einzelner Rechner)</div>
+                <p class="{{ $intro }}">In einer Eingabeaufforderung als Administrator:</p>
+                @include('modules.time.partials.command', ['text' => 'w32tm /config /manualpeerlist:"'.$addr.',0x8" /syncfromflags:manual /reliable:no /update'."\n".'w32tm /resync'])
+                @include('modules.time.partials.command', ['text' => 'w32tm /query /status', 'caption' => 'Prüfen (Quelle muss '.$addr.' sein):'])
+                <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">Der Dienst „Windows-Zeitgeber“ (w32time) muss laufen; sonst vorher <span class="font-mono">net start w32time</span>.</p>
+            </x-panel>
+
+            {{-- Windows domain --}}
+            <x-panel class="m-3" data-setup-os="windows-domain">
+                <div class="{{ $card }}">Windows in einer Domäne</div>
+                <p class="{{ $intro }}">
+                    Domänenmitglieder holen ihre Zeit vom Domänencontroller, nicht von einem eigenen Server: An ihnen nichts ändern. Den Domänencontroller
+                    mit der Rolle PDC-Emulator auf PK95 Time stellen, die anderen DCs und alle Mitglieder folgen ihm.
+                </p>
+                @if ($adApp)
+                    <p class="mt-2 text-sm text-gray-700 dark:text-gray-200" data-ad-hint>
+                        Mit PK95 AD: unter <a href="{{ route('apps.page', [$adApp, 'domain']) }}" wire:navigate class="text-cerulean-700 hover:underline dark:text-cerulean-300">PK95 AD → Domäne → Uhrzeit</a>
+                        <span class="font-mono">{{ $addr }}</span> als Zeitserver eintragen.
+                    </p>
+                @endif
+                @include('modules.time.partials.command', ['text' => 'w32tm /config /manualpeerlist:"'.$addr.',0x8" /syncfromflags:manual /reliable:yes /update'."\n".'w32tm /resync /rediscover', 'caption' => 'Auf einem Windows-PDC-Emulator:'])
+                <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                    Oder per Gruppenrichtlinie, nur für den PDC-Emulator (etwa mit einem WMI-Filter): „Computerkonfiguration → Administrative Vorlagen → System →
+                    Windows-Zeitdienst → Zeitanbieter → Windows-NTP-Client konfigurieren“ mit NtpServer <span class="font-mono">{{ $addr }},0x8</span> und Type NTP.
+                </p>
+            </x-panel>
+
+            {{-- Linux chrony --}}
+            <x-panel class="m-3" data-setup-os="chrony">
+                <div class="{{ $card }}">Linux mit chrony</div>
+                <p class="{{ $intro }}">Eine eigene Quellen-Datei anlegen, dann die Quellen neu laden:</p>
+                @include('modules.time.partials.command', ['text' => 'server '.$addr.' iburst', 'caption' => '/etc/chrony/sources.d/pk95.sources'])
+                @include('modules.time.partials.command', ['text' => "chronyc reload sources\nchronyc sources"])
+                <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">Soll nur PK95 Time gelten, die <span class="font-mono">pool</span>-Zeilen in <span class="font-mono">/etc/chrony/chrony.conf</span> auskommentieren. Auf Red Hat und Fedora steht die Zeile in <span class="font-mono">/etc/chrony.conf</span>.</p>
+            </x-panel>
+
+            {{-- systemd-timesyncd --}}
+            <x-panel class="m-3" data-setup-os="timesyncd">
+                <div class="{{ $card }}">Linux mit systemd-timesyncd</div>
+                <p class="{{ $intro }}">In <span class="font-mono">/etc/systemd/timesyncd.conf</span> im Abschnitt <span class="font-mono">[Time]</span>:</p>
+                @include('modules.time.partials.command', ['text' => "[Time]\nNTP=".$addr])
+                @include('modules.time.partials.command', ['text' => "systemctl restart systemd-timesyncd\ntimedatectl timesync-status"])
+            </x-panel>
+
+            {{-- macOS --}}
+            <x-panel class="m-3" data-setup-os="macos">
+                <div class="{{ $card }}">macOS</div>
+                <p class="{{ $intro }}">Im Terminal (oder Systemeinstellungen → Allgemein → Datum & Uhrzeit → Quelle):</p>
+                @include('modules.time.partials.command', ['text' => 'sudo systemsetup -setnetworktimeserver '.$addr."\nsudo systemsetup -setusingnetworktime on"])
+            </x-panel>
+
+            {{-- FRITZ!Box --}}
+            <x-panel class="m-3" data-setup-os="fritzbox">
+                <div class="{{ $card }}">FRITZ!Box</div>
+                <p class="{{ $intro }}">
+                    Heimnetz → Netzwerk → Netzwerkeinstellungen → Zeitsynchronisation: als Zeitserver <x-copy :value="$ipv4" class="font-mono" /> eintragen
+                    (die IPv4-Adresse, die FRITZ!Box kennt interne Namen meist nicht). Optional „FRITZ!Box als Zeitserver im Heimnetz bereitstellen“
+                    ausschalten, damit die Geräte PK95 Time direkt fragen.
+                </p>
+            </x-panel>
+
+            {{-- DHCP option 42 --}}
+            <x-panel class="m-3" data-setup-os="dhcp">
+                <div class="{{ $card }}">DHCP-Option 42 (NTP-Server)</div>
+                <p class="{{ $intro }}">
+                    Der DHCP-Server kann die Adresse an alle Geräte verteilen. Option 42 enthält nur IP-Adressen: <x-copy :value="$ipv4" class="font-mono" />.
+                    Windows wertet die Option nicht aus, Linux (NetworkManager, systemd-networkd) und viele Geräte schon.
+                </p>
+                @include('modules.time.partials.command', ['text' => 'dhcp-option=42,'.$ipv4, 'caption' => 'dnsmasq (z. B. Pi-hole):'])
+            </x-panel>
+        </div>
+    @endif
+</div>

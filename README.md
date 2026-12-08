@@ -11,7 +11,8 @@ Proxmox-Host
    ├─ pk95-uptime     ← PK95 Uptime
    ├─ pk95-proxapps   ← ProxApps
    ├─ pk95-proxy      ← PK95 Proxy (host network, 80/443)
-   └─ pk95-dns        ← PK95 DNS (host network, 53)
+   ├─ pk95-dns        ← PK95 DNS (host network, 53)
+   └─ pk95-time       ← PK95 Time (host network, NTP 123/udp auf eigener IP)
 ```
 
 ## Installation auf Proxmox (ein Befehl)
@@ -134,8 +135,8 @@ composer demo        # oder: php artisan pk95:demo [--port=18099] [--host=127.0.
 ```
 
 Startet Core auf http://127.0.0.1:18099 mit Beispieldaten der erfundenen Muster GmbH. Docker, Proxmox und die
-App-Container werden dafür nicht gebraucht. Alle Apps mit Core-Modul laufen (Proxy, DNS, DynDNS, AD, File, Uptime,
-ProxApps), dazu Ereignisse, Benachrichtigungskanäle, Sicherungen und die Automatik. Anmeldung: Benutzer `demo`,
+App-Container werden dafür nicht gebraucht. Alle Apps mit Core-Modul laufen (Proxy, DNS, DynDNS, AD, File, Time,
+Uptime, ProxApps), dazu Ereignisse, Benachrichtigungskanäle, Sicherungen und die Automatik. Anmeldung: Benutzer `demo`,
 Passwort `pk95-demo-2026`. Die Anmeldeseite zeigt beides im Demo-Modus an.
 
 - Eingeschaltet wird er nur mit `PK95_DEMO=1` (`1`, `true`, `yes`, `on`). Das setzt `pk95:demo` selbst, `.env`
@@ -173,3 +174,5 @@ git tag v1.2.3 && git push origin v1.2.3
   „DNS-Einträge“; das Modul braucht PK95 DNS ab 1.1.0
 - [x] Core aktualisiert sich selbst: unter Apps → PK95 Core, mit Rückkehr zur vorigen Version, wenn die neue
   nicht startet
+- [x] PK95 Time anbinden (NTP-Server mit chrony auf eigener IP, Repo pk95time, Modul `Time`): Zeitquellen,
+  Clients, Anleitungen für Windows, Linux, macOS und Router, DNS-Eintrag in PK95 DNS

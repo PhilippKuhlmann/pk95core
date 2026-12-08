@@ -104,6 +104,17 @@ abstract class DemoApp
         return null;
     }
 
+    /**
+     * The fields remembered for $path from earlier PUT/PATCH writes (and actions), for answers
+     * that depend on another path (a status that reflects a changed setting).
+     *
+     * @return array<string, mixed>
+     */
+    protected function remembered(string $path): array
+    {
+        return (array) ($this->state()['put'][$path] ?? []);
+    }
+
     /** Keep a successful write for later GETs. */
     private function remember(string $method, string $path, array $body, PromiseInterface $response): void
     {
