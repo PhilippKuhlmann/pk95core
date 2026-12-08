@@ -47,10 +47,20 @@ trait NetworkWizard
         return null;
     }
 
-    /** managed: the app's suggestion; existing: the first IPv4 address of the LXC */
+    /**
+     * managed: the app's suggestion; existing: defaults.existing_ipv4 of PK95 Time 1.0.2+ (an
+     * address of the LXC that is neither the main one nor used by another NTP server, "" = none
+     * to suggest), before 1.0.2 the first IPv4 address of the LXC.
+     */
     private function suggestedIpv4(string $mode): string
     {
-        return $mode === 'existing' ? (self::hostIps($this->netDefaults, 4)[0] ?? '') : (string) ($this->netDefaults['ipv4'] ?? '');
+        if ($mode !== 'existing') {
+            return (string) ($this->netDefaults['ipv4'] ?? '');
+        }
+
+        return array_key_exists('existing_ipv4', $this->netDefaults)
+            ? (string) $this->netDefaults['existing_ipv4']
+            : (self::hostIps($this->netDefaults, 4)[0] ?? '');
     }
 
     public function updatedNetIpMode(): void

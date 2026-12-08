@@ -456,6 +456,12 @@ class TimeModuleTest extends FeatureTestCase
             ->set('net.ipv4', '192.0.2.60')->call('checkIp', 'ipv4')
             ->assertSet('ipChecks.ipv4.port_in_use', true)->assertSee('Port 123 auf 192.0.2.60 ist belegt.')
             ->set('net.ip_mode', 'existing')->assertSet('net.ipv4', '192.0.2.10');
+
+        // PK95 Time 1.0.2+ names a free existing address itself, "" = none to suggest (not the main one)
+        $this->ts['defaults']['existing_ipv4'] = '192.0.2.11';
+        Livewire::test(Overview::class, ['installedApp' => $this->time])->set('net.ip_mode', 'existing')->assertSet('net.ipv4', '192.0.2.11');
+        $this->ts['defaults']['existing_ipv4'] = '';
+        Livewire::test(Overview::class, ['installedApp' => $this->time])->set('net.ip_mode', 'existing')->assertSet('net.ipv4', '');
     }
 
     // --- sources -------------------------------------------------------------------------
@@ -538,7 +544,7 @@ class TimeModuleTest extends FeatureTestCase
     {
         Livewire::test(ClientSetup::class, ['installedApp' => $this->time])
             ->assertSee('zeit.muster.internal')->assertSee('2001:db8:5:1::123')->assertSee('w32tm')
-            ->assertSeeHtml('data-setup-os="windows-domain"')->assertSeeHtml('data-setup-os="dhcp"')->assertSeeHtml('data-proxmox-warning')
+            ->assertSeeHtml('data-setup-os="windows-domain"')->assertSeeHtml('data-setup-os="dhcp"')->assertSeeHtml('data-proxmox-warning')->assertSeeHtml('data-time-chain')->assertSee('Proxmox-Host (stellt die Uhr)')
             ->assertDontSeeHtml('data-create-dns')
             // systemd-timesyncd: drop-in file, switch on, check, help
             ->assertSee("printf '[Time]\\nNTP=zeit.muster.internal\\nFallbackNTP=de.pool.ntp.org\\n' | sudo tee /etc/systemd/timesyncd.conf.d/pk95.conf")

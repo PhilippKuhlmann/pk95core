@@ -38,6 +38,17 @@ class DemoStateTest extends DemoTestCase
         $this->assertSame(['neu.muster.example'], $hosts->firstWhere('domains', ['neu.muster.example'])['domains']);
     }
 
+    public function test_two_new_entries_get_the_ids_they_are_listed_with(): void
+    {
+        $api = $this->demoApp('dns')->client();
+        $a = $api->post('/api/records', ['name' => 'zeit.muster.internal', 'type' => 'A', 'value' => '192.168.10.13', 'managed_by' => 'core']);
+        $aaaa = $api->post('/api/records', ['name' => 'zeit.muster.internal', 'type' => 'AAAA', 'value' => '2001:db8:4711:10::123', 'managed_by' => 'core']);
+
+        $this->assertNotSame($a->json('id'), $aaaa->json('id'));
+        $listed = collect($api->get('/api/records', ['name' => 'zeit.muster.internal'])->json())->pluck('id', 'type')->all();
+        $this->assertSame(['A' => $a->json('id'), 'AAAA' => $aaaa->json('id')], array_intersect_key($listed, ['A' => 1, 'AAAA' => 1]));
+    }
+
     public function test_settings_keep_their_saved_values(): void
     {
         $api = $this->demoApp('proxy')->client();

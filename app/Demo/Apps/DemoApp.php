@@ -62,7 +62,7 @@ abstract class DemoApp
             default => Http::response($answer),
         };
         if ($method !== 'GET' && ! str_starts_with($path, '/core/')) {
-            $this->remember($method, rawurldecode($path), $body ?? [], $response);
+            $response = $this->remember($method, rawurldecode($path), $body ?? [], $response);
         }
 
         return $response;
@@ -115,13 +115,16 @@ abstract class DemoApp
         return (array) ($this->state()['put'][$path] ?? []);
     }
 
-    /** Keep a successful write for later GETs. */
-    private function remember(string $method, string $path, array $body, PromiseInterface $response): void
+    /**
+     * Keep a successful write for later GETs. Returns the answer to give: a created item whose
+     * demo id was taken already gets the unique id it is remembered with.
+     */
+    private function remember(string $method, string $path, array $body, PromiseInterface $response): PromiseInterface
     {
         $result = $response->wait();
         $status = $result->getStatusCode();
         if ($status >= 400) {
-            return;
+            return $response;
         }
         $state = $this->state();
         $action = $this->actionChanges($method, $path, $body);
@@ -134,27 +137,34 @@ abstract class DemoApp
             unset($state['put'][$path]);
         } elseif ($method === 'PUT' || $method === 'PATCH') {
             if ($body === [] || array_is_list($body)) {
-                return;
+                return $response;
             }
             $state['put'][$path] = self::merge($state['put'][$path] ?? [], $body);
             unset($state['deleted'][$path]);
         } elseif ($method === 'POST' && $status === 201) {
             $item = json_decode((string) $result->getBody(), true);
             if (! is_array($item) || self::itemId($item) === null) {
-                return;
+                return $response;
             }
             // a demo answer may hand out the same id twice: make it unique within the list
             $key = array_key_exists('id', $item) ? 'id' : 'name';
             $taken = array_map(fn ($i) => (string) self::itemId($i), $state['created'][$path] ?? []);
+            $renamed = false;
             while (in_array((string) self::itemId($item), $taken, true)) {
                 $item[$key] = is_int($item[$key]) ? $item[$key] + 1 : $item[$key].'-2';
+                $renamed = true;
             }
             $state['created'][$path][] = $item;
+            if ($renamed) {
+                $response = Http::response($item, 201);
+            }
         } else {
-            return;
+            return $response;
         }
 
         Cache::forever($this->stateKey(), $state);
+
+        return $response;
     }
 
     /** Lay the remembered changes over a GET answer. */
