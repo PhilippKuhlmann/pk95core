@@ -51,36 +51,54 @@
                 <p class="mt-2 text-sm text-amber-800 dark:text-amber-300" data-not-synced>PK95 Time ist gerade nicht mit einer Zeitquelle synchron (Stratum {{ (int) ($setup['stratum'] ?? 0) }}). Clients bekommen trotzdem eine Antwort, aber keine verlässliche.</p>
             @endif
 
-            {{-- PK95 DNS --}}
+            {{-- PK95 DNS: Core keeps the records itself (TimeDns) --}}
             @if ($dns)
-                <div class="mt-4 rounded-lg border border-gray-200 p-3 text-sm dark:border-gray-700" data-dns>
-                    <div class="font-medium text-gray-900 dark:text-gray-100">DNS-Eintrag in PK95 DNS</div>
-                    @if (! $dns['running'])
-                        <p class="mt-1 text-gray-600 dark:text-gray-300">PK95 DNS läuft gerade nicht.</p>
-                    @elseif ($dns['error'])
-                        <p class="mt-1 text-amber-800 dark:text-amber-300">{{ $dns['error'] }}</p>
-                    @else
+                @php
+                    $dnsLink = route('apps.page', [$dns['app'], 'records']);
+                    $adoptable = collect($dns['records'])->contains('adoptable', true);
+                @endphp
+                <div class="mt-4 rounded-lg border border-gray-200 p-3 text-sm dark:border-gray-700" data-dns data-dns-sync="{{ $dns['state'] }}">
+                    <div class="flex flex-wrap items-center gap-2 font-medium text-gray-900 dark:text-gray-100">
+                        DNS-Eintrag in PK95 DNS
+                        @if ($dns['state'] === 'ok' && ! $adoptable)
+                            <span class="{{ $badge }} bg-violet-100 text-violet-800 dark:bg-violet-900/70 dark:text-violet-100" data-tip="Core legt den Eintrag an und passt ihn an, wenn sich Adresse oder Name von PK95 Time ändern">automatisch</span>
+                        @endif
+                    </div>
+                    @if ($dns['state'] === 'off')
+                        <p class="mt-1 text-gray-600 dark:text-gray-300">Lokale DNS-Einträge sind unter <a href="{{ route('automation') }}" wire:navigate class="text-cerulean-700 hover:underline dark:text-cerulean-300">Automatik</a> ausgeschaltet. Core legt für {{ $dnsName }} keinen Eintrag an.</p>
+                    @elseif (in_array($dns['state'], ['dns_stopped', 'no_dns'], true))
+                        <p class="mt-1 text-gray-600 dark:text-gray-300">PK95 DNS läuft gerade nicht. Core legt den Eintrag an, sobald DNS wieder läuft.</p>
+                    @elseif ($dns['state'] === 'error')
+                        <p class="mt-1 text-amber-800 dark:text-amber-300">{{ $dns['message'] }}</p>
+                    @elseif ($dns['records'] !== [])
                         <ul class="mt-1 space-y-0.5">
                             @foreach ($dns['records'] as $type => $r)
-                                <li class="flex flex-wrap items-center gap-2" data-dns-record="{{ $type }}" data-dns-state="{{ $r['state'] }}">
+                                <li class="flex flex-wrap items-center gap-2" data-dns-record="{{ $type }}" data-dns-state="{{ $r['adoptable'] && $r['state'] === 'ok' ? 'foreign' : $r['state'] }}">
                                     <span class="font-mono">{{ $type }} {{ $dnsName }} → {{ $r['value'] }}</span>
-                                    @if ($r['state'] === 'ok')
-                                        <span class="{{ $badge }} {{ ClientSetup::TONES['green'] }}">vorhanden</span>
+                                    @if ($r['state'] === 'ok' && ! $r['adoptable'])
+                                        <span class="{{ $badge }} {{ ClientSetup::TONES['green'] }}">von Core gepflegt</span>
+                                    @elseif ($r['state'] === 'ok')
+                                        <span class="{{ $badge }} {{ ClientSetup::TONES['gray'] }}" data-tip="Der Eintrag stimmt, wurde aber nicht von Core angelegt: Ändert sich die Adresse, passt Core ihn nicht an">vorhanden, nicht von Core</span>
                                     @elseif ($r['state'] === 'other')
                                         <span class="{{ $badge }} {{ ClientSetup::TONES['amber'] }}">anderer Eintrag: {{ $r['found'] }}</span>
                                     @else
-                                        <span class="{{ $badge }} {{ ClientSetup::TONES['gray'] }}">fehlt</span>
+                                        <span class="{{ $badge }} {{ ClientSetup::TONES['gray'] }}">{{ $r['found'] !== '' ? 'zeigt noch auf '.$r['found'] : 'fehlt' }}</span>
                                     @endif
                                 </li>
                             @endforeach
                         </ul>
-                        @if (collect($dns['records'])->contains('state', 'missing'))
-                            <x-input.button type="button" size="sm" class="mt-2" wire:click="createDnsRecords" wire:loading.attr="disabled" wire:target="createDnsRecords" data-create-dns>
-                                DNS-Eintrag in PK95 DNS anlegen
+                        @if ($dns['state'] === 'missing')
+                            <x-input.button type="button" size="sm" class="mt-2" wire:click="syncDns" wire:loading.attr="disabled" wire:target="syncDns" data-sync-dns>
+                                Jetzt abgleichen
                             </x-input.button>
                         @endif
-                        @if (collect($dns['records'])->contains('state', 'other'))
-                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Einen vorhandenen Eintrag ändert Core nicht; das geht unter <a href="{{ route('apps.page', [$dns['app'], 'records']) }}" wire:navigate class="text-cerulean-700 hover:underline dark:text-cerulean-300">PK95 DNS → DNS-Einträge</a>.</p>
+                        @if ($adoptable)
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Diesen Eintrag hat nicht Core angelegt. Übernimmt Core ihn, zeigt er auf {{ $ipv4 }}@if ($ipv6 !== '') bzw. {{ $ipv6 }}@endif und folgt künftig der Adresse von PK95 Time.</p>
+                            <x-input.button type="button" size="sm" class="mt-2" wire:click="adoptDns" wire:loading.attr="disabled" wire:target="adoptDns" data-adopt-dns>
+                                Von Core pflegen lassen
+                            </x-input.button>
+                        @elseif ($dns['state'] === 'conflict')
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Einen vorhandenen Eintrag ändert Core nicht; das geht unter <a href="{{ $dnsLink }}" wire:navigate class="text-cerulean-700 hover:underline dark:text-cerulean-300">PK95 DNS → DNS-Einträge</a>.</p>
                         @endif
                     @endif
                 </div>

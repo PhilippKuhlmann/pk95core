@@ -26,7 +26,7 @@
                 <x-input.checkbox label="Proxy-Host in PK95 Proxy anlegen" wire:model="proxy"
                     hilfe="Öffentlich, mit Angriffsfilter. Aktiv, sobald die Domain per DNS auf deine öffentliche IP zeigt, vorher deaktiviert (schützt vor dem Let's-Encrypt-Limit). Core prüft alle 10 Minuten nach." />
                 <x-input.checkbox label="Lokalen DNS-Eintrag in PK95 DNS anlegen" wire:model="dns"
-                    hilfe="Dieselbe Domain wie im Proxy, Antwort ist die LAN-IP des Proxy. Geräte im Netz erreichen die App so direkt statt über den Router. Einträge, die es schon gibt, lässt Core unverändert." />
+                    hilfe="Dieselbe Domain wie im Proxy, Antwort ist die LAN-IP des Proxy. Geräte im Netz erreichen die App so direkt statt über den Router. Gilt auch für den DNS-Namen von PK95 Time (Antwort: seine Adresse). Einträge, die es schon gibt, lässt Core unverändert." />
                 <x-input.checkbox label="Monitore in PK95 Uptime anlegen" wire:model="uptime"
                     hilfe="Einer prüft die App direkt (IP und Port), einer die Domain über den Proxy samt Zertifikat." />
             </div>

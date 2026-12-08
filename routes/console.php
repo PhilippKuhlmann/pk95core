@@ -5,6 +5,7 @@ use App\Http\Support\Format;
 use App\Jobs\AppOperation;
 use App\Models\AppLink;
 use App\Models\InstalledApp;
+use App\Modules\Time\TimeDns;
 use App\Services\Apps\AppManager;
 use App\Services\Automation\Linker;
 use App\Services\Docker\DockerClient;
@@ -101,10 +102,14 @@ Artisan::command('pk95:links', function (Linker $linker) {
         $this->line("{$link->domain}: {$link->fresh()->state}");
     }
     $dns = $linker->syncDns();
+    $time = TimeDns::syncAndRecord();
+    if ($time['changed'] !== []) {
+        $this->line('PK95 Time in PK95 DNS: '.implode(', ', $time['changed']));
+    }
     if ($dns['changed'] || $dns['open']) {
         $this->line("Lokale DNS-Einträge: {$dns['changed']} angelegt oder angepasst".($dns['open'] ? ', offen: '.implode(', ', $dns['open']) : ''));
     }
-})->purpose('Automatisch angelegte Proxy-Hosts einschalten, sobald DNS passt, und lokale DNS-Einträge nachholen');
+})->purpose('Automatisch angelegte Proxy-Hosts einschalten, sobald DNS passt, und lokale DNS-Einträge nachholen (auch PK95 Time)');
 
 // Docker entrypoint: while no account exists, create (or re-print) the one-time code the
 // first-run page asks for; once an account exists, remove a left-over code file.
