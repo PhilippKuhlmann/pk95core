@@ -150,6 +150,38 @@ PK95FILE_DEFAULT_IP=192.168.1.20    # optional
 Danach PK95 File unter **Apps** aktivieren und unter *PK95 File → Dateiserver* einrichten: Core legt in PK95 AD das
 Computerkonto und den DNS-Eintrag `files.<Domäne>` an und lässt den Server beitreten, ohne Administrator-Kennwort.
 
+## Zeitserver (PK95 Time)
+
+PK95 Time ist ein NTP-Server (chrony) für das LAN: Es holt die Zeit von eigenen Zeitquellen (PTB, NTP-Pool, …) und
+gibt sie an PCs, Server, Drucker und Router weiter. Alle Werte hier sind Beispiele.
+
+**Eigene IP-Adresse im LAN.** Wie PK95 File antwortet der Zeitserver auf einer eigenen Adresse im Netz des LXC
+(z. B. `192.168.1.30`, der LXC selbst hat etwa `192.168.1.10`), optional zusätzlich auf einer IPv6-Adresse. Port
+123/udp auf der Adresse des LXC kann schon belegt sein; chrony bekommt deshalb nur `bindaddress` mit der eigenen
+Adresse. Die Adresse muss **außerhalb des DHCP-Bereichs** des Routers liegen. Die App legt sie selbst auf `eth0`
+und prüft vorher per ARP (IPv6: Neighbour Solicitation), dass sie frei ist. Mit IP-Filter in der Proxmox-Firewall
+(`ipfilter=1`) die Adresse ins IPSet `ipfilter-net0` eintragen. Vorschlag im Einrichtungsassistenten:
+
+```bash
+PK95TIME_DEFAULT_IP=192.168.1.30    # optional, in der .env neben docker-compose.yml
+```
+
+Danach PK95 Time unter **Apps** aktivieren und unter *PK95 Time → Übersicht* die Adresse einrichten. Ist PK95 DNS
+installiert, legt *Clients einrichten* auf Wunsch den DNS-Eintrag (z. B. `zeit.<Domäne>`) dort an.
+
+**PK95 AD im selben LXC.** Der Domänencontroller bringt ein eigenes chrony mit. Hört es auf `0.0.0.0:123`, belegt
+es Port 123 auf allen Adressen, auch auf der von PK95 Time, und PK95 Time meldet „Port 123 belegt“. Das chrony des
+Domänencontrollers darf deshalb nur auf seiner eigenen Adresse lauschen (`bindaddress 192.168.1.10`) oder gar nicht
+als Server arbeiten (`port 0`). Windows-Rechner in der Domäne holen die Zeit weiter vom Domänencontroller; der
+Domänencontroller kann PK95 Time als Zeitquelle nehmen.
+
+**Die Uhr stellt der Proxmox-Host.** Ein LXC darf die Systemuhr nicht stellen: chrony läuft mit `-x`, gleicht nichts
+an der Uhr selbst ab und gibt die Uhr des Proxmox-Hosts weiter (wie das chrony von PK95 AD). Der Proxmox-Host
+muss seine Zeit deshalb **direkt von externen Quellen** holen (Standard von Proxmox: chrony mit dem Debian-Pool) und
+**nie von PK95 Time** – sonst richtet sich der Host nach seiner eigenen Uhr, die PK95 Time nur weiterreicht, und
+niemand gleicht sie mehr ab. Wie weit die Uhr des Hosts abweicht, zeigt die Übersicht von PK95 Time
+(„Abweichung“); ab 100 ms (einstellbar) gibt es eine Warnung.
+
 ## Sicherheit
 
 - Core hat über den Docker-Socket root-gleiche Rechte im LXC. Port 8080 nur im LAN freigeben.

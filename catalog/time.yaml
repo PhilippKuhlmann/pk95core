@@ -1,0 +1,30 @@
+# PK95 Time (repo pk95time): NTP server for the LAN (chrony) with its own time sources, a client list
+# and setup instructions for Windows, Linux, macOS and routers, managed through the PK95 Core module
+# "time". Image built by the pk95time repo's GitHub Actions; it needs the Core mode of app protocol v1.
+#
+# Host network: the server answers NTP (123/udp) on its own LAN address next to the LXC's, because
+# 123 on the LXC may already be held (the chrony of PK95 AD). ip_mode managed adds the address to
+# eth0: NET_ADMIN for that address, NET_RAW for arping / neighbour solicitation (DAD). No SYS_TIME:
+# chronyd runs with -x and never sets the clock; the Proxmox host does. Admin API on 8123.
+id: time
+name: PK95 Time
+summary: Zeitserver (NTP, chrony) für das LAN mit eigenen Zeitquellen, Client-Übersicht und Anleitungen für Windows, Linux, macOS und Router. Braucht eine eigene IP-Adresse im LAN.
+image: ghcr.io/philippkuhlmann/pk95-time
+tag: latest
+port: 8123
+icon: clock
+module: time
+health: /core/health
+network_mode: host
+cap_add: [NET_ADMIN, NET_RAW]
+volumes:
+  # SQLite, chrony.conf, sources.d, driftfile, dump directory
+  - name: data
+    target: /var/lib/pk95time
+env:
+  PK95TIME_LISTEN: 0.0.0.0:8123
+  PK95TIME_DATA_DIR: /var/lib/pk95time
+  # The suggested server address: Core setting time_default_ip, by default PK95TIME_DEFAULT_IP from
+  # Core's .env; empty when unset - then the app suggests a free address next to the LXC's own.
+  # No LAN address in a repository.
+  PK95TIME_DEFAULT_IP: "{setting:time_default_ip|}"

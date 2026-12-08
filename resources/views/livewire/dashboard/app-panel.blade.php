@@ -8,12 +8,13 @@
     use App\Modules\Proxy\Fmt as ProxyFmt;
     use App\Modules\Proxy\Overview as ProxyOverview;
 
-    $home = ['dns' => 'overview', 'proxy' => 'overview', 'uptime' => 'monitors', 'proxapps' => 'dashboard', 'ad' => 'domain', 'file' => 'server', 'dyndns' => 'overview'][$app?->app_id] ?? null;
+    $home = ['dns' => 'overview', 'proxy' => 'overview', 'uptime' => 'monitors', 'proxapps' => 'dashboard', 'ad' => 'domain', 'file' => 'server', 'dyndns' => 'overview', 'time' => 'overview'][$app?->app_id] ?? null;
     // PK95 AD and PK95 File show a state, not figures of 24 h: the realm / the server name stand there instead
     $corner = match ($appId) {
         'ad' => ($f['ok'] ?? false) ? ($f['realm'] ?? '') : '',
         'file' => ($f['ok'] ?? false) ? ($f['fqdn'] ?? '') : '',
         'dyndns' => '',
+        'time' => ($f['ok'] ?? false) ? ($f['ipv4'] ?? '') : '',
         default => '24 h',
     };
     $href = $app ? ($home ? route('apps.page', [$app, $home]) : route('apps.show', $app)) : route('apps.index');
@@ -208,6 +209,27 @@
             @if ($f['authFailed'] > 0)
                 <p class="mt-2 text-xs font-medium text-rose-700 dark:text-rose-300">{{ $f['authFailed'] === 1 ? '1 Konto mit abgelehnter Anmeldung' : $f['authFailed'].' Konten mit abgelehnter Anmeldung' }}</p>
             @endif
+        @elseif ($appId === 'time' && ($f['unconfigured'] ?? false))
+            <p class="mt-3 flex items-start gap-2 text-sm text-amber-800 dark:text-amber-200" data-time-unconfigured>
+                <x-icon name="warn" class="mt-0.5 h-4 w-4 shrink-0" sw="2" />
+                <span>Der Zeitserver hat noch keine eigene Adresse im LAN.
+                    <a href="{{ $href }}" wire:navigate class="font-medium underline">Zur Einrichtung</a></span>
+            </p>
+        @elseif ($appId === 'time')
+            @php
+                $tm = \App\Modules\Time\Overview::class;
+                [$syncLabel, $syncTone] = $tm::badge($tm::SYNC_STATES, $f['sync']);
+            @endphp
+            <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div><div class="{{ $label }}">Status</div><div class="mt-1"><span class="inline-flex rounded px-2 py-0.5 text-xs font-medium {{ $syncTone }}" data-time-sync="{{ $f['sync'] }}">{{ $syncLabel }}</span></div></div>
+                <div><div class="{{ $label }}">Abweichung</div><div class="{{ $value }} whitespace-nowrap" data-time-offset>{{ $tm::signedMs($f['offsetMs']) }}</div></div>
+                <div><div class="{{ $label }}">Quellen erreichbar</div><div @class([$value, 'text-rose-700 dark:text-rose-300' => $f['sources'] > 0 && $f['reachable'] === 0]) data-time-sources>{{ $f['reachable'] }} <span class="text-sm font-normal text-gray-500">/ {{ $f['sources'] }}</span></div></div>
+                <div><div class="{{ $label }}">Clients (24 h)</div><div class="{{ $value }}" data-time-clients>{{ $f['clients'] }}</div></div>
+            </div>
+            <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
+                @if ($f['reference'] !== '')Referenz <span class="font-mono text-gray-800 dark:text-gray-200">{{ $f['reference'] }}</span> (Stratum {{ $f['stratum'] }}) · @endif
+                {{ $tm::compact($f['requests']) }} Anfragen in 24 h@if ($f['dropped'] > 0), {{ $tm::compact($f['dropped']) }} verworfen@endif
+            </p>
         @elseif ($appId === 'proxapps')
             <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div><div class="{{ $label }}">Apps (LXC)</div><div class="{{ $value }}">{{ $f['deployed'] }}</div></div>

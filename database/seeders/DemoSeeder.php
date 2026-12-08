@@ -81,6 +81,7 @@ class DemoSeeder extends Seeder
             'automation_lan_ip' => '192.168.10.5',
             'uptime_public_url' => 'https://status.muster.example',
             'file_default_ip' => '192.168.10.12',
+            'time_default_ip' => '192.168.10.13',
             'maintenance_last_run' => now()->toDateString(),
             // Proxy → Zugriffe hides the polling of PK95 Uptime (ProxyDemo's client "Uptime-Monitor")
             AccessLog::HIDDEN_SETTING => ['Uptime-Monitor'],
@@ -193,7 +194,7 @@ class DemoSeeder extends Seeder
             [38, 'proxy', 'security.ban', 'info', '203.0.113.77 für 1 Stunde gesperrt', '24 fehlgeschlagene Anmeldungen an vault.muster.example'],
             [95, 'dns', 'blocklist.updated', 'info', 'Sperrlisten aktualisiert', '4 Listen, 186.240 Domains'],
             [190, 'core', 'core.update.available', 'info', 'Für PK95 Proxy gibt es Version 1.10.2', null],
-            [210, 'core', 'core.backup.done', 'info', 'Planmäßige Sicherung aller Apps abgeschlossen', '7 Apps gesichert, 412 MB'],
+            [210, 'core', 'core.backup.done', 'info', 'Planmäßige Sicherung aller Apps abgeschlossen', '8 Apps gesichert, 418 MB'],
             [6 * 60, 'uptime', 'monitor.up', 'info', 'paperless.muster.example ist wieder erreichbar', 'Ausfall dauerte 4 Minuten'],
             [6 * 60 + 4, 'uptime', 'monitor.down', 'critical', 'paperless.muster.example ist ausgefallen', 'HTTP 502 Bad Gateway'],
             [9 * 60, 'ad', 'user.locked', 'warning', 'Konto j.weber gesperrt', 'Zu viele falsche Kennwörter von NB-WEBER'],
@@ -205,6 +206,8 @@ class DemoSeeder extends Seeder
             [3 * 24 * 60, 'core', 'core.update.done', 'info', 'PK95 DNS wurde aktualisiert', '1.4.0 → 1.5.0'],
             [4 * 24 * 60, 'uptime', 'certificate.expiring', 'warning', 'Zertifikat von wiki.muster.example läuft in 12 Tagen ab', null],
             [5 * 24 * 60, 'ad', 'gpo.changed', 'info', 'Gruppenrichtlinie „Laufwerke Vertrieb“ geändert', null],
+            [5 * 24 * 60 + 2 * 60 + 50, 'time', 'time.synced', 'info', 'Zeitserver wieder synchron', 'Referenz ptbtime1.ptb.de (Stratum 1), Abweichung 0,4 ms nach 21 Minuten'],
+            [5 * 24 * 60 + 3 * 60 + 11, 'time', 'time.unsynced', 'critical', 'Zeitserver nicht synchron', 'Keine Zeitquelle erreichbar. Der Server antwortet aus der eigenen Uhr (Stratum 10).'],
         ];
         foreach ($events as [$minutes, $appId, $type, $severity, $title, $body]) {
             AppEvent::query()->create([

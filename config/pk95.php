@@ -6,6 +6,7 @@ use App\Modules\Dyndns\DyndnsModule;
 use App\Modules\File\FileModule;
 use App\Modules\ProxApps\ProxAppsModule;
 use App\Modules\Proxy\ProxyModule;
+use App\Modules\Time\TimeModule;
 use App\Modules\Uptime\UptimeModule;
 
 return [
@@ -57,6 +58,7 @@ return [
         'proxy_certs_gid' => ['required', 'integer', 'between:1000,65534'],
         // an invalid address would only be a wrong suggestion; empty = the app probes one
         'file_default_ip' => ['required', 'ipv4'],
+        'time_default_ip' => ['required', 'ipv4'],
     ],
 
     /*
@@ -121,6 +123,7 @@ return [
         'ad' => AdModule::class,
         'file' => FileModule::class,
         'dyndns' => DyndnsModule::class,
+        'time' => TimeModule::class,
     ],
 
     /*
@@ -157,6 +160,9 @@ return [
         // Taken from Core's .env (next to docker-compose.yml): a LAN address belongs to the
         // installation, never to a repository. Empty = the app suggests a free one itself.
         'file_default_ip' => (string) env('PK95FILE_DEFAULT_IP', ''),
+        // PK95 Time: the NTP server address its network wizard suggests (catalog env
+        // PK95TIME_DEFAULT_IP), the same way. Empty = the app suggests a free one itself.
+        'time_default_ip' => (string) env('PK95TIME_DEFAULT_IP', ''),
     ],
 
     /*

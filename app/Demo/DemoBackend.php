@@ -9,6 +9,7 @@ use App\Demo\Apps\DyndnsDemo;
 use App\Demo\Apps\FileDemo;
 use App\Demo\Apps\ProxAppsDemo;
 use App\Demo\Apps\ProxyDemo;
+use App\Demo\Apps\TimeDemo;
 use App\Demo\Apps\UptimeDemo;
 use App\Services\Catalog\Catalog;
 use GuzzleHttp\Promise\PromiseInterface;
@@ -33,6 +34,7 @@ class DemoBackend
         'file' => FileDemo::class,
         'uptime' => UptimeDemo::class,
         'proxapps' => ProxAppsDemo::class,
+        'time' => TimeDemo::class,
     ];
 
     /** @var array<string, DemoApp> */

@@ -16,7 +16,7 @@ use Livewire\Livewire;
  */
 class AppLogoTest extends FeatureTestCase
 {
-    private const APPS = ['ad', 'dns', 'proxy', 'uptime', 'file', 'proxapps', 'dyndns'];
+    private const APPS = ['ad', 'dns', 'proxy', 'uptime', 'file', 'proxapps', 'dyndns', 'time'];
 
     protected function setUp(): void
     {
