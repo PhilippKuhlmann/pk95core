@@ -510,7 +510,11 @@ class TimeModuleTest extends FeatureTestCase
         Livewire::test(ClientSetup::class, ['installedApp' => $this->time])
             ->assertSee('zeit.muster.internal')->assertSee('2001:db8:5:1::123')->assertSee('w32tm')
             ->assertSeeHtml('data-setup-os="windows-domain"')->assertSeeHtml('data-setup-os="dhcp"')->assertSeeHtml('data-proxmox-warning')
-            ->assertDontSeeHtml('data-create-dns');
+            ->assertDontSeeHtml('data-create-dns')
+            // systemd-timesyncd: drop-in file, switch on, check, help
+            ->assertSee("printf '[Time]\\nNTP=zeit.muster.internal\\nFallbackNTP=de.pool.ntp.org\\n' | sudo tee /etc/systemd/timesyncd.conf.d/pk95.conf")
+            ->assertSee('sudo timedatectl set-ntp true')->assertSee('timedatectl timesync-status')
+            ->assertSeeHtml('data-timesyncd-help')->assertSee('UDP-Port 123 zu zeit.muster.internal');
 
         $this->ts['network']['dns_name'] = '';
         Livewire::test(ClientSetup::class, ['installedApp' => $this->time])->assertSee('server 192.0.2.123 iburst');
