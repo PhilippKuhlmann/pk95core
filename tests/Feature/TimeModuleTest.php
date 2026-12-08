@@ -514,7 +514,8 @@ class TimeModuleTest extends FeatureTestCase
             // systemd-timesyncd: drop-in file, switch on, check, help
             ->assertSee("printf '[Time]\\nNTP=zeit.muster.internal\\nFallbackNTP=de.pool.ntp.org\\n' | sudo tee /etc/systemd/timesyncd.conf.d/pk95.conf")
             ->assertSee('sudo timedatectl set-ntp true')->assertSee('timedatectl timesync-status')
-            ->assertSeeHtml('data-timesyncd-help')->assertSee('UDP-Port 123 zu zeit.muster.internal');
+            ->assertSeeHtml('data-timesyncd-help')->assertSee('UDP-Port 123 zu zeit.muster.internal')
+            ->assertSeeHtml('data-lxc-note')->assertSee('LXC-Container auf Proxmox: nichts einrichten')->assertSee('ConditionCapability=CAP_SYS_TIME');
 
         $this->ts['network']['dns_name'] = '';
         Livewire::test(ClientSetup::class, ['installedApp' => $this->time])->assertSee('server 192.0.2.123 iburst');

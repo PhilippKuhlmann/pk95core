@@ -99,6 +99,21 @@
             </div>
         </div>
 
+        {{-- LXC containers share the host clock: nothing to set up --}}
+        <div class="m-3 flex gap-3 rounded-xl border border-cerulean-200 bg-cerulean-50 p-4 text-sm text-cerulean-900 dark:border-cerulean-800 dark:bg-cerulean-900/20 dark:text-cerulean-100" data-lxc-note>
+            <x-icon name="info" class="mt-0.5 h-5 w-5 shrink-0" sw="2" />
+            <div>
+                <div class="font-DINPro-bold">LXC-Container auf Proxmox: nichts einrichten</div>
+                <p class="mt-1">
+                    Container teilen sich die Uhr mit dem Proxmox-Host und dürfen sie nicht stellen. Sie haben die Zeit des Hosts automatisch.
+                    chrony und systemd-timesyncd starten in einem Container deshalb gar nicht
+                    (<span class="font-mono">ConditionCapability=CAP_SYS_TIME was not met</span> bzw. <span class="font-mono">ConditionVirtualization=!container</span>) – das ist kein Fehler.
+                    Wie genau die Uhr ist, hängt allein am Host; seine Abweichung zeigt die <a href="{{ route('apps.page', [$installedApp, 'overview']) }}" wire:navigate class="font-medium underline">Übersicht</a>.
+                </p>
+                <p class="mt-1">Einrichten lohnt sich bei Geräten mit eigener Uhr: virtuelle Maschinen, PCs, Server, NAS, Router, Drucker.</p>
+            </div>
+        </div>
+
         <div class="grid grid-cols-1 xl:grid-cols-2">
             {{-- Windows --}}
             <x-panel class="m-3" data-setup-os="windows">
@@ -119,7 +134,7 @@
                 @if ($adApp)
                     <p class="mt-2 text-sm text-gray-700 dark:text-gray-200" data-ad-hint>
                         Mit PK95 AD: unter <a href="{{ route('apps.page', [$adApp, 'domain']) }}" wire:navigate class="text-cerulean-700 hover:underline dark:text-cerulean-300">PK95 AD → Domäne → Uhrzeit</a>
-                        <span class="font-mono">{{ $addr }}</span> als Zeitserver eintragen.
+                        auf „PK95 Time übernehmen“ klicken (oder <span class="font-mono">{{ $ipv4 }}</span> von Hand eintragen). Der DC gibt die Zeit signiert an die Domänenmitglieder weiter.
                     </p>
                 @endif
                 @include('modules.time.partials.command', ['text' => 'w32tm /config /manualpeerlist:"'.$addr.',0x8" /syncfromflags:manual /reliable:yes /update'."\n".'w32tm /resync /rediscover', 'caption' => 'Auf einem Windows-PDC-Emulator:'])
