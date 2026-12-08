@@ -1513,6 +1513,34 @@ class AdModuleTest extends FeatureTestCase
             'serving' => ['running' => true, 'available' => true, 'message' => '']];
     }
 
+    public function test_pk95_time_can_be_taken_over_as_first_reference_server(): void
+    {
+        $this->state['time'] = $this->adTime();
+
+        // without PK95 Time there is no button
+        Livewire::test(Domain::class, ['installedApp' => $this->installed])->assertDontSeeHtml('data-use-pk95time');
+
+        $ready = true;
+        InstalledApp::factory()->create(['app_id' => 'time', 'version' => '1.0.0', 'status' => InstalledApp::RUNNING]);
+        Http::fake(['host.docker.internal:8123/api/client-setup*' => function () use (&$ready) {
+            return Http::response(['ready' => $ready, 'message' => $ready ? '' : 'Noch keine Adresse.', 'ipv4' => $ready ? '192.0.2.123' : '', 'ipv6' => null,
+                'dns_name' => 'zeit.example.com', 'port' => 123, 'nts' => false, 'allow' => [], 'stratum' => 2, 'synchronized' => true]);
+        }]);
+
+        $page = Livewire::test(Domain::class, ['installedApp' => $this->installed])
+            ->assertSeeHtml('data-use-pk95time')->assertSee('PK95 Time übernehmen')
+            ->call('usePk95Time')->assertHasNoErrors()
+            ->assertSet('servers', ['192.0.2.123', 'de.pool.ntp.org'])
+            ->assertDontSeeHtml('data-use-pk95time')->assertSeeHtml('data-pk95time-used');
+        $this->assertSame(['servers' => ['192.0.2.123', 'de.pool.ntp.org']], last($this->sent('PUT', '/api/time'))['body']);
+
+        // PK95 Time without an address yet: no button, and the action changes nothing
+        $ready = false;
+        Livewire::test(Domain::class, ['installedApp' => $this->installed])->assertDontSeeHtml('data-use-pk95time')
+            ->call('usePk95Time')->assertDispatched('notice', kind: 'error');
+        $page->assertSet('servers', ['192.0.2.123', 'de.pool.ntp.org']);
+    }
+
     public function test_time_section_says_from_which_version_on_older_apps(): void
     {
         // PK95 AD before 1.4.0: /api/time answers 404, the rest of the page works
