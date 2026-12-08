@@ -105,14 +105,25 @@
             @endif
         </x-panel>
 
-        {{-- never the Proxmox host --}}
-        <div class="m-3 flex gap-3 rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-800 dark:bg-rose-900/20 dark:text-rose-100" data-proxmox-warning>
+        {{-- the Proxmox host that runs PK95 Time keeps its own sources: it is the clock --}}
+        <div class="m-3 flex gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-100" data-proxmox-warning>
             <x-icon name="warn" class="mt-0.5 h-5 w-5 shrink-0" sw="2" />
             <div>
-                <div class="font-DINPro-bold">Proxmox-Host: nicht auf PK95 Time umstellen</div>
+                <div class="font-DINPro-bold">Die eine Ausnahme: der Proxmox-Host, auf dem PK95 Time läuft</div>
                 <p class="mt-1">
-                    Der Proxmox-Host holt seine Zeit weiter direkt aus externen Quellen (sein eigenes chrony mit Pool oder PTB). PK95 Time stellt die Uhr nicht
-                    selbst (chronyd <span class="font-mono">-x</span>), sondern gibt die Uhr des Hosts weiter. Fragte der Host PK95 Time, liefe die Zeit im Kreis.
+                    Für alle anderen Geräte ist PK95 Time der Zeitserver. Dieser eine Host aber behält seine eigenen Quellen (PTB oder Pool), denn
+                    <strong>er ist die Uhr</strong>: PK95 Time läuft als Container auf ihm und hat keine eigene Uhr. Es nimmt die Uhrzeit des Hosts,
+                    prüft sie gegen die PTB und verteilt sie im Netz.
+                </p>
+                <ol class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs" data-time-chain>
+                    <li class="rounded bg-white/70 px-2 py-0.5 dark:bg-gray-900/40">PTB / NTP-Pool</li><li aria-hidden="true">→</li>
+                    <li class="rounded bg-white/70 px-2 py-0.5 font-medium dark:bg-gray-900/40">Proxmox-Host (stellt die Uhr)</li><li aria-hidden="true">→</li>
+                    <li class="rounded bg-white/70 px-2 py-0.5 font-medium dark:bg-gray-900/40">PK95 Time (verteilt sie)</li><li aria-hidden="true">→</li>
+                    <li class="rounded bg-white/70 px-2 py-0.5 dark:bg-gray-900/40">PCs, VMs, PK95 AD, Router …</li>
+                </ol>
+                <p class="mt-2">
+                    Holte sich der Host seine Zeit bei PK95 Time, bekäme er nur seine eigene Uhrzeit zurück, und niemand würde sie mehr korrigieren.
+                    Weitere Proxmox-Hosts, auf denen PK95 Time nicht läuft, dürfen PK95 Time ganz normal nutzen.
                 </p>
             </div>
         </div>
