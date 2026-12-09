@@ -52,6 +52,10 @@ TRUSTED_PROXIES=192.168.1.5         # IP des Proxys (Beispiel), kommagetrennt au
 Ohne `TRUSTED_PROXIES` ignoriert Core `X-Forwarded-Proto` und erzeugt `http://`-Links: Der Browser
 blockiert dann Stylesheet und Skripte als gemischte Inhalte.
 
+**Passkeys:** Unter *Benutzermenü → Passwort und Passkeys* lässt sich die Anmeldung per Fingerabdruck, Gesicht
+oder Geräte-PIN einrichten. Das geht nur über HTTPS und nur unter genau der Adresse in `APP_URL`, nicht über die
+LXC-IP. Ändert sich die Domain, gelten die alten Passkeys nicht mehr; das Passwort funktioniert immer.
+
 ## Datenablage
 
 | Pfad im LXC | Inhalt |

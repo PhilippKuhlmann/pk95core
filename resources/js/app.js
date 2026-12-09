@@ -1,3 +1,4 @@
+import { registerPasskeys } from './passkeys';
 import { registerProxyMap } from './proxy-map';
 
 /*
@@ -232,6 +233,7 @@ document.addEventListener('livewire:init', () => {
 });
 
 document.addEventListener('alpine:init', () => {
+    registerPasskeys(window.Alpine);
     registerProxyMap(window.Alpine);
     const Alpine = window.Alpine;
 

@@ -30,7 +30,7 @@
             <li>
                 <x-dropdown-link :href="route('profile.edit')">
                     <x-icon name="key" class="h-4 w-4 shrink-0 text-gray-400" sw="1.5" />
-                    Passwort ändern
+                    Passwort und Passkeys
                 </x-dropdown-link>
             </li>
             <li>
