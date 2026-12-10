@@ -1,21 +1,82 @@
 # PK95 Core
 
-Zentrale Weboberfläche für alle PK95-Apps im DokuVault-Design. Core läuft als Docker-Container in einem
-Proxmox-LXC. Apps aus dem Katalog lassen sich per Klick aktivieren: Core startet sie als eigene Container
-im selben LXC, spricht über eine API mit ihnen und blendet ihre Menüpunkte in der Seitenleiste ein.
+Zentrale Weboberfläche für die PK95-Apps: Reverse Proxy, DNS-Filter, Active Directory, Dateiserver, Zeitserver,
+Uptime-Monitoring und mehr, verwaltet an einer Stelle. Core läuft als Docker-Container, am einfachsten in einem
+Proxmox-LXC. Apps aus dem Katalog installierst du per Klick: Core startet sie als eigene Container daneben, spricht
+über eine API mit ihnen und zeigt ihre Seiten direkt in der eigenen Oberfläche.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dashboard-dark.png">
+  <img alt="PK95 Core: Dashboard mit Kennzahlen aller Apps" src="docs/screenshots/dashboard-light.png">
+</picture>
+
+## Funktionen
+
+- **Apps per Klick:** installieren, starten, stoppen, aktualisieren und entfernen, ohne Kommandozeile.
+- **Eine Oberfläche für alles:** die Seiten jeder App erscheinen in der Seitenleiste von Core, im selben Design.
+- **Dashboard:** Kennzahlen, Probleme und Warnungen aller Apps auf einen Blick.
+- **Updates mit Regeln:** je App nur melden oder automatisch einspielen (Patch, Minor), mit Rückkehr zur vorigen
+  Version, wenn die neue nicht startet. Core aktualisiert sich auf dieselbe Weise selbst.
+- **Sicherungen** der App-Daten mit Wiederherstellung.
+- **Ereignisse und Benachrichtigungen** zentral über Telegram, E-Mail, ntfy oder Webhook.
+- **Automatik:** neue Dienste bekommen auf Wunsch Proxy-Host, DNS-Eintrag und Monitor; beim Entfernen räumt Core auf.
+- **Anmeldung** mit Passwort oder Passkey (Fingerabdruck, Gesicht, Geräte-PIN).
+- **Demo-Modus** mit Beispieldaten zum Ausprobieren, ganz ohne Docker.
+
+## Die Apps
+
+| App | Wofür | Repository |
+|---|---|---|
+| PK95 Proxy | Reverse Proxy mit Let's Encrypt, Web Application Firewall, Zugriffslisten und Ländersperren | Image `ghcr.io/philippkuhlmann/pk95-proxy` |
+| PK95 DNS | DNS-Filter gegen Werbung und Tracker für das ganze Netz, eigene DNS-Zonen | [pk95dns](https://github.com/PhilippKuhlmann/pk95dns) |
+| PK95 DynDNS | hält DynDNS-Einträge (IPv4 und IPv6) bei vielen Anbietern aktuell | [pk95dyndns](https://github.com/PhilippKuhlmann/pk95dyndns) |
+| PK95 AD | Active-Directory-Domänencontroller (Samba) für Windows-Clients | [pk95ad](https://github.com/PhilippKuhlmann/pk95ad) |
+| PK95 File | Dateiserver (Samba) in der PK95-AD-Domäne | [pk95file](https://github.com/PhilippKuhlmann/pk95file) |
+| PK95 Time | interner NTP-Zeitserver (chrony) auf eigener IP | [pk95time](https://github.com/PhilippKuhlmann/pk95time) |
+| PK95 Uptime | Uptime-Monitoring mit Statusseiten | Image `ghcr.io/philippkuhlmann/pk95-uptime` |
+| PK95 ProxApps | Apps als Debian-LXC auf Proxmox VE ausrollen | [proxapps](https://github.com/PhilippKuhlmann/proxapps) |
+
+Jede App läuft auch ohne Core; wie, steht in ihrem Repository. Unter Core sieht das so aus:
 
 ```
 Proxmox-Host
 └─ LXC pk95core (Docker)
-   ├─ pk95core        ← diese App (Port 8080), steuert Docker über den Socket
-   ├─ pk95-uptime     ← PK95 Uptime
-   ├─ pk95-proxapps   ← ProxApps
-   ├─ pk95-proxy      ← PK95 Proxy (host network, 80/443)
-   ├─ pk95-dns        ← PK95 DNS (host network, 53)
-   └─ pk95-time       ← PK95 Time (host network, NTP 123/udp auf eigener IP)
+   ├─ pk95core        ← diese Oberfläche (Port 8080), steuert Docker über den Socket
+   ├─ pk95-proxy      ← PK95 Proxy (Host-Netz, 80/443)
+   ├─ pk95-dns        ← PK95 DNS (Host-Netz, 53)
+   ├─ pk95-time       ← PK95 Time (Host-Netz, NTP 123/udp auf eigener IP)
+   └─ pk95-…          ← weitere Apps im gemeinsamen Netz pk95
 ```
 
-## Installation auf Proxmox (ein Befehl)
+## Screenshots
+
+Unter **Apps** installierst und aktualisierst du die Apps aus dem Katalog:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/apps-dark.png">
+  <img alt="PK95 Core: Apps installieren und aktualisieren" src="docs/screenshots/apps-light.png">
+</picture>
+
+Die Seiten einer App, hier PK95 DNS, erscheinen direkt in Core:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/app-page-dark.png">
+  <img alt="PK95 Core: Übersicht von PK95 DNS in Core" src="docs/screenshots/app-page-light.png">
+</picture>
+
+Anmeldung mit Passwort oder Passkey:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/login-dark.png">
+  <img alt="PK95 Core: Anmeldung mit Passwort oder Passkey" src="docs/screenshots/login-light.png">
+</picture>
+
+## Installation
+
+Core braucht einen Linux-Rechner mit Docker. Empfohlen ist ein eigener LXC auf Proxmox VE; das Installationsskript
+legt ihn mit einem Befehl an. Ohne Proxmox geht es auch von Hand mit Docker Compose.
+
+### Auf Proxmox (ein Befehl, empfohlen)
 
 Auf dem **Proxmox-Host** als `root` in der Shell (Weboberfläche → Node → „Shell“) einfügen:
 
@@ -41,14 +102,13 @@ und neu abgefragt. Danach erledigt das Skript alles allein:
 4. richtet den SFTP-Zugang `certsync` für die Zertifikate anderer Anwendungen ein (siehe unten),
 5. zeigt die Adresse und den **Einrichtungscode** an.
 
-Danach `http://<IP>:8080` öffnen, den Code eingeben, das Admin-Konto anlegen und unter **Apps** PK95 Proxy, Uptime,
-DNS und ProxApps aktivieren.
+Danach weiter mit [Erste Schritte](#erste-schritte).
 
 **Vorschläge vorbelegen** lassen sich mit Variablen vor dem Befehl. Ohne Terminal (z. B. aus einem anderen Skript)
 läuft die Installation mit ihnen ganz ohne Fragen:
 
 ```bash
-CTID=250 IP=192.168.1.50/24 GW=192.168.1.1 bash -c "$(curl -fsSL https://raw.githubusercontent.com/PhilippKuhlmann/pk95core/main/install/proxmox.sh)"
+CTID=250 IP=192.0.2.50/24 GW=192.0.2.1 bash -c "$(curl -fsSL https://raw.githubusercontent.com/PhilippKuhlmann/pk95core/main/install/proxmox.sh)"
 ```
 
 | Variable | Standard | Bedeutung |
@@ -59,63 +119,58 @@ CTID=250 IP=192.168.1.50/24 GW=192.168.1.1 bash -c "$(curl -fsSL https://raw.git
 | `STORAGE` | `local-lvm`, sonst `local-zfs`, sonst der erste passende | Speicher für die Disk |
 | `TEMPLATE_STORAGE` | `local` | Speicher der Vorlagen |
 | `BRIDGE` / `VLAN` | `vmbr0` / – | Netzwerk |
-| `IP` / `GW` | `dhcp` / – | feste Adresse mit Präfix (`192.168.1.50/24`) und Gateway |
+| `IP` / `GW` | `dhcp` / – | feste Adresse mit Präfix (`192.0.2.50/24`) und Gateway |
 
-Läuft Core später unter einer Domain hinter einem Reverse Proxy, siehe
+### Eigenständig mit Docker Compose (ohne Proxmox-Skript)
+
+Auf einem Debian- oder Ubuntu-Rechner (VM, LXC mit Nesting oder Server) mit Docker und dem Compose-Plugin, als `root`:
+
+```bash
+mkdir -p /opt/pk95/core /opt/pk95/backups && cd /opt/pk95
+curl -fsSL -o docker-compose.yml https://raw.githubusercontent.com/PhilippKuhlmann/pk95core/main/docker-compose.yml
+docker compose pull && docker compose up -d
+docker logs pk95core | grep Einrichtungscode
+```
+
+- Core steuert Docker über den Socket (`/var/run/docker.sock`) und startet die Apps als Container auf demselben Rechner.
+  Ein eigener Rechner oder LXC nur für PK95 ist deshalb am sinnvollsten.
+- Apps mit Host-Netz (Proxy auf 80/443, DNS auf 53, Time auf 123/udp) brauchen diese Ports auf dem Rechner frei.
+- Die Daten liegen unter `/opt/pk95/` (siehe [Datenablage](docs/lxc-setup.md#datenablage)).
+- Die einzelnen Schritte, auch zum Anlegen des LXC von Hand, stehen in [docs/lxc-setup.md](docs/lxc-setup.md).
+
+### Erste Schritte
+
+1. `http://<IP>:8080` öffnen, den **Einrichtungscode** eingeben und das Admin-Konto anlegen.
+2. Links auf **Apps** gehen und unter **Verfügbar** bei der gewünschten App auf **Installieren** klicken. Core lädt
+   das Image, startet den Container und blendet die Seiten der App in der Seitenleiste ein.
+3. Was eine App danach noch braucht (eigene IP-Adresse, Domain, Zugangsdaten), fragt sie auf ihren Seiten ab.
+
+### Unter einer Domain mit HTTPS
+
+Läuft Core hinter einem Reverse Proxy, etwa PK95 Proxy, kommen Adresse und Proxy in eine `.env` neben
+`docker-compose.yml`:
+
+```bash
+APP_URL=https://core.example.com
+TRUSTED_PROXIES=192.0.2.5
+```
+
+Danach `docker compose up -d`. Erst unter einer Domain mit HTTPS lassen sich **Passkeys** anlegen
+(Benutzermenü → **Passwort und Passkeys**). Einzelheiten:
 [docs/lxc-setup.md → Hinter einem Reverse Proxy](docs/lxc-setup.md#hinter-einem-reverse-proxy-https).
 
-## Zertifikate für andere Anwendungen (certsync)
+## Updates
 
-PK95 Proxy legt die Let's-Encrypt-Zertifikate, die unter **Proxy → Zertifikate → Let's Encrypt für andere
-Anwendungen** stehen, auf dem LXC unter `/srv/pk95/certs/<domain>/` ab (`fullchain.pem`, `privkey.pem`,
-Gruppe `pk95-certs`, Dateien 0640). Andere Rechner holen sie mit dem Benutzer `certsync` per `scp` ab:
+Unter **Apps** zeigt Core neue Versionen von sich selbst und von jeder App. **Aktualisieren** spielt sie ein; unter
+**Updates** legst du fest, ob Core nur meldet oder Patch- und Minor-Versionen im Wartungsfenster selbst einspielt.
+Startet eine neue Version nicht, kehrt Core zur vorigen zurück.
 
-```bash
-scp certsync@<LAN-IP>:/srv/pk95/certs/<domain>/fullchain.pem ./
-scp certsync@<LAN-IP>:/srv/pk95/certs/<domain>/privkey.pem ./
-```
-
-Täglich per Cron, etwa um 04:15 nach `/etc/ssl/<domain>/`:
-
-```
-15 4 * * * scp -q certsync@<LAN-IP>:/srv/pk95/certs/<domain>/fullchain.pem certsync@<LAN-IP>:/srv/pk95/certs/<domain>/privkey.pem /etc/ssl/<domain>/
-```
-
-Alle Domains auf einmal, jede in einen eigenen Ordner `/etc/ssl/<domain>/`:
-
-```
-15 4 * * * scp -rq certsync@<LAN-IP>:/srv/pk95/certs/<domain1> certsync@<LAN-IP>:/srv/pk95/certs/<domain2> /etc/ssl/
-```
-
-`certsync` darf nur SFTP (lesend). `scp` ab OpenSSH 9 überträgt von selbst über SFTP, auch rekursiv mit `-r`; ältere
-Versionen brauchen `scp -s`. Unter Proxy → Zertifikate stehen die Befehle fertig zum Kopieren, mit Auswahl der Domain.
-
-**Was die Installation einrichtet** (`install/proxmox.sh` ruft dafür `install/certsync.sh` auf):
-
-- Gruppe `pk95-certs` (gid 2001) und Benutzer `certsync` (uid 2001, ohne Passwort, Shell `nologin`).
-  Die gid muss zur Einstellung **Gruppen-ID (gid) von pk95-certs** in Core passen (Standard 2001). Weicht sie ab,
-  zeigt Core das unter Proxy → Zertifikate an.
-- SSH für `certsync` (`/etc/ssh/sshd_config.d/pk95-certsync.conf`): nur Schlüssel, nur SFTP und nur lesend
-  (`internal-sftp -R`), eingesperrt in `/srv/pk95`, ohne Weiterleitungen und ohne Terminal. Die Pfade
-  `/srv/pk95/certs/…` gelten auch dort.
-- Die Schlüssel stehen in `/opt/pk95/ssh/authorized_keys/certsync` (root, 0644).
-
-**Schlüssel hinzufügen:** in Core unter **Proxy → Zertifikate → Zugang für certsync** den öffentlichen Schlüssel des
-abholenden Rechners einfügen (etwa `~/.ssh/id_ed25519.pub`). Erlaubt sind `ssh-ed25519`, `ecdsa-sha2-*` und `ssh-rsa`
-ab 3072 Bit, ohne Optionen wie `command=` oder `from=`. Dort lassen sie sich auch wieder entfernen.
-
-**Bestehende Installationen** richten den Zugang einmal auf dem Proxmox-Host ein (`<CTID>` = Nummer des LXC). Das
-Skript lässt sich gefahrlos wiederholen und übernimmt einen Schlüssel aus `/etc/ssh/authorized_keys/certsync`:
-
-```bash
-pct exec <CTID> -- bash -c "$(curl -fsSL https://raw.githubusercontent.com/PhilippKuhlmann/pk95core/main/install/certsync.sh)"
-```
 ## Dokumentation
 
-- **Einrichtung von Hand:** [docs/lxc-setup.md](docs/lxc-setup.md)
-- **Vertrag für Apps:** [docs/app-protocol.md](docs/app-protocol.md)
-- **Katalog:** `catalog/<id>.yaml`
-- **Module (Seiten einer App in Core):** `app/Modules/<App>/`, eingetragen in `config/pk95.php`
+- **Einrichtung von Hand, Datenablage, Reverse Proxy:** [docs/lxc-setup.md](docs/lxc-setup.md)
+- **Zertifikate für andere Anwendungen (certsync):** [docs/certsync.md](docs/certsync.md)
+- **Vertrag zwischen Core und den Apps:** [docs/app-protocol.md](docs/app-protocol.md)
+- **Entwicklung, Demo-Modus, Release, Stand:** [docs/development.md](docs/development.md)
 
 ## Entwicklung
 
@@ -126,53 +181,8 @@ php artisan serve
 php artisan test
 ```
 
-Ohne Docker-Socket läuft die Oberfläche trotzdem. Sie meldet dann „Docker ist nicht erreichbar“.
+Zum Ausprobieren ohne Docker: `composer demo` startet Core auf http://127.0.0.1:18099 mit Beispieldaten
+(Benutzer `demo`, Passwort `pk95-demo-2026`). Alle Screenshots oben stammen aus diesem Demo-Modus. Mehr in
+[docs/development.md](docs/development.md).
 
-### Demo-Modus
-
-```bash
-composer demo        # oder: php artisan pk95:demo [--port=18099] [--host=127.0.0.1]
-```
-
-Startet Core auf http://127.0.0.1:18099 mit Beispieldaten der erfundenen Muster GmbH. Docker, Proxmox und die
-App-Container werden dafür nicht gebraucht. Alle Apps mit Core-Modul laufen (Proxy, DNS, DynDNS, AD, File, Time,
-Uptime, ProxApps), dazu Ereignisse, Benachrichtigungskanäle, Sicherungen und die Automatik. Anmeldung: Benutzer `demo`,
-Passwort `pk95-demo-2026`. Die Anmeldeseite zeigt beides im Demo-Modus an.
-
-- Eingeschaltet wird er nur mit `PK95_DEMO=1` (`1`, `true`, `yes`, `on`). Das setzt `pk95:demo` selbst, `.env`
-  bleibt unberührt. Dann beantwortet `App\Demo\DemoBackend` jede HTTP-Anfrage von Core: Docker über
-  `App\Demo\DemoDocker` (alle Container laufen), die App-APIs über `app/Demo/Apps/*Demo.php`. Andere Ziele wie
-  Registries oder Benachrichtigungsdienste bekommen eine leere Antwort, nichts verlässt den Rechner.
-- Schreibende Aktionen melden Erfolg, ändern aber nichts. Jobs laufen synchron (`QUEUE_CONNECTION=sync`).
-- Die Daten liegen in `storage/demo/` (SQLite, App-Schlüssel; per `storage/demo/.gitignore` ignoriert). Bei jedem
-  Start wird die Datenbank neu angelegt (`database/seeders/DemoSeeder.php`), damit alle Zeiten aktuell sind.
-- Eine neue App bekommt ihre Demo-Daten in `app/Demo/Apps/<App>Demo.php` (eingetragen in `DemoBackend::APPS`)
-  und einen Test in `tests/Feature/Demo/`.
-
-**Release:** Ein Git-Tag `v1.2.3` baut das Image als `1.2.3`, `1.2` und `latest`, mit der Version im Image
-(`PK95_VERSION`). Pushes auf `main` bauen nur `main` und `sha-…`, laufende Installationen bekommen davon nichts.
-
-```bash
-git tag v1.2.3 && git push origin v1.2.3
-```
-
-## Stand
-
-- [x] Phase 1: Grundgerüst: Setup/Login, Katalog, Container-Lebenszyklus über die Docker API, dynamische Seitenleiste, Modul-Schnittstelle
-- [x] Phase 2: PK95 Uptime anbinden (Core-Modus in der App, Modul `Uptime`)
-- [x] Phase 3: Ereignisse und zentrale Benachrichtigungen (Telegram, E-Mail, ntfy, Webhook), Update-Prüfung
-  gegen die Registry mit Regeln und Rückkehr bei Fehlern, Sicherungen der App-Volumes mit Wiederherstellung
-- [x] Phase 4: ProxApps anbinden (alle Seiten über eine Komponenten-Brücke)
-- [x] Phase 5: PK95 Proxy containerisieren und anbinden (Modul `Proxy`, Core-Modus im Panel)
-- [x] Automatik: Mit ProxApps ausgerollte Apps bekommen einen Proxy-Host (aktiv, sobald DNS passt), einen
-  DNS-Eintrag in PK95 DNS (A/AAAA: gleiche Domain → LAN-IP des Proxy, dort als „von Core“ markiert) und
-  Monitore in PK95 Uptime; beim Entfernen
-  räumt Core alles wieder ab
-- [x] Phase 6: PK95 DNS anbinden (DNS-Filter wie AdGuard Home / Pi-hole, Repo pk95dns, Modul `Dns`;
-  verschlüsselte Upstreams über DoH, DoH3, DoQ und DoT)
-- [x] PK95 DNS als vollwertiger DNS-Server: eigene Zonen und Einträge (A, AAAA, CNAME, MX, TXT, SRV, PTR) unter
-  „DNS-Einträge“; das Modul braucht PK95 DNS ab 1.1.0
-- [x] Core aktualisiert sich selbst: unter Apps → PK95 Core, mit Rückkehr zur vorigen Version, wenn die neue
-  nicht startet
-- [x] PK95 Time anbinden (NTP-Server mit chrony auf eigener IP, Repo pk95time, Modul `Time`): Zeitquellen,
-  Clients, Anleitungen für Windows, Linux, macOS und Router, DNS-Eintrag in PK95 DNS
+Neue App: `catalog/<id>.yaml`, ein Modul in `app/Modules/<App>/` und der Eintrag in `config/pk95.php`.
