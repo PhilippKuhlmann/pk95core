@@ -4,12 +4,14 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "ui-kit": "vite build -c ui-kit/vite.config.js && php artisan pk95:ui-kit"
     },
     "devDependencies": {
         "@simplewebauthn/browser": "^14.2.0",
         "@tailwindcss/forms": "^0.5.11",
         "@tailwindcss/vite": "^4.0.0",
+        "alpinejs": "^3.17.6",
         "concurrently": "^10.0.3",
         "laravel-vite-plugin": "^3.1",
         "tailwindcss": "^4.0.0",
