@@ -1,0 +1,24 @@
+/*
+ * The stylesheet of the standalone interfaces (ui-kit/dist/pk95.css). Tailwind scans Core's
+ * views and the UI kit, so every class Core uses is in it; an app that needs more classes builds
+ * its own CSS from ui-kit/src/theme.css (see ui-kit/README.md).
+ */
+@import 'tailwindcss';
+
+@plugin '@tailwindcss/forms';
+
+@source "../../resources/views";
+@source "../../app/Modules";
+@source "../../app/Livewire";
+@source "./";
+@source "../templates";
+/* Utilities the app pages need often, also where Core has no example. */
+@source inline("{sm:,md:,lg:,xl:,2xl:,}grid-cols-{1,2,3,4,5,6,7,8,9,10,11,12}");
+@source inline("{sm:,md:,lg:,xl:,2xl:,}col-span-{1,2,3,4,5,6,7,8,9,10,11,12,full}");
+@source inline("{sm:,md:,lg:,xl:,}{hidden,block,flex,inline-flex,grid,table-cell,table-row}");
+@source inline("{m,mx,my,mt,mb,ml,mr,p,px,py,pt,pb,pl,pr,gap,gap-x,gap-y,space-y,space-x}-{0,0.5,1,1.5,2,2.5,3,4,5,6,8,10,12,16}");
+@source inline("{w,h,min-w,max-w,min-h}-{4,5,6,8,10,12,16,20,24,32,40,48,56,64,72,80,96,full,screen,xs,sm,md,lg,xl,2xl,3xl,4xl,5xl,6xl,7xl}");
+@source inline("{text,bg,border}-{gray,cerulean,green,amber,red,rose}-{50,100,200,300,400,500,600,700,800,900,950}");
+@source inline("dark:{text,bg,border}-{gray,cerulean,green,amber,red,rose}-{50,100,200,300,400,500,600,700,800,900,950}");
+
+@import './theme.css';
