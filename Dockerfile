@@ -14,6 +14,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY resources resources
+COPY ui-kit/src ui-kit/src
 COPY app/Livewire app/Livewire
 COPY app/Modules app/Modules
 COPY vite.config.js .gitignore ./
