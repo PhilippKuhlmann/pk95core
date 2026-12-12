@@ -12,6 +12,7 @@ use App\Modules\Proxy\Daily;
 use App\Modules\Proxy\ErrorPages;
 use App\Modules\Proxy\Fmt;
 use App\Modules\Proxy\Hosts;
+use App\Modules\Proxy\Maintenance;
 use App\Modules\Proxy\Overview;
 use App\Modules\Proxy\ProxyModule;
 use App\Modules\Proxy\Security;
@@ -526,6 +527,30 @@ class ProxyModuleTest extends FeatureTestCase
             // @js() inside <x-…> attributes is not compiled and would end up as broken JS
             $response->assertDontSee('@js(', false);
         }
+    }
+
+    public function test_maintenance_splits_findings_into_panel_and_caddy(): void
+    {
+        $d = ['go_version' => 'go1.26.12', 'modules' => [['path' => 'modernc.org/sqlite', 'version' => 'v1.61.1']],
+            'caddy_go_version' => 'go1.26.12', 'caddy_modules' => [['path' => 'github.com/go-jose/go-jose/v3', 'version' => 'v3.0.4']],
+            'vulns' => ['checked_at' => 1000, 'caddy_checked' => true, 'vulns' => [
+                ['id' => 'GO-2026-1', 'module' => 'stdlib', 'version' => '1.26.11'],
+                ['id' => 'GO-2026-2', 'module' => 'github.com/go-jose/go-jose/v3', 'version' => 'v3.0.4', 'component' => 'caddy'],
+                ['id' => 'GO-2026-3', 'module' => 'stdlib', 'version' => '1.26.11', 'component' => 'pk95proxy'],
+            ]]];
+
+        [$panel, $caddy] = Maintenance::components($d);
+        $this->assertSame('PK95 Proxy', $panel['name']);
+        $this->assertSame(['GO-2026-1', 'GO-2026-3'], array_column($panel['vulns'], 'id'));
+        $this->assertSame('Caddy', $caddy['name']);
+        $this->assertSame(['GO-2026-2'], array_column($caddy['vulns'], 'id'));
+        $this->assertSame(1000, $caddy['checked_at']);
+
+        // before PK95 Proxy 1.12.2: no Caddy box, every finding belongs to the panel
+        unset($d['caddy_go_version'], $d['caddy_modules'], $d['vulns']['caddy_checked']);
+        $d['vulns']['vulns'] = array_map(fn ($v) => array_diff_key($v, ['component' => 1]), $d['vulns']['vulns']);
+        $this->assertCount(1, $only = Maintenance::components($d));
+        $this->assertCount(3, $only[0]['vulns']);
     }
 
     public function test_hosts_are_cards_below_md_and_a_table_from_md_on(): void

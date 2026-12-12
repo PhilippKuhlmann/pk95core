@@ -613,14 +613,19 @@ class ProxyDemo extends DemoApp
             ],
             'queued' => false,
             'policy' => ['os' => 'off', 'caddy' => false, 'panel' => false],
-            'go_version' => 'go1.26.11',
+            'go_version' => 'go1.26.12',
             'modules' => [
                 ['path' => 'github.com/caddyserver/caddy/v2', 'version' => 'v2.11.4'], ['path' => 'github.com/corazawaf/coraza/v3', 'version' => 'v3.8.1'],
                 ['path' => 'github.com/oschwald/maxminddb-golang/v2', 'version' => 'v2.1.0'], ['path' => 'golang.org/x/crypto', 'version' => 'v0.59.0'],
                 ['path' => 'golang.org/x/net', 'version' => 'v0.47.0'], ['path' => 'golang.org/x/sys', 'version' => 'v0.38.0'],
                 ['path' => 'modernc.org/sqlite', 'version' => 'v1.40.1'], ['path' => 'github.com/google/nftables', 'version' => 'v0.3.0'],
             ],
-            'vulns' => ['checked_at' => $now - 5 * 3_600_000 - 1_260_000, 'vulns' => []],
+            'caddy_go_version' => 'go1.26.12',
+            'caddy_modules' => [
+                ['path' => 'github.com/caddyserver/caddy/v2', 'version' => 'v2.11.9'], ['path' => 'github.com/klauspost/compress', 'version' => 'v1.20.5'],
+                ['path' => 'go.opentelemetry.io/otel', 'version' => 'v1.48.0'],
+            ],
+            'vulns' => ['checked_at' => $now - 5 * 3_600_000 - 1_260_000, 'caddy_checked' => true, 'vulns' => []],
             'geoip_date' => $geoip,
             'core_mode' => true,
         ];
