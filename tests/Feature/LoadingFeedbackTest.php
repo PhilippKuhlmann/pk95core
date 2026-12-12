@@ -56,6 +56,8 @@ class LoadingFeedbackTest extends FeatureTestCase
         $html = $this->render('<x-loading-area target="setRange, host" class="mt-2"><p>Daten</p></x-loading-area>');
         $this->assertMatchesRegularExpression('/<div class="loading-area mt-2" wire:loading\.delay\.short\.attr="aria-busy" wire:target="setRange, host" data-loading-area>/', $html);
         $this->assertStringContainsString('wire:target="a, b"', $this->render('<x-loading-area :target="[\'a\', \'b\']">x</x-loading-area>'));
+        // :spinner="false" only dims: no corner spinner on top of the content
+        $this->assertStringContainsString('class="loading-area loading-quiet"', $this->render('<x-loading-area target="a" :spinner="false">x</x-loading-area>'));
 
         try {
             $this->render('<x-loading-area target=" ">x</x-loading-area>');
