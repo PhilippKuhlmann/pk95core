@@ -138,6 +138,8 @@ class AppsPageTest extends FeatureTestCase
     {
         $html = Livewire::test(Index::class)->html();
         $this->assertStringContainsString('wire:target="checkAll" data-loading-area', $html, 'the figures');
+        // the figures only dim: the button's icon spins, a corner spinner would sit on the third tile
+        $this->assertMatchesRegularExpression('/class="loading-area loading-quiet[^"]*"[^>]*wire:target="checkAll"/', $html);
         $this->assertStringContainsString('wire:target="activate" data-loading-area', $html, 'the available apps');
 
         $this->installed('demo', InstalledApp::RUNNING);

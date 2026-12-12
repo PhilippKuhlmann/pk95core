@@ -23,7 +23,7 @@
     {{-- figures and the two update buttons: the figures are a grid of their own, the buttons go
          below them and only stand beside them from xl on; labels wrap instead of being cut --}}
     <div class="m-3 grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center" data-app-figures>
-        <x-loading-area target="checkAll" class="grid min-w-0 grid-cols-3 gap-2 sm:gap-3">
+        <x-loading-area target="checkAll" :spinner="false" class="grid min-w-0 grid-cols-3 gap-2 sm:gap-3">
             <div class="{{ $tile }}" data-figure="installed">
                 <span class="{{ $tileIcon }} bg-cerulean-50 text-cerulean-600 dark:bg-gray-700 dark:text-cerulean-400"><x-icon name="apps" class="h-4 w-4" sw="1.8" /></span>
                 <span class="flex min-w-0 flex-col">
