@@ -14,7 +14,7 @@ export function registerProxyMap(Alpine) {
         world: null,
 
         async init() {
-            try { if (localStorage.getItem('proxypanel-map') === 'europe') this.view = 'europe'; } catch (e) { /* optional */ }
+            try { if ((localStorage.getItem('pk95proxy-map') ?? localStorage.getItem('proxypanel-map')) === 'europe') this.view = 'europe'; } catch (e) { /* optional */ }
             try {
                 worldData ??= fetch('/modules/proxy/world.json').then((r) => {
                     if (!r.ok) throw new Error(`Fehler ${r.status}`);
@@ -29,7 +29,7 @@ export function registerProxyMap(Alpine) {
 
         setView(v) {
             this.view = v;
-            try { localStorage.setItem('proxypanel-map', v); } catch (e) { /* optional */ }
+            try { localStorage.setItem('pk95proxy-map', v); localStorage.removeItem('proxypanel-map'); } catch (e) { /* optional */ }
             if (this.world) this.draw();
         },
 

@@ -361,7 +361,7 @@
                         <x-input.checkbox label="Pakete beim Einrichten aktualisieren (apt upgrade)" wire:model="v.apt_upgrade" />
                         <x-input.checkbox label="Container bei Fehlschlag automatisch entfernen" hilfe="Sonst bleibt er zur Fehlersuche bestehen." wire:model="v.destroy_on_failure" />
                     </div>
-                    <x-field label="Tags" for="f-tags" feld="tags" hilfe="Durch Semikolon getrennt. „proxapps“ wird immer gesetzt.">
+                    <x-field label="Tags" for="f-tags" feld="tags" hilfe="Durch Semikolon getrennt. „pk95proxapps“ wird immer gesetzt.">
                         <x-input.text id="f-tags" feld="tags" wire:model="v.tags" class="mt-1 w-full font-mono" />
                     </x-field>
                     <x-field label="Root-Passwort" for="f-rootpw" feld="root_password" hilfe="Leer lassen: Anmeldung nur per SSH-Schlüssel.">
@@ -458,7 +458,7 @@
                     <x-kv label="Vorlage" :value="$templateLabel" />
                 </table>
                 <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
-                    PK95 ProxApps legt einen neuen Container mit dem Tag <span class="font-mono">proxapps</span> an und verändert keine bestehenden Gäste.
+                    PK95 ProxApps legt einen neuen Container mit dem Tag <span class="font-mono">pk95proxapps</span> an und verändert keine bestehenden Gäste.
                 </p>
             </x-panel>
         </aside>

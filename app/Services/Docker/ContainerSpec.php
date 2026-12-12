@@ -85,7 +85,7 @@ final class ContainerSpec
 
     /**
      * A catalog env value; "{setting:key|default}" comes from Core's settings, the default when
-     * the setting is empty (e.g. PROXYPANEL_CERTS_GID: "{setting:proxy_certs_gid|2001}").
+     * the setting is empty (e.g. PK95PROXY_CERTS_GID: "{setting:proxy_certs_gid|2001}").
      */
     public static function envValue(string $value): string
     {

@@ -505,7 +505,7 @@ class ProxyDemo extends DemoApp
     {
         $now = self::nowMs();
         $cert = fn (int $id, string $domain, string $note, int $age, int $left) => ['id' => $id, 'domain' => $domain, 'note' => $note,
-            'created_at' => $now - $age * 86_400_000, 'path' => '/var/lib/proxypanel/acme-export/'.$domain,
+            'created_at' => $now - $age * 86_400_000, 'path' => '/var/lib/pk95proxy/acme-export/'.$domain,
             'status' => ['not_before' => self::agoTs((90 - $left) * 86400), 'not_after' => self::agoTs(-$left * 86400), 'issuer' => "Let's Encrypt",
                 'fingerprint' => strtoupper(substr(hash('sha256', $domain), 0, 40)), 'updated_at' => $now - (90 - $left) * 86_400_000]];
 
@@ -599,7 +599,7 @@ class ProxyDemo extends DemoApp
                 'checked_at' => $now - 3 * 3_600_000 - 720_000, 'debian' => '13.2', 'kernel' => '6.17.2-1-pve', 'running' => '',
                 'components' => [
                     ['name' => 'Caddy', 'package' => 'caddy', 'installed' => 'v2.11.4'],
-                    ['name' => 'PK95 Proxy', 'package' => 'proxypanel', 'installed' => self::VERSION.' (go1.26.11)'],
+                    ['name' => 'PK95 Proxy', 'package' => 'pk95proxy', 'installed' => self::VERSION.' (go1.26.11)'],
                     ['name' => 'Coraza (WAF)', 'package' => 'coraza', 'installed' => 'v2.6.2'],
                     ['name' => 'OWASP CRS', 'package' => 'crs', 'installed' => '4.25.0'],
                 ],

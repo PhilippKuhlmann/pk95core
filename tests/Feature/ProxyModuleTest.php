@@ -348,7 +348,7 @@ class ProxyModuleTest extends FeatureTestCase
             'GET /api/certificates' => Http::response(['hosts' => [['host_id' => 1, 'domain' => 'app.example.de', 'kind' => 'proxy', 'enabled' => true,
                 'status' => 'ok', 'source' => 'auto', 'issuer' => "Let's Encrypt", 'not_after' => now()->getTimestamp() + 5 * 86400]], 'custom' => []]),
             'GET /api/acme-certs' => Http::response([['id' => 7, 'domain' => 'mail.example.de', 'note' => 'Mailserver', 'created_at' => $now,
-                'path' => '/var/lib/proxypanel/acme-export/mail.example.de', 'status' => ['issuer' => "Let's Encrypt", 'not_after' => now()->getTimestamp() + 80 * 86400]], ...$this->extraAcme]),
+                'path' => '/var/lib/pk95proxy/acme-export/mail.example.de', 'status' => ['issuer' => "Let's Encrypt", 'not_after' => now()->getTimestamp() + 80 * 86400]], ...$this->extraAcme]),
             'GET /api/acme-certs/7/fullchain.pem' => Http::response("-----BEGIN CERTIFICATE-----\n", 200,
                 ['Content-Type' => 'application/x-pem-file', 'Content-Disposition' => 'attachment; filename="mail.example.de.fullchain.pem"']),
             'GET /api/error-pages' => Http::response(['defaults' => array_fill_keys(array_keys(ErrorPages::GROUPS), ['title' => 'Standard', 'text' => 'Text']),
@@ -1322,9 +1322,9 @@ class ProxyModuleTest extends FeatureTestCase
     /** The proxy container as Docker reports it, with or without the folder on the LXC. */
     private function proxyContainer(bool $withBind): void
     {
-        $mounts = [['Type' => 'volume', 'Source' => 'pk95-proxy-data', 'Target' => '/var/lib/proxypanel']];
+        $mounts = [['Type' => 'volume', 'Source' => 'pk95-proxy-data', 'Target' => '/var/lib/pk95proxy']];
         if ($withBind) {
-            $mounts[] = ['Type' => 'bind', 'Source' => '/srv/pk95/certs', 'Target' => '/var/lib/proxypanel/acme-export'];
+            $mounts[] = ['Type' => 'bind', 'Source' => '/srv/pk95/certs', 'Target' => '/var/lib/pk95proxy/acme-export'];
         }
         $this->docker['containers']['cid-pk95-proxy'] = ['Id' => 'cid-pk95-proxy', 'Name' => 'pk95-proxy', 'running' => true,
             'spec' => ['Image' => 'ghcr.io/philippkuhlmann/pk95-proxy:latest', 'HostConfig' => ['Mounts' => $mounts]]];
@@ -1342,7 +1342,7 @@ class ProxyModuleTest extends FeatureTestCase
         $this->assertStringContainsString('data-host-path', $html);
         $this->assertStringContainsString('/srv/pk95/certs/mail.example.de/fullchain.pem', $html);
         $this->assertStringContainsString('/srv/pk95/certs/mail.example.de/privkey.pem', $html);
-        $this->assertStringNotContainsString('/var/lib/proxypanel/acme-export/mail.example.de/fullchain.pem', $html);
+        $this->assertStringNotContainsString('/var/lib/pk95proxy/acme-export/mail.example.de/fullchain.pem', $html);
         // scp once and as a cron line, with the user certsync that has to exist on the LXC
         $this->assertStringContainsString('scp certsync@192.168.10.50:/srv/pk95/certs/mail.example.de/fullchain.pem ./', $html);
         $this->assertStringContainsString('scp certsync@192.168.10.50:/srv/pk95/certs/mail.example.de/privkey.pem ./', $html);
@@ -1357,7 +1357,7 @@ class ProxyModuleTest extends FeatureTestCase
         Settings::put('automation_lan_ip', '192.168.10.50');
         $this->proxyContainer(withBind: true);
         $this->extraAcme = [['id' => 8, 'domain' => 'test1.example.de', 'note' => '', 'created_at' => 1,
-            'path' => '/var/lib/proxypanel/acme-export/test1.example.de', 'status' => ['issuer' => "Let's Encrypt", 'not_after' => now()->getTimestamp() + 80 * 86400]]];
+            'path' => '/var/lib/pk95proxy/acme-export/test1.example.de', 'status' => ['issuer' => "Let's Encrypt", 'not_after' => now()->getTimestamp() + 80 * 86400]]];
 
         $html = $this->get(route('apps.page', [$this->installed, 'certificates']))->assertOk()->getContent();
 
@@ -1402,7 +1402,7 @@ class ProxyModuleTest extends FeatureTestCase
         $this->assertStringContainsString('Erstelle PK95 Proxy einmal neu', $html);
         $this->assertStringContainsString(route('apps.show', $this->installed), $html);
         // until then the files are only in the container
-        $this->assertStringContainsString('/var/lib/proxypanel/acme-export/mail.example.de/fullchain.pem', $html);
+        $this->assertStringContainsString('/var/lib/pk95proxy/acme-export/mail.example.de/fullchain.pem', $html);
         $this->assertStringNotContainsString('data-scp', $html);
     }
 

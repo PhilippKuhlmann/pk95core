@@ -5,7 +5,7 @@ namespace App\Modules\Proxy;
 use App\Modules\Module;
 
 /**
- * PK95 Proxy (repo proxypanel): Caddy reverse proxy with hosts, streams, certificates,
+ * PK95 Proxy (repo pk95proxy): Caddy reverse proxy with hosts, streams, certificates,
  * access lists, security and statistics. Pages call the panel's JSON API (/api/…).
  */
 class ProxyModule extends Module

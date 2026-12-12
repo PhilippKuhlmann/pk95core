@@ -433,7 +433,7 @@ class ProxAppsDemo extends DemoApp
             'id' => 1,
             'name' => 'Proxmox-Cluster Musterstadt',
             'url' => 'https://192.168.10.2:8006',
-            'token_id' => 'proxapps@pve!pk95',
+            'token_id' => 'pk95proxapps@pve!pk95',
             'tls_mode' => 'pin',
             'fingerprint' => implode(':', str_split($hex, 2)),
             'pin' => null,
@@ -539,7 +539,7 @@ class ProxAppsDemo extends DemoApp
 
     private function deployerKey(): string
     {
-        return 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI'.substr(base64_encode(self::rng('proxapps-deployer')->getBytes(33)), 0, 43).' proxapps-deployer';
+        return 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI'.substr(base64_encode(self::rng('pk95proxapps-deployer')->getBytes(33)), 0, 43).' pk95proxapps-deployer';
     }
 
     private function adminKey(): string
@@ -856,7 +856,7 @@ class ProxAppsDemo extends DemoApp
             $finished = $started->copy()->addSeconds(180 + $packages * 9);
             $out[] = [
                 'id' => $id, 'deployment_id' => $deployment, 'status' => $status, 'trigger' => $trigger, 'step' => $status === 'success' ? 'u_cleanup' : 'u_rollback',
-                'snapshot' => 'proxapps_upd_'.$started->format('Ymd_His'), 'snapshot_exists' => $kept,
+                'snapshot' => 'pk95proxapps_upd_'.$started->format('Ymd_His'), 'snapshot_exists' => $kept,
                 'from_version' => $from, 'to_version' => $to, 'os_packages' => $packages, 'error' => $error,
                 'started_at' => $started->toIso8601String(), 'finished_at' => $finished->toIso8601String(),
                 'created_at' => $started->toIso8601String(), 'updated_at' => $finished->toIso8601String(),
@@ -898,7 +898,7 @@ class ProxAppsDemo extends DemoApp
             ['task', 'create', 'Total bytes read: 539238400 (515MiB, 172MiB/s)'],
             ['task', 'create', 'Detected container architecture: amd64'],
             ['task', 'create', 'TASK OK'],
-            ['info', 'create', 'Tags gesetzt: proxapps, pk95'],
+            ['info', 'create', 'Tags gesetzt: pk95proxapps, pk95'],
             ['step', 'start', '── Container starten'],
             ['info', 'start', 'Container läuft.'],
             ['step', 'network', '── Netzwerk & SSH'],
@@ -933,7 +933,7 @@ class ProxAppsDemo extends DemoApp
         if ($d['status'] === 'removed') {
             array_push($lines,
                 ['step', 'r_check', '── Prüfungen'],
-                ['info', 'r_check', "CT {$vmid} trägt den Tag proxapps und heißt {$d['hostname']} – passt."],
+                ['info', 'r_check', "CT {$vmid} trägt den Tag pk95proxapps und heißt {$d['hostname']} – passt."],
                 ['step', 'r_stop', '── Container stoppen'],
                 ['info', 'r_stop', "Fahre CT {$vmid} herunter …"],
                 ['task', 'r_stop', 'TASK OK'],
