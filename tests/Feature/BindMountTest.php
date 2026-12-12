@@ -42,24 +42,24 @@ class BindMountTest extends FeatureTestCase
     {
         $proxy = (new Catalog(base_path('catalog')))->get('proxy');
 
-        $this->assertSame([['source' => '/srv/pk95/certs', 'target' => '/var/lib/proxypanel/acme-export', 'create' => true]], $proxy->binds);
+        $this->assertSame([['source' => '/srv/pk95/certs', 'target' => '/var/lib/pk95proxy/acme-export', 'create' => true]], $proxy->binds);
         $spec = ContainerSpec::for($proxy, 'latest', 'token');
         $mounts = $spec['HostConfig']['Mounts'];
         // the volume data and, deeper, the folder on the LXC on top of it (Docker mounts by depth)
-        $this->assertContains(['Type' => 'volume', 'Source' => 'pk95-proxy-data', 'Target' => '/var/lib/proxypanel'], $mounts);
-        $this->assertContains(['Type' => 'bind', 'Source' => '/srv/pk95/certs', 'Target' => '/var/lib/proxypanel/acme-export',
+        $this->assertContains(['Type' => 'volume', 'Source' => 'pk95-proxy-data', 'Target' => '/var/lib/pk95proxy'], $mounts);
+        $this->assertContains(['Type' => 'bind', 'Source' => '/srv/pk95/certs', 'Target' => '/var/lib/pk95proxy/acme-export',
             'BindOptions' => ['CreateMountpoint' => true]], $mounts);
 
         // the group of the exported files: setting proxy_certs_gid, 2001 by default
-        $this->assertContains('PROXYPANEL_CERTS_GID=2001', $spec['Env']);
+        $this->assertContains('PK95PROXY_CERTS_GID=2001', $spec['Env']);
         Settings::put('proxy_certs_gid', 3005);
-        $this->assertContains('PROXYPANEL_CERTS_GID=3005', ContainerSpec::for($proxy, 'latest', 'token')['Env']);
+        $this->assertContains('PK95PROXY_CERTS_GID=3005', ContainerSpec::for($proxy, 'latest', 'token')['Env']);
         Settings::put('proxy_certs_gid', '');
-        $this->assertContains('PROXYPANEL_CERTS_GID=2001', ContainerSpec::for($proxy, 'latest', 'token')['Env']);
+        $this->assertContains('PK95PROXY_CERTS_GID=2001', ContainerSpec::for($proxy, 'latest', 'token')['Env']);
         // an invalid gid would keep the container from starting: the default instead
         foreach ([500, 'abc', 70000] as $invalid) {
             Settings::put('proxy_certs_gid', $invalid);
-            $this->assertContains('PROXYPANEL_CERTS_GID=2001', ContainerSpec::for($proxy, 'latest', 'token')['Env'], (string) $invalid);
+            $this->assertContains('PK95PROXY_CERTS_GID=2001', ContainerSpec::for($proxy, 'latest', 'token')['Env'], (string) $invalid);
         }
         $this->assertSame('plain', ContainerSpec::envValue('plain'));
     }

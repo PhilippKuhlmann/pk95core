@@ -36,7 +36,7 @@
                             @endforeach
                         </datalist>
                     </x-field>
-                    <x-field label="Standard-Tags" for="s-tags" feld="default_tags" hilfe="Kleinbuchstaben, durch Semikolon getrennt. „proxapps“ wird immer gesetzt.">
+                    <x-field label="Standard-Tags" for="s-tags" feld="default_tags" hilfe="Kleinbuchstaben, durch Semikolon getrennt. „pk95proxapps“ wird immer gesetzt.">
                         <x-input.text id="s-tags" feld="default_tags" wire:model="default_tags" class="mt-1 w-full font-mono" />
                     </x-field>
                     <div class="flex flex-col gap-1 sm:col-span-2">

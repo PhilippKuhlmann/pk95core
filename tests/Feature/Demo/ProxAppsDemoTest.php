@@ -112,7 +112,7 @@ class ProxAppsDemoTest extends DemoTestCase
         $this->renderPage('proxapps', 'connections')
             ->assertSee('Proxmox-Cluster Musterstadt')
             ->assertSee('https://192.168.10.2:8006')
-            ->assertSee('proxapps@pve!pk95')
+            ->assertSee('pk95proxapps@pve!pk95')
             ->assertSee('1 laufend')
             ->call('test', 1)
             ->assertDispatched('notice', kind: 'success');

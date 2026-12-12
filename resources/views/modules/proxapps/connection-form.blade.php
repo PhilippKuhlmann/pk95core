@@ -28,7 +28,7 @@
                 </div>
                 <div class="flex flex-col">
                     <x-input.label for="f-token" value="Token-ID" required />
-                    <x-input.text id="f-token" feld="token_id" wire:model="token_id" class="mt-1 w-full font-mono text-sm" placeholder="proxapps@pve!deploy" autocomplete="off" />
+                    <x-input.text id="f-token" feld="token_id" wire:model="token_id" class="mt-1 w-full font-mono text-sm" placeholder="pk95proxapps@pve!deploy" autocomplete="off" />
                     <x-input.fehler feld="token_id" />
                 </div>
                 <div class="flex flex-col">
@@ -42,7 +42,7 @@
                 </div>
                 <div class="flex flex-col sm:col-span-2">
                     <x-input.label for="f-pool" value="Ressourcenpool (optional)" />
-                    <x-input.text id="f-pool" feld="pool" wire:model="pool" class="mt-1 w-full font-mono text-sm sm:max-w-xs" placeholder="proxapps" autocomplete="off" />
+                    <x-input.text id="f-pool" feld="pool" wire:model="pool" class="mt-1 w-full font-mono text-sm sm:max-w-xs" placeholder="pk95proxapps" autocomplete="off" />
                     <x-input.hilfe>Neue Container landen in diesem Pool. Dann braucht der Token Schreibrechte nur auf <span class="font-mono">/pool/&lt;name&gt;</span> – bestehende Gäste bleiben unantastbar.</x-input.hilfe>
                     <x-input.fehler feld="pool" />
                 </div>
@@ -108,12 +108,12 @@
                 <summary class="cursor-pointer font-medium text-gray-700 dark:text-gray-200">Wie lege ich das API-Token an?</summary>
                 <div class="mt-3 space-y-2 text-gray-600 dark:text-gray-300">
                     <p>Auf einem Proxmox-Node als root ausführen. Das Secret wird nur einmal angezeigt.</p>
-                    <pre class="overflow-x-auto rounded-lg bg-gray-950 p-3 font-mono text-xs leading-relaxed text-gray-200">pveum role add ProxApps --privs "VM.Allocate,VM.Audit,VM.Config.CPU,VM.Config.Memory,VM.Config.Disk,VM.Config.Network,VM.Config.Options,VM.PowerMgmt,VM.Snapshot,VM.Snapshot.Rollback,Datastore.AllocateSpace,Datastore.AllocateTemplate,Datastore.Audit,SDN.Use,SDN.Audit,Sys.Audit,Pool.Audit"
-pveum user add proxapps@pve --comment "PK95 ProxApps deployer"
-pveum user token add proxapps@pve deploy --privsep 1 --comment "PK95 ProxApps"
+                    <pre class="overflow-x-auto rounded-lg bg-gray-950 p-3 font-mono text-xs leading-relaxed text-gray-200">pveum role add PK95ProxApps --privs "VM.Allocate,VM.Audit,VM.Config.CPU,VM.Config.Memory,VM.Config.Disk,VM.Config.Network,VM.Config.Options,VM.PowerMgmt,VM.Snapshot,VM.Snapshot.Rollback,Datastore.AllocateSpace,Datastore.AllocateTemplate,Datastore.Audit,SDN.Use,SDN.Audit,Sys.Audit,Pool.Audit"
+pveum user add pk95proxapps@pve --comment "PK95 ProxApps deployer"
+pveum user token add pk95proxapps@pve deploy --privsep 1 --comment "PK95 ProxApps"
 # mit privsep gilt: Rechte = Benutzer-ACL ∩ Token-ACL, deshalb beide setzen
-pveum acl modify / --roles ProxApps --users proxapps@pve
-pveum acl modify / --roles ProxApps --tokens 'proxapps@pve!deploy'</pre>
+pveum acl modify / --roles PK95ProxApps --users pk95proxapps@pve
+pveum acl modify / --roles PK95ProxApps --tokens 'pk95proxapps@pve!deploy'</pre>
                     <p class="text-xs">
                         Enger geht es mit einzelnen Pfaden statt <span class="font-mono">/</span>: <span class="font-mono">/vms</span>,
                         <span class="font-mono">/storage/&lt;speicher&gt;</span>, <span class="font-mono">/sdn/zones/localnetwork</span>, <span class="font-mono">/nodes</span>.
