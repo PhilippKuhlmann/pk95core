@@ -54,32 +54,37 @@
                 </table>
             </x-panel>
 
-            <x-panel class="m-3">
-                <div class="{{ $card }}">PK95 Proxy</div>
-                @php $v = $d['vulns']; @endphp
-                <div class="mt-2 flex items-center gap-2 text-sm">
-                    <span class="h-2 w-2 rounded-full {{ Fmt::dot(($v['error'] ?? '') ? 'warn' : ($vulns ? 'bad' : (($v['checked_at'] ?? 0) ? 'good' : 'warn'))) }}"></span>
-                    {{ ($v['error'] ?? '') ?: (! ($v['checked_at'] ?? 0) ? 'Schwachstellenprüfung steht noch aus'
-                        : ($vulns ? Fmt::plural(count($vulns), 'bekannte Schwachstelle', 'bekannte Schwachstellen').' laut OSV'
-                        : 'Keine bekannten Schwachstellen laut OSV ('.Fmt::stamp($v['checked_at']).')')) }}
-                </div>
-                @if ($vulns)
-                    <ul class="mt-2 list-disc pl-5 text-xs">
-                        @foreach ($vulns as $x)
-                            <li><a href="https://osv.dev/vulnerability/{{ rawurlencode($x['id']) }}" target="_blank" rel="noopener noreferrer" class="text-cerulean-700 hover:underline dark:text-cerulean-300">{{ $x['id'] }}</a> in {{ $x['module'] }} {{ $x['version'] }}</li>
-                        @endforeach
-                    </ul>
-                    <p class="mt-2 text-xs text-gray-500">Behoben wird das mit einem neuen Image. PK95 Core installiert es nach deiner Update-Regel.</p>
-                @endif
-                <details class="mt-3">
-                    <summary class="cursor-pointer text-sm text-cerulean-700 dark:text-cerulean-300">Gebaut mit {{ $d['go_version'] }}, {{ count($d['modules']) }} Bibliotheken</summary>
-                    <table class="mt-2 w-full text-left text-xs">
-                        @foreach ($d['modules'] as $m)
-                            <tr><td class="py-0.5 pr-3">{{ $m['path'] }}</td><td class="py-0.5 font-mono">{{ $m['version'] }}</td></tr>
-                        @endforeach
-                    </table>
-                </details>
-            </x-panel>
+            <div>
+                @foreach ($components as $c)
+                    <x-panel class="m-3">
+                        <div class="{{ $card }}">{{ $c['name'] }}</div>
+                        <div class="mt-2 flex items-center gap-2 text-sm">
+                            <span class="h-2 w-2 rounded-full {{ Fmt::dot($c['error'] ? 'warn' : ($c['vulns'] ? 'bad' : ($c['checked_at'] ? 'good' : 'warn'))) }}"></span>
+                            {{ $c['error'] ?: (! $c['checked_at'] ? 'Schwachstellenprüfung steht noch aus'
+                                : ($c['vulns'] ? Fmt::plural(count($c['vulns']), 'bekannte Schwachstelle', 'bekannte Schwachstellen').' laut OSV'
+                                : 'Keine bekannten Schwachstellen laut OSV ('.Fmt::stamp($c['checked_at']).')')) }}
+                        </div>
+                        @if ($c['vulns'])
+                            <ul class="mt-2 list-disc pl-5 text-xs">
+                                @foreach ($c['vulns'] as $x)
+                                    <li><a href="https://osv.dev/vulnerability/{{ rawurlencode($x['id'] ?? '') }}" target="_blank" rel="noopener noreferrer" class="text-cerulean-700 hover:underline dark:text-cerulean-300">{{ $x['id'] ?? '' }}</a> in {{ $x['module'] ?? '' }} {{ $x['version'] ?? '' }}</li>
+                                @endforeach
+                            </ul>
+                            <p class="mt-2 text-xs text-gray-500">Behoben wird das mit einem neuen Image. PK95 Core installiert es nach deiner Update-Regel.</p>
+                        @endif
+                        @if ($c['go'])
+                            <details class="mt-3">
+                                <summary class="cursor-pointer text-sm text-cerulean-700 dark:text-cerulean-300">Gebaut mit {{ $c['go'] }}, {{ count($c['modules']) }} Bibliotheken</summary>
+                                <table class="mt-2 w-full text-left text-xs">
+                                    @foreach ($c['modules'] as $m)
+                                        <tr><td class="py-0.5 pr-3">{{ $m['path'] ?? '' }}</td><td class="py-0.5 font-mono">{{ $m['version'] ?? '' }}</td></tr>
+                                    @endforeach
+                                </table>
+                            </details>
+                        @endif
+                    </x-panel>
+                @endforeach
+            </div>
         </div>
 
         <x-panel class="m-3">
