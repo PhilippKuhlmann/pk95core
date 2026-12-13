@@ -19,7 +19,8 @@ templates are rendered from Core's Blade components, so they never drift from Co
 | `dist/icons.svg`, `dist/icons.json` | The icons (Heroicons outline): sprite and `name → path` |
 | `dist/logos/<app>.svg` | The logos of Core and of every app |
 | `templates/layout.html` | The page shell: top bar, sidebar, content, toasts, confirm dialog |
-| `templates/login.html` | The login page |
+| `templates/login.html` | The login page: password, "Angemeldet bleiben", passkey |
+| `templates/account.html` | `/account`: the passkeys of the user (behind "Passkeys" in the user menu) |
 | `templates/components.html` | Every building block on one page: page header, figures, notices, detail card, switchers, tabs, list, empty state, form, form dialog, confirm, toast |
 
 ## Using it in an app
@@ -93,8 +94,10 @@ document.addEventListener('alpine:init', () => {
   `PK95_UI_PASSWORD` (or `PK95_UI_PASSWORD_HASH`, bcrypt) and optionally `PK95_UI_USER`
   (default `admin`). Without it, `/` stays what it is today. Under Core nobody sets it, so
   nothing changes there.
-- **Login** `POST /login` (`username`, `password`, `csrf_token`), `POST /logout`. Session
-  cookie `HttpOnly`, `SameSite=Strict`, `Secure` behind HTTPS. Constant-time comparison and a
+- **Login** `POST /login` (`username`, `password`, `remember`, `csrf_token`), `POST /logout`.
+  Session cookie `HttpOnly`, `SameSite=Strict`, `Secure` behind HTTPS. `remember=1`
+  ("Angemeldet bleiben") keeps the session 30 days (`Max-Age`), otherwise it ends with the
+  browser. Constant-time comparison and a
   limit after failed logins. Every state-changing request checks the CSRF token (form field
   `csrf_token` or header `X-CSRF-Token`).
 - **The API stays as it is**: Core's token keeps working. The interface's own calls use the
@@ -104,6 +107,41 @@ document.addEventListener('alpine:init', () => {
 - German interface, texts as in Core. Light and dark, phone width (375 px) to desktop.
 - Documentation: a README section on running it standalone with the interface (`docker run` /
   compose and the variables), and dark/light screenshots of the interface.
+
+## Passkeys
+
+Every interface offers passkeys like Core: on the login page below "Anmelden" ("oder", then
+"Mit Passkey anmelden"; the browser also suggests the passkey in the user name field), and on
+`/account` (user menu → "Passkeys") a list to add and remove them. The markup is in
+`templates/login.html` and `templates/account.html`, the behaviour in `pk95.js`
+(`pk95PasskeyLogin`, `pk95Passkeys`). The app implements the server side:
+
+- **Address.** `PK95_UI_URL`, the HTTPS address of the interface (e.g.
+  `https://time.example.com`). Relying party id = its host, expected origin = its origin, name
+  `PK95 <App>`. Without it, or over plain HTTP, every passkey path answers `404` with
+  `{"error": "…"}`: the login page then shows no passkey button and `/account` says why.
+- **Library.** Go `github.com/go-webauthn/webauthn`, Python `webauthn` (py_webauthn). Discoverable
+  credentials (`residentKey: required`), `userVerification: preferred`, `attestation: none`.
+  Check origin, rp id, challenge and the signature counter.
+- **Storage** in the app's data volume, for the one interface user: credential id, public key,
+  sign count, transports, AAGUID, name (1–60 characters), `created_at`, `last_used_at`; a stable
+  random user handle. Never log keys, challenges or credentials.
+- **Challenges** live in the session, are single-use and expire after 5 minutes.
+
+| Request | Answer |
+|---|---|
+| `GET /login/passkey/options` | `{"options": PublicKeyCredentialRequestOptionsJSON}` (empty `allowCredentials`) |
+| `POST /login/passkey` `{credential, remember}` | Signed in: `{"redirect": "/"}`, sets `last_used_at`, `remember` as for the password. Unknown or invalid: `422 {"error": "…"}`. Counts against the failed-login limit (`429`) |
+| `GET /account/passkeys` | `[{id, name, authenticator, created_at, last_used_at}]`, times in Unix seconds (`last_used_at` `0` when unused), `authenticator` the AAGUID's name or `""` |
+| `GET /account/passkeys/options` | `{"options": PublicKeyCredentialCreationOptionsJSON}` (existing ones in `excludeCredentials`) |
+| `POST /account/passkeys` `{name, credential}` | `201`; invalid: `422 {"error": "…"}` |
+| `DELETE /account/passkeys/{id}` | `204` |
+| `POST /account/confirm` `{password}` | `204`; wrong: `422 {"error": "Das Passwort ist falsch."}`, rate-limited |
+
+The `/account/*` paths need the session (`401` without) and the CSRF token. Adding and removing
+also need the password confirmed in the last 15 minutes (a password login counts, a passkey login
+does not); otherwise they answer `423`, the page asks for the password, posts it to
+`/account/confirm` and repeats the request.
 
 ## Building the kit (in Core)
 

@@ -46,7 +46,7 @@
 
         <div class="flex shrink-0 items-center gap-1 max-[480px]:gap-0">
             <x-theme-toggle />
-            <x-nav.benutzermenue name="__USER__" initials="__USER_INITIALS__" logout="/logout">
+            <x-nav.benutzermenue name="__USER__" initials="__USER_INITIALS__" logout="/logout" account="/account">
                 <x-slot:csrf><input type="hidden" name="csrf_token" value="__CSRF__"></x-slot:csrf>
             </x-nav.benutzermenue>
         </div>

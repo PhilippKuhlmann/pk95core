@@ -1,7 +1,7 @@
 {{-- The user menu top right - button and dropdown (DokuVault markup, Flowbite replaced by Alpine).
-     The standalone interface of an app (UI kit) passes the name, its logout address and its CSRF
-     field, and has no profile or app links. --}}
-@props(['name' => null, 'initials' => null, 'logout' => null, 'csrf' => null])
+     The standalone interface of an app (UI kit) passes the name, its logout address, its CSRF
+     field and its passkey page (account), and has no app links. --}}
+@props(['name' => null, 'initials' => null, 'logout' => null, 'csrf' => null, 'account' => null])
 @php($username = $name ?? auth()->user()?->username)
 
 <div class="relative" x-data="{ offen: false }" x-on:click.outside="offen = false" x-on:keydown.escape.window="offen = false">
@@ -41,6 +41,15 @@
                 <x-dropdown-link :href="route('apps.index')">
                     <x-icon name="apps" class="h-4 w-4 shrink-0 text-gray-400" sw="1.5" />
                     Apps verwalten
+                </x-dropdown-link>
+            </li>
+        </ul>
+        @elseif ($account !== null)
+        <ul class="py-1">
+            <li>
+                <x-dropdown-link :href="$account">
+                    <x-icon name="key" class="h-4 w-4 shrink-0 text-gray-400" sw="1.5" />
+                    Passkeys
                 </x-dropdown-link>
             </li>
         </ul>

@@ -1,6 +1,7 @@
 /*
  * The script of the standalone interfaces (ui-kit/dist/pk95.js): Alpine plus the shared PK95
- * behaviour (theme toggle, tooltips, confirm dialog, form dialogs, toasts, combobox).
+ * behaviour (theme toggle, tooltips, confirm dialog, form dialogs, toasts, combobox) and the
+ * passkey sign-in and list (passkeys.js).
  *
  * An app registers its own Alpine components on "alpine:init" in a script loaded BEFORE this
  * one, and talks to its server with pk95.api() (sends the CSRF token of <meta name="csrf-token">).
@@ -8,6 +9,7 @@
 import Alpine from 'alpinejs';
 import './standalone.css';
 import { copyToClipboard, initThemeToggle, registerPk95, tooltip } from './pk95.js';
+import { registerPasskeys } from './passkeys.js';
 
 /** A toast at the bottom right: kind "success" (hides after 4 s) or "error" (stays). */
 function notice(kind, text) {
@@ -51,7 +53,10 @@ async function api(path, { method = 'GET', body, headers = {} } = {}) {
 
 window.pk95 = { api, notice, copy: copyToClipboard, tooltip };
 
-document.addEventListener('alpine:init', () => registerPk95(Alpine));
+document.addEventListener('alpine:init', () => {
+    registerPk95(Alpine);
+    registerPasskeys(Alpine);
+});
 document.addEventListener('DOMContentLoaded', initThemeToggle);
 
 window.Alpine = Alpine;
