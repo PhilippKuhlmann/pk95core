@@ -18,6 +18,35 @@ class UiKitTest extends FeatureTestCase
         }
     }
 
+    public function test_login_offers_remember_and_passkey_below_the_button(): void
+    {
+        $html = UiKitCommand::render('ui-kit.login');
+
+        $this->assertStringContainsString('name="remember"', $html);
+        $this->assertStringContainsString('autocomplete="username webauthn"', $html);
+        $this->assertStringContainsString('x-data="pk95PasskeyLogin"', $html);
+        // the passkey sits below the password form, behind "oder"
+        $this->assertGreaterThan(strpos($html, '</form>'), strpos($html, 'data-passkey-login'));
+        $this->assertStringContainsString('Mit Passkey anmelden', $html);
+    }
+
+    public function test_account_page_lists_passkeys_and_the_menu_links_to_it(): void
+    {
+        $account = UiKitCommand::render('ui-kit.account');
+        $this->assertStringContainsString('x-data="pk95Passkeys"', $account);
+        $this->assertStringContainsString('Passkey hinzufügen', $account);
+
+        $this->assertStringContainsString('href="/account"', UiKitCommand::render('ui-kit.layout'));
+    }
+
+    public function test_kit_script_registers_the_passkey_components(): void
+    {
+        $js = (string) file_get_contents(base_path('ui-kit/dist/pk95.js'));
+        foreach (['pk95PasskeyLogin', 'pk95Passkeys', '/login/passkey/options', '/account/passkeys'] as $needle) {
+            $this->assertStringContainsString($needle, $js);
+        }
+    }
+
     public function test_templates_are_static_html_with_placeholders(): void
     {
         foreach (UiKitCommand::TEMPLATES as $view) {

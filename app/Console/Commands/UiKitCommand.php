@@ -32,6 +32,7 @@ class UiKitCommand extends Command
         'layout.html' => 'ui-kit.layout',
         'login.html' => 'ui-kit.login',
         'components.html' => 'ui-kit.components',
+        'account.html' => 'ui-kit.account',
     ];
 
     private const FONT_MARKER = '/* PK95 UI kit: fonts */';
