@@ -28,6 +28,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
-        // An answer of the browser that does not fit (other address, old challenge) is no server error.
+        // An answer of the browser that does not fit (other address, old challenge) is no server error,
+        // and it stays out of the log: no part of a passkey answer is written anywhere.
+        $exceptions->dontReport(WebauthnException::class);
         $exceptions->render(fn (WebauthnException $e) => response()->json(['message' => 'Der Passkey wurde nicht angenommen.'], 422));
     })->create();

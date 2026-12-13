@@ -9,6 +9,7 @@ use CBOR\MapObject;
 use CBOR\NegativeIntegerObject;
 use CBOR\TextStringObject;
 use CBOR\UnsignedIntegerObject;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Testing\TestResponse;
 use Laravel\Passkeys\Passkey;
 use OpenSSLAsymmetricKey;
@@ -185,6 +186,14 @@ class PasskeyTest extends FeatureTestCase
         $this->credentialId = random_bytes(32);
         $this->postJson('/passkeys/login', ['credential' => $this->assertion($options(), $user)])->assertStatus(422);
         $this->assertGuest();
+    }
+
+    public function test_a_refused_passkey_stays_out_of_the_log(): void
+    {
+        Exceptions::fake();
+        // registration hands the library's exception through (sign-in turns it into a validation error)
+        $this->register($this->user(), 'https://evil.example.com')->assertStatus(422);
+        Exceptions::assertNothingReported();
     }
 
     public function test_registering_from_another_address_is_refused(): void
