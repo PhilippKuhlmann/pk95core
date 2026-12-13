@@ -97,7 +97,9 @@ document.addEventListener('alpine:init', () => {
 - **Login** `POST /login` (`username`, `password`, `remember`, `csrf_token`), `POST /logout`.
   Session cookie `HttpOnly`, `SameSite=Strict`, `Secure` behind HTTPS. `remember=1`
   ("Angemeldet bleiben") keeps the session 30 days (`Max-Age`), otherwise it ends with the
-  browser. Constant-time comparison and a
+  browser. Remembered sessions survive a restart (the nightly updates restart the container):
+  keep them in the data volume or database (file `0600`, replaced atomically), store only the
+  SHA-256 hash of the cookie, drop expired ones. Constant-time comparison and a
   limit after failed logins. Every state-changing request checks the CSRF token (form field
   `csrf_token` or header `X-CSRF-Token`).
 - **The API stays as it is**: Core's token keeps working. The interface's own calls use the
