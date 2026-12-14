@@ -30,6 +30,12 @@
             <form method="POST" action="/login">
                 <input type="hidden" name="csrf_token" value="__CSRF__">
 
+                <!-- PK95:DEMO (only in demo mode, PK95_DEMO=1) -->
+                <p class="mb-5 rounded-md bg-cerulean-50 px-3 py-2 text-sm text-cerulean-800 dark:bg-cerulean-950 dark:text-cerulean-200" data-demo-login>
+                    Demo-Modus: Benutzer <strong>demo</strong>, Passwort <strong>pk95-demo-2026</strong>
+                </p>
+                <!-- /PK95:DEMO -->
+
                 <!-- PK95:ERROR (only after a failed login) -->
                 <x-input.fehler art="banner" :messages="['__ERROR__']" />
                 <!-- /PK95:ERROR -->

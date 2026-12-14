@@ -83,6 +83,11 @@ class DashboardTest extends FeatureTestCase
         ]);
     }
 
+    public function test_no_demo_banner_outside_demo_mode(): void
+    {
+        $this->withSkeletons()->get('/')->assertOk()->assertDontSee('data-demo-banner', false);
+    }
+
     public function test_dashboard_has_a_status_line_lazy_tiles_and_app_cards(): void
     {
         InstalledApp::query()->where('app_id', 'dns')->update(['available_version' => '1.1.0']);

@@ -76,6 +76,9 @@
     <div class="mt-16 lg:ml-64" x-bind:class="{ 'lg:ml-0!': menuEin }"></div>
 
     <main class="lg:ml-64 pb-10" x-bind:class="{ 'lg:ml-0!': menuEin }">
+        <!-- PK95:DEMO (only in demo mode, PK95_DEMO=1) -->
+        <x-demo-banner />
+        <!-- /PK95:DEMO -->
         <!-- PK95:CONTENT -->
         {{ $slot }}
         <!-- /PK95:CONTENT -->
