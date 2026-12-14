@@ -29,7 +29,7 @@ Anmeldung überall: Benutzer `demo`, Passwort `pk95-demo-2026` (steht auf jeder 
 
    ```bash
    mkdir -p /opt/pk95-demo && cd /opt/pk95-demo
-   for f in compose.yaml .env.example pk95-demo-reset.service pk95-demo-reset.timer; do
+   for f in compose.yaml .env.example pk95-demo-reset.service pk95-demo-reset.timer pk95-demo-egress.service; do
      curl -fsSLO "https://raw.githubusercontent.com/PhilippKuhlmann/pk95core/main/deploy/demo/$f"
    done
    cp .env.example .env   # echte Adressen und die IP des Proxys eintragen
@@ -43,7 +43,15 @@ Anmeldung überall: Benutzer `demo`, Passwort `pk95-demo-2026` (steht auf jeder 
    systemctl daemon-reload && systemctl enable --now pk95-demo-reset.timer
    ```
 
-4. In PK95 Proxy je Oberfläche einen Host anlegen: Name aus `.env`, Ziel `<LXC-IP>:<Port>`.
+4. Ausgehende Verbindungen der Container sperren (Antworten an Besucher bleiben erlaubt, auch
+   der Weg ins LAN ist zu). Die Images holt der Host selbst, das bleibt möglich:
+
+   ```bash
+   cp pk95-demo-egress.service /etc/systemd/system/
+   systemctl daemon-reload && systemctl enable --now pk95-demo-egress.service
+   ```
+
+5. In PK95 Proxy je Oberfläche einen Host anlegen: Name aus `.env`, Ziel `<LXC-IP>:<Port>`.
    Den LXC von außen nur über den Proxy erreichbar machen.
 
 ## Hinweise
