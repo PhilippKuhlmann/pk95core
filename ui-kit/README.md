@@ -113,7 +113,8 @@ document.addEventListener('alpine:init', () => {
 ## Passkeys
 
 Every interface offers passkeys like Core: on the login page below "Anmelden" ("oder", then
-"Mit Passkey anmelden"; the browser also suggests the passkey in the user name field), and on
+"Mit Passkey anmelden", only there: the user name field has `autocomplete="username"` without
+`webauthn`, so the browser suggests no passkey at the top), and on
 `/account` (user menu → "Passkeys") a list to add and remove them. The markup is in
 `templates/login.html` and `templates/account.html`, the behaviour in `pk95.js`
 (`pk95PasskeyLogin`, `pk95Passkeys`). The app implements the server side:
