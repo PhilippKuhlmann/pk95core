@@ -1,0 +1,10 @@
+# Every hour on the hour: fresh demo data (and the newest images).
+[Unit]
+Description=PK95 Demo stündlich zurücksetzen
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target
