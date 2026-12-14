@@ -157,9 +157,12 @@ for screenshots.
   backend is a fake in the app. The interface, the API and the background jobs work as usual
   against it.
 - **Sample data** as in Core's demo (`app/Demo/Apps/<App>Demo.php`): same names, numbers and
-  states, so the app looks the same standalone and in Core. Only example values: `example.com`,
-  `192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`, `2001:db8::/32`, Muster GmbH. Times are
-  relative to the start (e.g. "vor 5 Minuten"), so they stay current.
+  states, so the app looks the same standalone and in Core: take the values of the Core demo
+  as they are. New values only from the example ranges (`example.com`, `192.0.2.0/24`,
+  `198.51.100.0/24`, `203.0.113.0/24`, `2001:db8::/32`) or the Muster GmbH (LAN
+  `192.168.10.0/24`, `muster.example`, `muster.internal`). Well-known public names (NTP servers,
+  domains in a DNS query log) may appear as sample data; they are shown, never contacted. Times
+  are relative to the start (e.g. "vor 5 Minuten"), so they stay current.
 - **Fresh on every start.** The data are created anew at each start, in a temporary directory,
   never in the data volume. Visitors may change things; a restart resets everything (the demo
   server restarts the apps every hour).
