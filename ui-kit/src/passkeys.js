@@ -53,6 +53,8 @@ const cancelled = (e) => ['NotAllowedError', 'AbortError'].includes(e?.name) || 
 function explain(e, rejected) {
     if (e?.code === 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED' || e?.name === 'InvalidStateError') return 'Auf diesem Gerät gibt es schon einen Passkey für dein Konto.';
     if (!(e instanceof HttpError)) return 'Das hat nicht geklappt. Bitte versuche es noch einmal.';
+    // a 403 with a reason is a refusal the user should read (demo: "In der Demo nicht möglich.")
+    if (e.status === 403 && e.message) return e.message;
     if (e.status === 401 || e.status === 403) return 'Die Sitzung ist abgelaufen. Bitte lade die Seite neu.';
     if (e.status === 429) return 'Zu viele Versuche. Bitte warte einen Moment.';
     return e.status === 422 ? (e.message || rejected) : 'Die App hat nicht richtig geantwortet. Bitte versuche es noch einmal.';
