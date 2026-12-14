@@ -8,6 +8,26 @@ cd /app
 # password hashes, backups the apps' secrets (supervisord sets the same umask for its programs).
 umask 027
 
+# Demo mode (PK95_DEMO=1): sample data from App\Demo, created anew in a temporary directory on
+# every start - nothing in the storage volume, no Docker socket, nothing leaves the container.
+DEMO=
+case "$(printf '%s' "${PK95_DEMO:-}" | tr '[:upper:]' '[:lower:]')" in
+    1|true|yes|on) DEMO=1 ;;
+esac
+if [ -n "$DEMO" ]; then
+    echo "==> Demo-Modus: Beispieldaten, bei jedem Start neu"
+    DEMO_DIR=/tmp/pk95-demo
+    rm -rf "$DEMO_DIR" && mkdir -p "$DEMO_DIR/data"
+    APP_KEY="base64:$(php -r 'echo base64_encode(random_bytes(32));')"
+    DB_DATABASE="$DEMO_DIR/database.sqlite"
+    PK95_DATA_DIR="$DEMO_DIR/data"
+    # jobs (restart, update, backup) run at once against the fake Docker
+    QUEUE_CONNECTION=sync
+    PK95_HEALTH_TIMEOUT=5
+    PK95_POLL_INTERVAL=0.2
+    export APP_KEY DB_DATABASE PK95_DATA_DIR QUEUE_CONNECTION PK95_HEALTH_TIMEOUT PK95_POLL_INTERVAL
+fi
+
 # The storage volume may start empty (bind mount) – recreate Laravel's layout.
 mkdir -p storage/app/private storage/app/public storage/framework/cache/data \
          storage/framework/sessions storage/framework/views storage/logs
@@ -27,7 +47,9 @@ fi
 # Docker socket: php-fpm, scheduler and queue run as www-data. Give www-data the group
 # that owns the socket (its GID differs from host to host).
 SOCKET="${PK95_DOCKER_SOCKET:-/var/run/docker.sock}"
-if [ -S "$SOCKET" ]; then
+if [ -n "$DEMO" ]; then
+    echo "==> Demo: Docker wird nachgebildet"
+elif [ -S "$SOCKET" ]; then
     gid="$(stat -c %g "$SOCKET")"
     if [ "$gid" = "0" ]; then
         # root-owned socket without docker group: allow the group of www-data instead.
@@ -62,7 +84,7 @@ for key in APP_NAME APP_ENV APP_DEBUG APP_URL APP_KEY APP_LOCALE LOG_CHANNEL LOG
            DB_QUEUE_RETRY_AFTER CACHE_STORE TRUSTED_PROXIES TZ \
            PK95_CATALOG PK95_DATA_DIR PK95_DOCKER_SOCKET PK95_DOCKER_API PK95_NETWORK PK95_CORE_URL \
            PK95_HOST_ADDRESS PK95_PULL_TIMEOUT PK95_HEALTH_TIMEOUT PK95_APP_TIMEOUT PK95_VERSION PK95_TIMEZONE \
-           PK95FILE_DEFAULT_IP PK95_UPTIME_PUBLIC_URL; do
+           PK95FILE_DEFAULT_IP PK95_UPTIME_PUBLIC_URL PK95_DEMO PK95_POLL_INTERVAL; do
     eval "value=\${$key-}"
     [ -n "$value" ] && printf '%s="%s"\n' "$key" "$value" >> .env
 done
@@ -71,11 +93,17 @@ chmod 640 .env && chown root:www-data .env
 [ -f "$DB_DATABASE" ] || touch "$DB_DATABASE"
 
 php artisan package:discover --no-interaction >/dev/null
-echo "==> Migrationen"
-php artisan migrate --force --no-interaction
-php artisan pk95:recover --no-interaction || true
-# First run (no account yet): one-time code for the setup page, file 0600 in the volume.
-php artisan pk95:setup-token --no-interaction
+if [ -n "$DEMO" ]; then
+    echo "==> Demo-Datenbank"
+    php artisan migrate:fresh --force --seed --seeder='Database\Seeders\DemoSeeder' --no-interaction
+    chown -R www-data:www-data "$DEMO_DIR"
+else
+    echo "==> Migrationen"
+    php artisan migrate --force --no-interaction
+    php artisan pk95:recover --no-interaction || true
+    # First run (no account yet): one-time code for the setup page, file 0600 in the volume.
+    php artisan pk95:setup-token --no-interaction
+fi
 php artisan config:cache --no-interaction >/dev/null
 php artisan route:cache --no-interaction >/dev/null
 php artisan view:cache --no-interaction >/dev/null

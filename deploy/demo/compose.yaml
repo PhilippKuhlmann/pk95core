@@ -1,0 +1,95 @@
+# PK95 demo server: Core and every app in demo mode (PK95_DEMO=1), for visitors of the PK95
+# website. Sample data only, nothing leaves the containers, no volumes: a restart resets
+# everything (pk95-demo-reset.timer does that every hour). Setup: deploy/demo/README.md.
+#
+# Each interface listens on its own port of this host; PK95 Proxy publishes them under their
+# own HTTPS names (demo.example.com, time.demo.example.com, ...). Versions and addresses: .env
+# next to this file (see .env.example).
+x-demo: &demo
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: json-file
+    options: { max-size: "5m", max-file: "2" }
+
+services:
+  core:
+    <<: *demo
+    image: ghcr.io/philippkuhlmann/pk95core:${PK95_DEMO_TAG:-latest}
+    ports: ["18080:8080"]
+    environment:
+      PK95_DEMO: "1"
+      APP_URL: "${DEMO_URL_CORE:-https://demo.example.com}"
+      TRUSTED_PROXIES: "${DEMO_TRUSTED_PROXIES:-127.0.0.1}"
+
+  time:
+    <<: *demo
+    image: ghcr.io/philippkuhlmann/pk95-time:${PK95_DEMO_TAG:-latest}
+    ports: ["18123:8123"]
+    environment:
+      PK95_DEMO: "1"
+      PK95TIME_LISTEN: 0.0.0.0:8123
+      PK95_UI_URL: "${DEMO_URL_TIME:-https://time.demo.example.com}"
+
+  ad:
+    <<: *demo
+    image: ghcr.io/philippkuhlmann/pk95-ad:${PK95_DEMO_TAG:-latest}
+    ports: ["18389:8389"]
+    environment:
+      PK95_DEMO: "1"
+      PK95AD_LISTEN: 0.0.0.0:8389
+      PK95_UI_URL: "${DEMO_URL_AD:-https://ad.demo.example.com}"
+
+  dns:
+    <<: *demo
+    image: ghcr.io/philippkuhlmann/pk95-dns:${PK95_DEMO_TAG:-latest}
+    ports: ["18053:8053"]
+    environment:
+      PK95_DEMO: "1"
+      PK95DNS_LISTEN: 0.0.0.0:8053
+      PK95_UI_URL: "${DEMO_URL_DNS:-https://dns.demo.example.com}"
+
+  dyndns:
+    <<: *demo
+    image: ghcr.io/philippkuhlmann/pk95-dyndns:${PK95_DEMO_TAG:-latest}
+    ports: ["18470:8470"]
+    environment:
+      PK95_DEMO: "1"
+      PK95DYNDNS_LISTEN: 0.0.0.0:8470
+      PK95_UI_URL: "${DEMO_URL_DYNDNS:-https://dyndns.demo.example.com}"
+
+  file:
+    <<: *demo
+    image: ghcr.io/philippkuhlmann/pk95-file:${PK95_DEMO_TAG:-latest}
+    ports: ["18445:8445"]
+    environment:
+      PK95_DEMO: "1"
+      PK95FILE_LISTEN: 0.0.0.0:8445
+      PK95_UI_URL: "${DEMO_URL_FILE:-https://file.demo.example.com}"
+
+  proxy:
+    <<: *demo
+    image: ghcr.io/philippkuhlmann/pk95-proxy:${PK95_DEMO_TAG:-latest}
+    ports: ["18090:8090"]
+    environment:
+      PK95_DEMO: "1"
+      PK95PROXY_LISTEN: 0.0.0.0:8090
+      PK95_UI_URL: "${DEMO_URL_PROXY:-https://proxy.demo.example.com}"
+      PK95_TRUSTED_PROXIES: "${DEMO_TRUSTED_PROXIES:-127.0.0.1}"
+
+  uptime:
+    <<: *demo
+    image: ghcr.io/philippkuhlmann/pk95-uptime:${PK95_DEMO_TAG:-latest}
+    ports: ["13001:3001"]
+    environment:
+      PK95_DEMO: "1"
+      PK95_UI_URL: "${DEMO_URL_UPTIME:-https://uptime.demo.example.com}"
+
+  proxapps:
+    <<: *demo
+    image: ghcr.io/philippkuhlmann/pk95-proxapps:${PK95_DEMO_TAG:-latest}
+    ports: ["18081:8080"]
+    environment:
+      PK95_DEMO: "1"
+      APP_URL: "${DEMO_URL_PROXAPPS:-https://proxapps.demo.example.com}"

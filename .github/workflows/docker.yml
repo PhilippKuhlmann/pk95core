@@ -61,3 +61,18 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      # The demo (PK95_DEMO=1) must start from the image alone: fresh sample data, demo login.
+      - name: Demo smoke test
+        run: |
+          docker buildx build --load --cache-from type=gha -t pk95core:smoke .
+          docker run -d --name demo -p 18080:8080 -e PK95_DEMO=1 pk95core:smoke
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:18080/up >/dev/null && break; sleep 2; done
+          curl -fs http://127.0.0.1:18080/up >/dev/null || { docker logs demo; exit 1; }
+          page="$(curl -fs http://127.0.0.1:18080/login)"
+          # no "cmd | grep -q": with pipefail an early grep exit fails the step (SIGPIPE, 141)
+          grep -q 'pk95-demo-2026' <<< "$page" || { docker logs demo; echo "no demo login"; exit 1; }
+          # nothing in the storage volume besides Laravel's own folders: no database there
+          docker exec demo sh -c 'test ! -s /app/storage/database.sqlite' || { echo "database in the volume"; exit 1; }
+          logs="$(docker logs demo 2>&1)"
+          grep -q 'Demo-Modus' <<< "$logs" || { echo "$logs"; exit 1; }
+          docker rm -f demo

@@ -1,0 +1,13 @@
+# Resets the PK95 demo: restarts every container, each starts with fresh sample data.
+# Installed by deploy/demo/README.md together with pk95-demo-reset.timer.
+[Unit]
+Description=PK95 Demo zurücksetzen
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/pk95-demo
+ExecStart=/usr/bin/docker compose pull --quiet
+ExecStart=/usr/bin/docker compose up -d --force-recreate --remove-orphans
+ExecStart=/usr/bin/docker image prune -f

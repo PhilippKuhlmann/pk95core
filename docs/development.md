@@ -18,6 +18,9 @@ Passwort `pk95-demo-2026`. Die Anmeldeseite zeigt beides im Demo-Modus an.
 - Schreibende Aktionen melden Erfolg, ändern aber nichts. Jobs laufen synchron (`QUEUE_CONNECTION=sync`).
 - Die Daten liegen in `storage/demo/` (SQLite, App-Schlüssel; per `storage/demo/.gitignore` ignoriert). Bei jedem
   Start wird die Datenbank neu angelegt (`database/seeders/DemoSeeder.php`), damit alle Zeiten aktuell sind.
+- Im Container: `docker run -e PK95_DEMO=1 ghcr.io/philippkuhlmann/pk95core` startet dieselbe Demo, die Daten liegen
+  dann in `/tmp/pk95-demo` und werden bei jedem Start neu angelegt. Den Demoserver mit Core und allen Apps beschreibt
+  [deploy/demo/README.md](../deploy/demo/README.md).
 - Eine neue App bekommt ihre Demo-Daten in `app/Demo/Apps/<App>Demo.php` (eingetragen in `DemoBackend::APPS`)
   und einen Test in `tests/Feature/Demo/`.
 
