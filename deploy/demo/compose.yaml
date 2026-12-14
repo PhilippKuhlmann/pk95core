@@ -93,3 +93,5 @@ services:
     environment:
       PK95_DEMO: "1"
       APP_URL: "${DEMO_URL_PROXAPPS:-https://proxapps.demo.example.com}"
+      # without it Laravel builds http:// asset links behind the HTTPS proxy (mixed content)
+      TRUSTED_PROXIES: "${DEMO_TRUSTED_PROXIES:-127.0.0.1}"

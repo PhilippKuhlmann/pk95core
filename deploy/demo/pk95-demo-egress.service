@@ -1,0 +1,16 @@
+# PK95 demo: containers may answer visitors but never open a connection themselves
+# (not to the internet, not into the LAN). Image pulls run on the host and are not affected.
+# Installed by deploy/demo/README.md.
+[Unit]
+Description=PK95 Demo: keine ausgehenden Verbindungen aus Containern
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c "iptables -N PK95-DEMO-EGRESS 2>/dev/null || iptables -F PK95-DEMO-EGRESS; iptables -A PK95-DEMO-EGRESS -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN; iptables -A PK95-DEMO-EGRESS -j LOG --log-prefix pk95-demo-egress: -m limit --limit 6/min; iptables -A PK95-DEMO-EGRESS -j DROP; iptables -C DOCKER-USER -i br-+ -j PK95-DEMO-EGRESS 2>/dev/null || iptables -I DOCKER-USER -i br-+ -j PK95-DEMO-EGRESS; iptables -C DOCKER-USER -i docker0 -j PK95-DEMO-EGRESS 2>/dev/null || iptables -I DOCKER-USER -i docker0 -j PK95-DEMO-EGRESS"
+ExecStop=/bin/sh -c "iptables -D DOCKER-USER -i br-+ -j PK95-DEMO-EGRESS; iptables -D DOCKER-USER -i docker0 -j PK95-DEMO-EGRESS; true"
+
+[Install]
+WantedBy=multi-user.target
