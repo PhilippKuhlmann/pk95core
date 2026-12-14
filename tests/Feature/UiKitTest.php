@@ -23,7 +23,9 @@ class UiKitTest extends FeatureTestCase
         $html = UiKitCommand::render('ui-kit.login');
 
         $this->assertStringContainsString('name="remember"', $html);
-        $this->assertStringContainsString('autocomplete="username webauthn"', $html);
+        // the passkey is offered only below the form, never as a suggestion in the user name field
+        $this->assertStringNotContainsString('webauthn', $html);
+        $this->assertStringContainsString('autocomplete="username"', $html);
         $this->assertStringContainsString('x-data="pk95PasskeyLogin"', $html);
         // the passkey sits below the password form, behind "oder"
         $this->assertGreaterThan(strpos($html, '</form>'), strpos($html, 'data-passkey-login'));

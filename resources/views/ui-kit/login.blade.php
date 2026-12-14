@@ -37,7 +37,7 @@
                 <div>
                     <x-input.feldname for="username" value="Benutzername" />
                     <x-input.text id="username" class="mt-1.5 block w-full" type="text" name="username" value="__USERNAME__"
-                        autocomplete="username webauthn" required autofocus />
+                        autocomplete="username" required autofocus />
                 </div>
 
                 <div class="mt-5">
