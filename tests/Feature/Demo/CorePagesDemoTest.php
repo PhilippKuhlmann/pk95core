@@ -13,6 +13,7 @@ use App\Livewire\Notifications\Index as NotificationsIndex;
 use App\Livewire\Settings\Index as SettingsIndex;
 use App\Livewire\Settings\Updates as SettingsUpdates;
 use App\Models\InstalledApp;
+use App\Models\User;
 use Livewire\Livewire;
 
 /**
@@ -37,6 +38,12 @@ class CorePagesDemoTest extends DemoTestCase
         Livewire::test(AutomationIndex::class)->assertOk()->assertSee('muster.example');
         Livewire::test(SettingsIndex::class)->assertOk();
         Livewire::test(SettingsUpdates::class)->assertOk();
+    }
+
+    public function test_every_page_shows_the_demo_banner(): void
+    {
+        $this->actingAs(User::query()->firstOrFail());
+        $this->get('/')->assertOk()->assertSee('data-demo-banner', false)->assertSee('Alle Daten sind Beispieldaten');
     }
 
     public function test_app_details_and_dashboard_panels_render(): void

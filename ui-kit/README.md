@@ -146,6 +146,37 @@ also need the password confirmed in the last 15 minutes (a password login counts
 does not); otherwise they answer `423`, the page asks for the password, posts it to
 `/account/confirm` and repeats the request.
 
+## Demo mode
+
+Every app runs as a demo with `PK95_DEMO=1` (`1`, `true`, `yes`, `on`), like Core's
+`composer demo`: for the PK95 website, a demo server where visitors click through every app, and
+for screenshots.
+
+- **Nothing real.** In demo mode the app touches nothing outside itself: no chrony, Samba, DNS
+  server, Docker, Proxmox, Caddy, nftables, mail, webhook or other outgoing connection. Every
+  backend is a fake in the app. The interface, the API and the background jobs work as usual
+  against it.
+- **Sample data** as in Core's demo (`app/Demo/Apps/<App>Demo.php`): same names, numbers and
+  states, so the app looks the same standalone and in Core. Only example values: `example.com`,
+  `192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`, `2001:db8::/32`, Muster GmbH. Times are
+  relative to the start (e.g. "vor 5 Minuten"), so they stay current.
+- **Fresh on every start.** The data are created anew at each start, in a temporary directory,
+  never in the data volume. Visitors may change things; a restart resets everything (the demo
+  server restarts the apps every hour).
+- **Login** user `demo`, password `pk95-demo-2026`, without `PK95_UI_PASSWORD`. The login page
+  shows both (the block between `PK95:DEMO` in `templates/login.html`); every page shows the
+  demo banner (between `PK95:DEMO` in `templates/layout.html`). Outside demo mode both blocks
+  are left out.
+- **Locked in the demo**, with the answer `403 {"error": "In der Demo nicht möglich."}` and a
+  toast: changing the password or user, passkeys (the list shows none, adding is refused),
+  exporting or downloading secrets, anything that would send something outside. The login limit
+  stays on.
+- **Under Core** nothing changes: `PK95_DEMO` is ignored when the app runs with Core's token.
+- **Start:** one documented command or compose file, e.g.
+  `docker run --rm -p 8080:8080 -e PK95_DEMO=1 ghcr.io/philippkuhlmann/pk95-<app>:<version>`,
+  and a README section "Demo". A test starts the app in demo mode and checks that no request
+  leaves it.
+
 ## Building the kit (in Core)
 
 ```bash

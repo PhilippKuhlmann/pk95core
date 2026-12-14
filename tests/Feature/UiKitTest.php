@@ -32,6 +32,15 @@ class UiKitTest extends FeatureTestCase
         $this->assertStringContainsString('Mit Passkey anmelden', $html);
     }
 
+    public function test_demo_blocks_for_login_and_pages(): void
+    {
+        $login = UiKitCommand::render('ui-kit.login');
+        $this->assertMatchesRegularExpression('/<!-- PK95:DEMO .*?data-demo-login.*?pk95-demo-2026.*?<!-- \/PK95:DEMO -->/s', $login);
+
+        $layout = UiKitCommand::render('ui-kit.layout');
+        $this->assertMatchesRegularExpression('/<!-- PK95:DEMO .*?data-demo-banner.*?<!-- \/PK95:DEMO -->/s', $layout);
+    }
+
     public function test_account_page_lists_passkeys_and_the_menu_links_to_it(): void
     {
         $account = UiKitCommand::render('ui-kit.account');
