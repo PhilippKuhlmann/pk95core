@@ -5,7 +5,7 @@ Uptime-Monitoring und mehr, verwaltet an einer Stelle. Core läuft als Docker-Co
 Proxmox-LXC. Apps aus dem Katalog installierst du per Klick: Core startet sie als eigene Container daneben, spricht
 über eine API mit ihnen und zeigt ihre Seiten direkt in der eigenen Oberfläche.
 
-Alle PK95-Module im Überblick: [pk95.de](https://pk95.de/).
+Alle PK95-Module im Überblick: [pk95.de](https://pk95.de/). Online ausprobieren: [Demo](https://core.demo.pk95.de/) mit Beispieldaten, sie setzt sich jede volle Stunde zurück.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dashboard-dark.png">
