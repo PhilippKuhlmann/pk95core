@@ -1,4 +1,4 @@
-# PK95 demo server: Core and every app in demo mode (PK95_DEMO=1), for visitors of the PK95
+# PK95 demo server: Core, its apps and the standalone PK95 tools in demo mode (PK95_DEMO=1), for visitors of the PK95
 # website. Sample data only, nothing leaves the containers, no volumes: a restart resets
 # everything (pk95-demo-reset.timer does that every hour). Setup: deploy/demo/README.md.
 #
@@ -102,3 +102,55 @@ services:
       APP_URL: "${DEMO_URL_PROXAPPS:-https://proxapps.demo.example.com}"
       # without it Laravel builds http:// asset links behind the HTTPS proxy (mixed content)
       TRUSTED_PROXIES: "${DEMO_TRUSTED_PROXIES:-127.0.0.1}"
+
+  # The four below are tools of their own, not Core modules. They keep their sample data in a
+  # temporary directory; where the root file system is read-only, that is the tmpfs.
+  proxbackup:
+    <<: *demo
+    # an image of its own with the demo mode compiled in
+    image: ghcr.io/philippkuhlmann/pk95proxbackup-demo:${PK95_DEMO_TAG:-latest}
+    ports: ["18007:8080"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    environment:
+      PK95_TRUSTED_PROXIES: "${DEMO_TRUSTED_PROXIES:-127.0.0.1}"
+
+  monitoring:
+    <<: *demo
+    image: ghcr.io/philippkuhlmann/pk95monitoring:${PK95_DEMO_TAG:-latest}
+    ports: ["18443:8080"]
+    cap_drop: [ALL]
+    environment:
+      TZ: Europe/Berlin
+      PK95_DEMO: "1"
+      PK95MON_NO_TLS: "1"
+      PK95MON_LISTEN: ":8080"
+      PK95MON_PUBLIC_URL: "${DEMO_URL_MONITORING:-https://monitoring.demo.example.com}"
+      PK95_TRUSTED_PROXIES: "${DEMO_TRUSTED_PROXIES:-127.0.0.1}"
+
+  zentrale:
+    <<: *demo
+    image: ghcr.io/philippkuhlmann/pk95zentrale:${PK95_DEMO_TAG:-latest}
+    ports: ["18097:8080"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    environment:
+      TZ: Europe/Berlin
+      PK95_DEMO: "1"
+      # the links to the monitoring of a customer open the Monitoring demo
+      PK95_DEMO_MONITORING_URL: "${DEMO_URL_MONITORING:-https://monitoring.demo.example.com}"
+      PK95_TRUSTED_PROXIES: "${DEMO_TRUSTED_PROXIES:-127.0.0.1}"
+
+  patch:
+    <<: *demo
+    image: ghcr.io/philippkuhlmann/pk95patch:${PK95_DEMO_TAG:-latest}
+    ports: ["18446:8445"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    environment:
+      TZ: Europe/Berlin
+      PK95_DEMO: "1"
+      PK95_TRUSTED_PROXIES: "${DEMO_TRUSTED_PROXIES:-127.0.0.1}"

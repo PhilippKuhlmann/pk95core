@@ -1,6 +1,7 @@
 # PK95 Demoserver
 
-Core und alle Apps im Demo-Modus (`PK95_DEMO=1`) auf einem eigenen LXC, damit Besucher der
+Core, alle Apps und die eigenständigen Programme (ProxBackup, Monitoring, Zentrale, Patch) im
+Demo-Modus (`PK95_DEMO=1`) auf einem eigenen LXC, damit Besucher der
 PK95-Webseite alles anklicken können. Nur Beispieldaten, nichts verlässt die Container, keine
 Volumes. Jede Stunde startet `pk95-demo-reset.timer` alle Container neu: Danach ist alles wieder
 im Ausgangszustand und auf dem neuesten Release.
@@ -23,6 +24,10 @@ Anmeldung überall: Benutzer `demo`, Passwort `pk95-demo-2026` (steht auf jeder 
 | Proxy | 18090 | `https://proxy.demo.example.com` |
 | Uptime | 13001 | `https://uptime.demo.example.com` |
 | ProxApps | 18081 | `https://proxapps.demo.example.com` |
+| ProxBackup | 18007 | `https://proxbackup.demo.example.com` |
+| Monitoring | 18443 | `https://monitoring.demo.example.com` |
+| Zentrale | 18097 | `https://zentrale.demo.example.com` |
+| Patch | 18446 | `https://patch.demo.example.com` |
 
 ## Einrichten
 
@@ -59,6 +64,10 @@ Anmeldung überall: Benutzer `demo`, Passwort `pk95-demo-2026` (steht auf jeder 
 
 ## Hinweise
 
+- ProxBackup hat für die Demo ein eigenes Image (`pk95proxbackup-demo`), darin ist der Demo-Modus
+  fest eingebaut. Die übrigen laufen mit ihrem normalen Image.
+- Monitoring legt beim Start 30 Tage Verlauf an und ist nach einem Neustart erst nach etwa einer
+  halben Minute erreichbar.
 - Die Oberflächen der Apps laufen im Demo-Modus ohne Core-Token; Core selbst bildet Docker und
   die Apps nach (`App\Demo`), auch er ist mit den Apps auf dem LXC nicht verbunden.
 - Fehlversuche beim Anmelden zählen je Besucher, solange `DEMO_TRUSTED_PROXIES` die Adresse des
