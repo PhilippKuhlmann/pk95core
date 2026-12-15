@@ -178,8 +178,9 @@ for screenshots.
   are left out.
 - **Also locked**, with the same answer, even where it is a GET: passkeys (the list shows none,
   adding is refused), exporting or downloading secrets, anything that would send something outside. The login limit
-  stays on. The kit's passkey page shows the `error` of a 403 under the form (kit v1.40.1 and
-  later); a 403 without `error` still reads as an expired session.
+  stays on, but counts per address only, never per user name: all visitors share one account. The
+  kit's passkey page shows the `error` of a 403 under the form (kit v1.40.1 and later); a 403
+  without `error` still reads as an expired session.
 - **Under Core** nothing changes: `PK95_DEMO` is ignored when the app runs with Core's token.
 - **Start:** one documented command or compose file, e.g.
   `docker run --rm -p 8080:8080 -e PK95_DEMO=1 ghcr.io/philippkuhlmann/pk95-<app>:<version>`,
