@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Apps;
 
+use App\Demo\DemoLock;
 use App\Jobs\AppOperation;
 use App\Models\Backup;
 use App\Models\InstalledApp;
@@ -37,6 +38,11 @@ class Show extends Component
 
     public function updatedUpdatePolicy(string $value): void
     {
+        if (DemoLock::refuses($this)) {
+            $this->mount();
+
+            return;
+        }
         if (array_key_exists($value, InstalledApp::UPDATE_POLICIES)) {
             $this->installedApp->update(['update_policy' => $value]);
             $this->dispatch('notice', kind: 'success', text: 'Update-Regel gespeichert.');
@@ -45,6 +51,11 @@ class Show extends Component
 
     public function updatedAutoBackup(bool $value): void
     {
+        if (DemoLock::refuses($this)) {
+            $this->mount();
+
+            return;
+        }
         $this->installedApp->update(['auto_backup' => $value]);
         $this->dispatch('notice', kind: 'success', text: $value ? 'Tägliche Sicherung an.' : 'Tägliche Sicherung aus.');
     }

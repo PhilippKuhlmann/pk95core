@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Demo\DemoBackend;
+use App\Demo\DemoLock;
 use App\Services\Apps\AppRegistry;
 use App\Services\Catalog\Catalog;
 use App\Services\Docker\DockerClient;
@@ -34,6 +35,7 @@ class AppServiceProvider extends ServiceProvider
         // Demo mode: Docker and the app APIs answer with sample data, nothing leaves Core.
         if (DemoBackend::enabled()) {
             DemoBackend::install();
+            DemoLock::install();
         }
     }
 }

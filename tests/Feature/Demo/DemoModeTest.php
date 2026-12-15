@@ -72,10 +72,11 @@ class DemoModeTest extends TestCase
 
     public function test_demo_account_logs_in_and_login_page_names_it(): void
     {
-        config(['pk95.demo' => true, 'pk95.catalog_dir' => base_path('catalog')]);
+        config(['pk95.demo' => true, 'pk95.demo_writable' => true, 'pk95.catalog_dir' => base_path('catalog')]);
         $this->withoutVite();
         DemoBackend::install();
         $this->seed(DemoSeeder::class);
+        config(['pk95.demo_writable' => false]);
 
         $this->get('/login')->assertOk()->assertSee('Demo-Modus')->assertSee(DemoSeeder::PASSWORD);
         $this->post('/login', ['username' => DemoSeeder::USERNAME, 'password' => DemoSeeder::PASSWORD])

@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Demo\DemoLock;
+use App\Demo\DemoLocked;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -48,6 +50,9 @@ class Settings
 
     public static function put(string $key, mixed $value): void
     {
+        if (DemoLock::active()) {
+            throw new DemoLocked;
+        }
         DB::table('settings')->upsert(
             [['key' => $key, 'value' => json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]],
             ['key'],

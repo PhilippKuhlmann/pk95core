@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\DemoReadOnly;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TrustProxies;
 use App\Models\User;
@@ -7,6 +8,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Webauthn\Exception\WebauthnException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -20,7 +22,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // A fresh installation has no account yet: send everybody to the first-run page.
         $middleware->redirectGuestsTo(fn () => User::query()->exists() ? route('login') : route('setup'));
         $middleware->redirectUsersTo('/');
-        $middleware->web(append: [SecurityHeaders::class]);
+        $middleware->web(append: [SecurityHeaders::class, DemoReadOnly::class]);
+        // after the session (toast), before a route looks up its record
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: DemoReadOnly::class);
         // Forwarded headers only from the proxies in TRUSTED_PROXIES (read via config at request time).
         $middleware->replace(Illuminate\Http\Middleware\TrustProxies::class, TrustProxies::class);
     })

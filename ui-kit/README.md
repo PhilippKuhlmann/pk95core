@@ -164,15 +164,20 @@ for screenshots.
   domains in a DNS query log) may appear as sample data; they are shown, never contacted. Times
   are relative to the start (e.g. "vor 5 Minuten"), so they stay current.
 - **Fresh on every start.** The data are created anew at each start, in a temporary directory,
-  never in the data volume. Visitors may change things; a restart resets everything (the demo
-  server restarts the apps every hour).
+  never in the data volume. The demo server restarts the apps every hour.
+- **Read-only.** All visitors share one account, so nobody may change what the next one sees.
+  Every request that stores, changes, deletes or uploads something answers
+  `403 {"error": "In der Demo nicht möglich."}` and the page shows that as a toast. The lock sits
+  in one place in front of all routes and locks by default: a new write route is locked until it
+  is put on the short list of exceptions (sign-in and sign-out, and tests or previews that only
+  show a made-up result and store nothing). Looking, filtering, searching and opening forms work.
+  A test calls every write route and checks the answer and that the data are unchanged.
 - **Login** user `demo`, password `pk95-demo-2026`, without `PK95_UI_PASSWORD`. The login page
   shows both (the block between `PK95:DEMO` in `templates/login.html`); every page shows the
   demo banner (between `PK95:DEMO` in `templates/layout.html`). Outside demo mode both blocks
   are left out.
-- **Locked in the demo**, with the answer `403 {"error": "In der Demo nicht möglich."}` and a
-  toast: changing the password or user, passkeys (the list shows none, adding is refused),
-  exporting or downloading secrets, anything that would send something outside. The login limit
+- **Also locked**, with the same answer, even where it is a GET: passkeys (the list shows none,
+  adding is refused), exporting or downloading secrets, anything that would send something outside. The login limit
   stays on. The kit's passkey page shows the `error` of a 403 under the form (kit v1.40.1 and
   later); a 403 without `error` still reads as an expired session.
 - **Under Core** nothing changes: `PK95_DEMO` is ignored when the app runs with Core's token.

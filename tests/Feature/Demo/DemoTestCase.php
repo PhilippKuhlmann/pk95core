@@ -31,7 +31,8 @@ abstract class DemoTestCase extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['pk95.demo' => true, 'pk95.catalog_dir' => base_path('catalog')]);
+        // writable: these tests check the sample data and the fake apps; DemoReadOnlyTest the lock
+        config(['pk95.demo' => true, 'pk95.demo_writable' => true, 'pk95.catalog_dir' => base_path('catalog')]);
         $this->withoutVite();
         DemoBackend::install();
         $this->seed(DemoSeeder::class);
