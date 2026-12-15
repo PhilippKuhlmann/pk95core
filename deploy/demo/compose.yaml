@@ -31,6 +31,7 @@ services:
       PK95_DEMO: "1"
       PK95TIME_LISTEN: 0.0.0.0:8123
       PK95_UI_URL: "${DEMO_URL_TIME:-https://time.demo.example.com}"
+      PK95_TRUSTED_PROXIES: "${DEMO_TRUSTED_PROXIES:-127.0.0.1}"
 
   ad:
     <<: *demo
@@ -40,6 +41,7 @@ services:
       PK95_DEMO: "1"
       PK95AD_LISTEN: 0.0.0.0:8389
       PK95_UI_URL: "${DEMO_URL_AD:-https://ad.demo.example.com}"
+      PK95_TRUSTED_PROXIES: "${DEMO_TRUSTED_PROXIES:-127.0.0.1}"
 
   dns:
     <<: *demo
@@ -49,6 +51,7 @@ services:
       PK95_DEMO: "1"
       PK95DNS_LISTEN: 0.0.0.0:8053
       PK95_UI_URL: "${DEMO_URL_DNS:-https://dns.demo.example.com}"
+      PK95_TRUSTED_PROXIES: "${DEMO_TRUSTED_PROXIES:-127.0.0.1}"
 
   dyndns:
     <<: *demo
@@ -58,6 +61,7 @@ services:
       PK95_DEMO: "1"
       PK95DYNDNS_LISTEN: 0.0.0.0:8470
       PK95_UI_URL: "${DEMO_URL_DYNDNS:-https://dyndns.demo.example.com}"
+      PK95_TRUSTED_PROXIES: "${DEMO_TRUSTED_PROXIES:-127.0.0.1}"
 
   file:
     <<: *demo
@@ -67,6 +71,7 @@ services:
       PK95_DEMO: "1"
       PK95FILE_LISTEN: 0.0.0.0:8445
       PK95_UI_URL: "${DEMO_URL_FILE:-https://file.demo.example.com}"
+      PK95_TRUSTED_PROXIES: "${DEMO_TRUSTED_PROXIES:-127.0.0.1}"
 
   proxy:
     <<: *demo
@@ -85,6 +90,8 @@ services:
     environment:
       PK95_DEMO: "1"
       PK95_UI_URL: "${DEMO_URL_UPTIME:-https://uptime.demo.example.com}"
+      # takes the visitor from the last X-Forwarded-For entry, the one the proxy adds
+      TRUST_PROXY: "1"
 
   proxapps:
     <<: *demo
