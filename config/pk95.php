@@ -18,6 +18,10 @@ return [
     */
     'demo' => filter_var(env('PK95_DEMO', false), FILTER_VALIDATE_BOOL),
 
+    // The demo is read-only for visitors (App\Demo\DemoLock). PK95_DEMO_WRITABLE=1 lifts that for
+    // local development only, never on a public demo.
+    'demo_writable' => filter_var(env('PK95_DEMO_WRITABLE', false), FILTER_VALIDATE_BOOL),
+
     // Release version baked into the image (Dockerfile ARG VERSION): 1.2.3, "main" or "dev".
     'version' => env('PK95_VERSION', 'dev'),
 

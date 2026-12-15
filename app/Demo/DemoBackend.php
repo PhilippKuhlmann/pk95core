@@ -67,6 +67,9 @@ class DemoBackend
         $parts = parse_url($request->url());
         $host = (string) ($parts['host'] ?? '');
 
+        if (DemoLock::active() && DemoLock::locksApi($request)) {
+            return Http::response(['error' => DemoLock::MESSAGE, 'message' => DemoLock::MESSAGE], 403);
+        }
         if ($host === 'docker') {
             return $this->docker->respond($request);
         }

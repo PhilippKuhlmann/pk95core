@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Settings;
 
+use App\Demo\DemoLock;
 use App\Http\Support\Format;
 use App\Models\InstalledApp;
 use App\Services\Updates\AutoUpdates;
@@ -39,6 +40,11 @@ class Updates extends Component
 
     public function updatedCorePolicy(string $value): void
     {
+        if (DemoLock::refuses($this)) {
+            $this->mount();
+
+            return;
+        }
         if (! array_key_exists($value, AutoUpdates::CORE_POLICIES)) {
             $this->corePolicy = AutoUpdates::corePolicy();
 
@@ -50,6 +56,11 @@ class Updates extends Component
 
     public function updatedAppPolicy(string $value): void
     {
+        if (DemoLock::refuses($this)) {
+            $this->mount();
+
+            return;
+        }
         if (! array_key_exists($value, InstalledApp::UPDATE_POLICIES)) {
             $this->appPolicy = AutoUpdates::appPolicy();
 
@@ -61,6 +72,11 @@ class Updates extends Component
 
     public function updatedPolicyOf(string $policy, string $appId): void
     {
+        if (DemoLock::refuses($this)) {
+            $this->mount();
+
+            return;
+        }
         $app = InstalledApp::query()->where('app_id', $appId)->first();
         if ($app === null || ! array_key_exists($policy, InstalledApp::UPDATE_POLICIES)) {
             $this->loadPolicies();

@@ -5,6 +5,9 @@ PK95-Webseite alles anklicken können. Nur Beispieldaten, nichts verlässt die C
 Volumes. Jede Stunde startet `pk95-demo-reset.timer` alle Container neu: Danach ist alles wieder
 im Ausgangszustand und auf dem neuesten Release.
 
+Besucher können alles ansehen, aber nichts speichern, ändern, löschen oder hochladen: Core und die
+Apps antworten darauf mit „In der Demo nicht möglich.“
+
 Anmeldung überall: Benutzer `demo`, Passwort `pk95-demo-2026` (steht auf jeder Anmeldeseite).
 
 ## Ports
