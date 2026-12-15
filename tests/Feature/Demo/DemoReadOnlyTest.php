@@ -3,15 +3,18 @@
 namespace Tests\Feature\Demo;
 
 use App\Demo\DemoLock;
+use App\Http\Controllers\Auth\LoginController;
 use App\Livewire\Apps;
 use App\Livewire\Notifications;
 use App\Livewire\Settings as SettingsPages;
 use App\Models\InstalledApp;
 use App\Models\User;
+use Database\Seeders\DemoSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Sleep;
 use Livewire\Component;
 use Livewire\Livewire;
 use ReflectionClass;
@@ -151,6 +154,34 @@ class DemoReadOnlyTest extends DemoTestCase
         }
         $this->renderPage('proxapps', 'dashboard');
         $this->renderPage('proxy', 'hosts')->call('edit', 1)->assertHasNoErrors();
+    }
+
+    public function test_a_visitor_with_wrong_passwords_does_not_lock_out_the_others(): void
+    {
+        $this->assertSame(['limited' => true, 'other' => true], $this->loginsFromTwoAddresses());
+    }
+
+    public function test_outside_the_demo_the_login_limit_counts_the_user_name_too(): void
+    {
+        config(['pk95.demo' => false]);
+        $this->assertSame(['limited' => true, 'other' => false], $this->loginsFromTwoAddresses());
+    }
+
+    /** @return array{limited: bool, other: bool} the first address is refused, the second one gets in */
+    private function loginsFromTwoAddresses(): array
+    {
+        Sleep::fake();
+        auth()->logout();
+        $login = fn (string $ip, string $password) => $this->withServerVariables(['REMOTE_ADDR' => $ip])
+            ->post('/login', ['username' => DemoSeeder::USERNAME, 'password' => $password]);
+        for ($i = 0; $i < LoginController::MAX_ATTEMPTS; $i++) {
+            $login('192.0.2.1', 'falsch');
+        }
+        $login('192.0.2.1', DemoSeeder::PASSWORD);
+        $limited = auth()->guest();
+        $login('192.0.2.2', DemoSeeder::PASSWORD);
+
+        return ['limited' => $limited, 'other' => auth()->check()];
     }
 
     public function test_outside_the_demo_nothing_is_locked(): void

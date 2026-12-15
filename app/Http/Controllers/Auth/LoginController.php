@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Demo\DemoBackend;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -17,7 +18,7 @@ class LoginController extends Controller
 {
     /**
      * Failed attempts within DECAY seconds before logins are refused - counted both per
-     * client IP and per user name, so rotating IPs does not help against one account.
+     * client IP and per user name, so rotating IPs does not help against one account (in the demo per client IP only).
      */
     public const MAX_ATTEMPTS = 8;
 
@@ -35,7 +36,11 @@ class LoginController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $username = trim((string) $request->input('username'));
-        $keys = ['login:'.$request->ip(), 'login-user:'.Str::lower($username)];
+        $keys = ['login:'.$request->ip()];
+        if (! DemoBackend::enabled()) {
+            // the visitors of a demo share one account: one of them would lock out all the others
+            $keys[] = 'login-user:'.Str::lower($username);
+        }
 
         if (collect($keys)->contains(fn (string $key) => RateLimiter::tooManyAttempts($key, self::MAX_ATTEMPTS))) {
             return back()->withErrors(['username' => 'Zu viele Fehlversuche. Bitte in einigen Minuten erneut versuchen.'])
