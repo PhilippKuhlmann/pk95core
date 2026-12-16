@@ -4,7 +4,7 @@
     "type": "project",
     "description": "PK95 Core – zentrale Verwaltungsoberfläche für alle PK95-Apps",
     "keywords": ["laravel", "framework"],
-    "license": "MIT",
+    "license": "AGPL-3.0-only",
     "require": {
         "php": "^8.3",
         "laravel/framework": "^13.17",
