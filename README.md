@@ -188,3 +188,10 @@ Zum Ausprobieren ohne Docker: `composer demo` startet Core auf http://127.0.0.1:
 [docs/development.md](docs/development.md).
 
 Neue App: `catalog/<id>.yaml`, ein Modul in `app/Modules/<App>/` und der Eintrag in `config/pk95.php`.
+
+## Lizenz
+
+PK95 Core ist freie Software unter der [GNU Affero General Public License, Version 3](LICENSE)
+(AGPL-3.0-only), Copyright © 2026 Philipp Kuhlmann. Du darfst es nutzen, ändern und weitergeben. Gibst du es weiter
+oder bietest du eine geänderte Version über ein Netzwerk an, gehört der Quellcode unter derselben Lizenz dazu.
+Mitgelieferte Bibliotheken, Schriften und Daten behalten ihre eigenen Lizenzen.
