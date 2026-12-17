@@ -18,6 +18,7 @@ templates are rendered from Core's Blade components, so they never drift from Co
 | `dist/fonts/` | Space Grotesk |
 | `dist/icons.svg`, `dist/icons.json` | The icons (Heroicons outline): sprite and `name → path` |
 | `dist/logos/<app>.svg` | The logos of Core and of every app |
+| `dist/plans/<app>.svg`, `<app>-dark.svg` | The animated drawing of every app for its login page, light and dark |
 | `templates/layout.html` | The page shell: top bar, sidebar, content, toasts, confirm dialog |
 | `templates/login.html` | The login page: password, "Angemeldet bleiben", passkey |
 | `templates/account.html` | `/account`: the passkeys of the user (behind "Passkeys" in the user menu) |
@@ -109,6 +110,22 @@ document.addEventListener('alpine:init', () => {
 - German interface, texts as in Core. Light and dark, phone width (375 px) to desktop.
 - Documentation: a README section on running it standalone with the interface (`docker run` /
   compose and the variables), and dark/light screenshots of the interface.
+
+## The drawing on the login page
+
+Every app shows its own animated drawing next to the login card: what the app does, in the style
+of Core's network plan. `templates/login.html` has the markup: two `<img>` (`/ui/plans/<app>.svg`
+and `/ui/plans/<app>-dark.svg`), of which the theme shows one, from `lg` (1024 px) on. Narrower
+pages show the card alone.
+
+- Serve the files as `image/svg+xml`, without a login. They need no exception in the content
+  security policy (`img-src 'self'` is enough): styles and colours are inside the file.
+- Who asked the system for less motion gets a still drawing.
+- Names and addresses in them are examples (`example.com`, `192.0.2.0/24`, `203.0.113.0/24`).
+  Never draw anything from a real installation: everybody sees this page.
+- Sources: `src/plans/<app>.svg` and `src/plans/plan.css`; `npm run ui-kit` writes `dist/plans`.
+- An app with its own stylesheet (ProxBackup, Monitoring, Zentrale, Patch) copies only its two
+  files and shows them the same way.
 
 ## Passkeys
 

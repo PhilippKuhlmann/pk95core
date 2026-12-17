@@ -26,7 +26,7 @@
             <x-theme-toggle class="text-gray-500 dark:text-gray-400 hover:bg-white/70 dark:hover:bg-gray-800" />
         </div>
 
-        <x-anmeldeblatt kopf="Anmeldung" name="PK95 __APP_NAME__" version="__VERSION__" logo="/ui/logos/__APP_ID__.svg" :plan="false">
+        <x-anmeldeblatt kopf="Anmeldung" name="PK95 __APP_NAME__" version="__VERSION__" logo="/ui/logos/__APP_ID__.svg" :plan="false" bild="/ui/plans/__APP_ID__">
             <form method="POST" action="/login">
                 <input type="hidden" name="csrf_token" value="__CSRF__">
 
