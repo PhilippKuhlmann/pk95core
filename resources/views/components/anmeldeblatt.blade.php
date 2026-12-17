@@ -3,13 +3,14 @@
     background, card, drawing-style title block, wordmark.
     $kopf names the sheet in the title block; the version stands on the right.
     name/version/logo/plan: the standalone interface of an app (UI kit) shows its own name,
-    version and logo, and no network plan of PK95 (the card stands centred).
+    version and logo, and no network plan of PK95. bild is the path of its own drawing without
+    the ending (/ui/plans/time → time.svg and time-dark.svg); without it the card stands centred.
 --}}
-@props(['kopf', 'name' => 'PK95 Core', 'version' => null, 'logo' => null, 'plan' => true])
+@props(['kopf', 'name' => 'PK95 Core', 'version' => null, 'logo' => null, 'plan' => true, 'bild' => null])
 
 <div @class(['relative grid min-h-screen items-center gap-10 overflow-hidden px-5 py-16 sm:px-10
             lg:px-12 xl:gap-12 xl:px-16 bg-linear-to-b from-chathams-blue-50 to-chathams-blue-100
-            dark:from-gray-900 dark:to-cerulean-950', 'lg:grid-cols-[26rem_1fr]' => $plan])>
+            dark:from-gray-900 dark:to-cerulean-950', 'lg:grid-cols-[26rem_1fr]' => $plan || $bild])>
 
     {{-- graph paper, very subdued --}}
     <div class="netzplan-raster pointer-events-none absolute inset-0 opacity-60
@@ -20,7 +21,7 @@
     @endif
 
     <div @class(['relative z-10 mx-auto w-full max-w-md rounded-lg border border-chathams-blue-200 bg-white shadow-xl
-                dark:border-gray-700 dark:bg-gray-800', 'lg:mx-0' => $plan])>
+                dark:border-gray-700 dark:bg-gray-800', 'lg:mx-0' => $plan || $bild])>
 
         <div class="flex items-center justify-between gap-4 border-b border-chathams-blue-100 px-6 py-3
                     font-mono text-[11px] uppercase tracking-[0.15em] text-gray-500
@@ -57,5 +58,11 @@
 
     @if ($plan)
         @include('auth._netzplan')
+    @elseif ($bild)
+        {{-- Only from lg on and only the one for the theme: lazy, so the hidden one is never loaded. --}}
+        <img src="{{ $bild }}.svg" alt="" loading="lazy" width="760" height="596"
+            class="pointer-events-none relative hidden h-auto max-h-[82vh] w-full lg:block lg:dark:hidden" />
+        <img src="{{ $bild }}-dark.svg" alt="" loading="lazy" width="760" height="596"
+            class="pointer-events-none relative hidden h-auto max-h-[82vh] w-full lg:dark:block" />
     @endif
 </div>

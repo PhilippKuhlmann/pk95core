@@ -1,0 +1,218 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 16 760 596" width="760" height="596">
+<!-- patch: updates in waves (test, pilot, all) and the maintenance window. Names and addresses are examples. -->
+<style>svg{--bg:#f1f6fc;--f:#e3eefa;--l:#9ec2e7;--m:#4d82cd;--t:#305392;--d:#3967b3;--p:#1f73d6;--hi:#1f73d6;--w:#b45f06} text { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; } .l { stroke: var(--l); stroke-width: 1.7; fill: none; } .m { stroke: var(--m); stroke-width: 2; fill: none; } .w { stroke: var(--w); stroke-width: 1.8; fill: none; } .h { fill: var(--hi); } .s { fill: var(--f); } .o { fill: var(--bg); } .wf { fill: var(--w); } .ph { stroke: var(--p); } .dash { stroke-dasharray: 7 5; } .t { font-size: 15px; font-weight: 500; fill: var(--t); } .d { font-size: 12.5px; fill: var(--d); } .wt { font-size: 12.5px; font-weight: 500; fill: var(--w); } .c { text-anchor: middle; } .e { text-anchor: end; } .p { stroke: var(--p); stroke-width: 3; stroke-linecap: round; fill: none; stroke-dasharray: 3 100; animation: run 6s linear infinite; } .pw { stroke: var(--w); } .k { fill: var(--p); animation: blink 4s ease-in-out infinite; } .on { animation: on 10s ease-in-out infinite; } .grow { transform-box: fill-box; transform-origin: left center; animation: grow 10s ease-in-out infinite; } .ping { transform-box: fill-box; transform-origin: center; animation: ping 4.5s ease-out infinite; } .x1 { animation: x1 9s ease-in-out infinite; } .x2 { animation: x2 9s ease-in-out infinite; opacity: 0; } @keyframes run { from { stroke-dashoffset: 103; } to { stroke-dashoffset: 0; } } @keyframes blink { 50% { opacity: .25; } } @keyframes on { 0%, 100% { opacity: .16; } 12%, 80% { opacity: 1; } } @keyframes grow { 0% { transform: scaleX(0); } 25%, 90% { transform: scaleX(1); } 100% { transform: scaleX(0); } } @keyframes ping { from { transform: scale(.35); opacity: .9; } to { transform: scale(1); opacity: 0; } } @keyframes x1 { 0%, 44% { opacity: 1; } 50%, 94% { opacity: 0; } 100% { opacity: 1; } } @keyframes x2 { 0%, 44% { opacity: 0; } 50%, 94% { opacity: 1; } 100% { opacity: 0; } } @keyframes spin { to { transform: rotate(360deg); } } @keyframes slide { to { transform: translateX(-200px); } } @keyframes pull { 0%, 100% { transform: translateX(0); } 30%, 60% { transform: translateX(34px); } } @keyframes walk { to { transform: translateX(690px); } } @keyframes ecg { from { stroke-dashoffset: 100; } 60%, 100% { stroke-dashoffset: 0; } } @keyframes sway { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(16deg); } } @media (prefers-reduced-motion: reduce) { * { animation: none !important; } .p, .ping { opacity: 0; } }</style>
+<text x="6" y="126.0" class="t">Test</text>
+<text x="6" y="146.0" class="d">sofort</text>
+<rect x="6" y="160.0" width="132" height="132" rx="4" class="l s"/>
+<rect x="23" y="177.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-12.00s;animation-duration:12s">
+<rect x="23" y="177.0" width="36" height="36" rx="3" class="h"/>
+<path d="M33 195.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="77" y="177.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-11.84s;animation-duration:12s">
+<rect x="77" y="177.0" width="36" height="36" rx="3" class="h"/>
+<path d="M87 195.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="23" y="231.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-11.84s;animation-duration:12s">
+<rect x="23" y="231.0" width="36" height="36" rx="3" class="h"/>
+<path d="M33 249.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="77" y="231.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-11.68s;animation-duration:12s">
+<rect x="77" y="231.0" width="36" height="36" rx="3" class="h"/>
+<path d="M87 249.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<path d="M138 226 H175" class="l"/>
+<path d="M138 226 H175" pathLength="100" class="p" style="animation-duration:2.4s;animation-delay:0s"/>
+<path d="M165 218 l10 8 l-10 8" class="m"/>
+<text x="175" y="99.0" class="t">Pilot</text>
+<text x="175" y="119.0" class="d">nach 2 Tagen</text>
+<rect x="175" y="133.0" width="186" height="186" rx="4" class="l s"/>
+<rect x="192" y="150.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-9.80s;animation-duration:12s">
+<rect x="192" y="150.0" width="36" height="36" rx="3" class="h"/>
+<path d="M202 168.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="246" y="150.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-9.64s;animation-duration:12s">
+<rect x="246" y="150.0" width="36" height="36" rx="3" class="h"/>
+<path d="M256 168.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="300" y="150.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-9.48s;animation-duration:12s">
+<rect x="300" y="150.0" width="36" height="36" rx="3" class="h"/>
+<path d="M310 168.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="192" y="204.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-9.64s;animation-duration:12s">
+<rect x="192" y="204.0" width="36" height="36" rx="3" class="h"/>
+<path d="M202 222.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="246" y="204.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-9.48s;animation-duration:12s">
+<rect x="246" y="204.0" width="36" height="36" rx="3" class="h"/>
+<path d="M256 222.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="300" y="204.0" width="36" height="36" rx="3" class="l o"/>
+<g>
+<rect x="300" y="204.0" width="36" height="36" rx="3" class="w"/>
+<path d="M318 213.0 V224.0 M318 230.0 V232.0" class="w" style="stroke-width:3"/></g>
+<rect x="192" y="258.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-9.48s;animation-duration:12s">
+<rect x="192" y="258.0" width="36" height="36" rx="3" class="h"/>
+<path d="M202 276.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="246" y="258.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-9.32s;animation-duration:12s">
+<rect x="246" y="258.0" width="36" height="36" rx="3" class="h"/>
+<path d="M256 276.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="300" y="258.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-9.16s;animation-duration:12s">
+<rect x="300" y="258.0" width="36" height="36" rx="3" class="h"/>
+<path d="M310 276.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<path d="M361 226 H398" class="l"/>
+<path d="M361 226 H398" pathLength="100" class="p" style="animation-duration:2.4s;animation-delay:-1s"/>
+<path d="M388 218 l10 8 l-10 8" class="m"/>
+<text x="398" y="45.0" class="t">Alle</text>
+<text x="398" y="65.0" class="d">nach 7 Tagen</text>
+<rect x="398" y="79.0" width="348" height="294" rx="4" class="l s"/>
+<rect x="415" y="96.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-7.60s;animation-duration:12s">
+<rect x="415" y="96.0" width="36" height="36" rx="3" class="h"/>
+<path d="M425 114.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="469" y="96.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-7.44s;animation-duration:12s">
+<rect x="469" y="96.0" width="36" height="36" rx="3" class="h"/>
+<path d="M479 114.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="523" y="96.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-7.28s;animation-duration:12s">
+<rect x="523" y="96.0" width="36" height="36" rx="3" class="h"/>
+<path d="M533 114.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="577" y="96.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-7.12s;animation-duration:12s">
+<rect x="577" y="96.0" width="36" height="36" rx="3" class="h"/>
+<path d="M587 114.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="631" y="96.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-6.96s;animation-duration:12s">
+<rect x="631" y="96.0" width="36" height="36" rx="3" class="h"/>
+<path d="M641 114.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="685" y="96.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-6.80s;animation-duration:12s">
+<rect x="685" y="96.0" width="36" height="36" rx="3" class="h"/>
+<path d="M695 114.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="415" y="150.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-7.44s;animation-duration:12s">
+<rect x="415" y="150.0" width="36" height="36" rx="3" class="h"/>
+<path d="M425 168.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="469" y="150.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-7.28s;animation-duration:12s">
+<rect x="469" y="150.0" width="36" height="36" rx="3" class="h"/>
+<path d="M479 168.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="523" y="150.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-7.12s;animation-duration:12s">
+<rect x="523" y="150.0" width="36" height="36" rx="3" class="h"/>
+<path d="M533 168.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="577" y="150.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-6.96s;animation-duration:12s">
+<rect x="577" y="150.0" width="36" height="36" rx="3" class="h"/>
+<path d="M587 168.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="631" y="150.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-6.80s;animation-duration:12s">
+<rect x="631" y="150.0" width="36" height="36" rx="3" class="h"/>
+<path d="M641 168.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="685" y="150.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-6.64s;animation-duration:12s">
+<rect x="685" y="150.0" width="36" height="36" rx="3" class="h"/>
+<path d="M695 168.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="415" y="204.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-7.28s;animation-duration:12s">
+<rect x="415" y="204.0" width="36" height="36" rx="3" class="h"/>
+<path d="M425 222.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="469" y="204.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-7.12s;animation-duration:12s">
+<rect x="469" y="204.0" width="36" height="36" rx="3" class="h"/>
+<path d="M479 222.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="523" y="204.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-6.96s;animation-duration:12s">
+<rect x="523" y="204.0" width="36" height="36" rx="3" class="h"/>
+<path d="M533 222.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="577" y="204.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-6.80s;animation-duration:12s">
+<rect x="577" y="204.0" width="36" height="36" rx="3" class="h"/>
+<path d="M587 222.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="631" y="204.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-6.64s;animation-duration:12s">
+<rect x="631" y="204.0" width="36" height="36" rx="3" class="h"/>
+<path d="M641 222.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="685" y="204.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-6.48s;animation-duration:12s">
+<rect x="685" y="204.0" width="36" height="36" rx="3" class="h"/>
+<path d="M695 222.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="415" y="258.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-7.12s;animation-duration:12s">
+<rect x="415" y="258.0" width="36" height="36" rx="3" class="h"/>
+<path d="M425 276.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="469" y="258.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-6.96s;animation-duration:12s">
+<rect x="469" y="258.0" width="36" height="36" rx="3" class="h"/>
+<path d="M479 276.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="523" y="258.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-6.80s;animation-duration:12s">
+<rect x="523" y="258.0" width="36" height="36" rx="3" class="h"/>
+<path d="M533 276.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="577" y="258.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-6.64s;animation-duration:12s">
+<rect x="577" y="258.0" width="36" height="36" rx="3" class="h"/>
+<path d="M587 276.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="631" y="258.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-6.48s;animation-duration:12s">
+<rect x="631" y="258.0" width="36" height="36" rx="3" class="h"/>
+<path d="M641 276.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="685" y="258.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-6.32s;animation-duration:12s">
+<rect x="685" y="258.0" width="36" height="36" rx="3" class="h"/>
+<path d="M695 276.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="415" y="312.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-6.96s;animation-duration:12s">
+<rect x="415" y="312.0" width="36" height="36" rx="3" class="h"/>
+<path d="M425 330.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="469" y="312.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-6.80s;animation-duration:12s">
+<rect x="469" y="312.0" width="36" height="36" rx="3" class="h"/>
+<path d="M479 330.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="523" y="312.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-6.64s;animation-duration:12s">
+<rect x="523" y="312.0" width="36" height="36" rx="3" class="h"/>
+<path d="M533 330.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="577" y="312.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-6.48s;animation-duration:12s">
+<rect x="577" y="312.0" width="36" height="36" rx="3" class="h"/>
+<path d="M587 330.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="631" y="312.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-6.32s;animation-duration:12s">
+<rect x="631" y="312.0" width="36" height="36" rx="3" class="h"/>
+<path d="M641 330.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<rect x="685" y="312.0" width="36" height="36" rx="3" class="l o"/>
+<g class="on" style="animation-delay:-6.16s;animation-duration:12s">
+<rect x="685" y="312.0" width="36" height="36" rx="3" class="h"/>
+<path d="M695 330.0 l6 6 l11 -12" class="m" style="stroke:var(--bg);stroke-width:3.4"/></g>
+<text x="6" y="462" class="t">WARTUNGSFENSTER</text>
+<path d="M6 546 H754" class="m"/>
+<path d="M6 546 v12" class="l"/>
+<text x="6" y="578" class="d">18:00</text>
+<path d="M68 546 v7" class="l"/>
+<path d="M131 546 v12" class="l"/>
+<text x="131" y="578" class="d c">20:00</text>
+<path d="M193 546 v7" class="l"/>
+<path d="M255 546 v12" class="l"/>
+<text x="255" y="578" class="d c">22:00</text>
+<path d="M318 546 v7" class="l"/>
+<path d="M380 546 v12" class="l"/>
+<text x="380" y="578" class="d c">00:00</text>
+<path d="M442 546 v7" class="l"/>
+<path d="M504 546 v12" class="l"/>
+<text x="504" y="578" class="d c">02:00</text>
+<path d="M567 546 v7" class="l"/>
+<path d="M629 546 v12" class="l"/>
+<text x="629" y="578" class="d c">04:00</text>
+<path d="M691 546 v7" class="l"/>
+<path d="M754 546 v12" class="l"/>
+<text x="754" y="578" class="d e">06:00</text>
+<rect x="255" y="490" width="249" height="56" class="m s"/>
+<text x="754" y="462" class="d e">22:00 bis 02:00</text>
+<g style="animation:walk 14s linear infinite">
+<path d="M20 480 V558" class="m" style="stroke:var(--p);stroke-width:2.6"/>
+<circle cx="20" cy="480" r="5" class="h"/></g>
+</svg>

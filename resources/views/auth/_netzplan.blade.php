@@ -72,7 +72,7 @@
     preserveAspectRatio="xMidYMid {{ $hintergrund ? 'slice' : 'meet' }}"
     aria-hidden="true" focusable="false">
 
-    <g class="text-chathams-blue-200 dark:text-cerulean-900">
+    <g class="{{ $hintergrund ? 'text-chathams-blue-200 dark:text-cerulean-900' : 'text-chathams-blue-300 dark:text-cerulean-800' }}">
         <g stroke="currentColor" stroke-width="1.7" fill="none">
             {{-- Internet and router --}}
             <rect x="680" y="128" width="170" height="44" rx="22" />
@@ -125,7 +125,7 @@
 
     @unless ($hintergrund)
         {{-- titles --}}
-        <g class="font-mono text-chathams-blue-500 dark:text-cerulean-700" fill="currentColor" font-size="16.5">
+        <g class="font-mono text-chathams-blue-600 dark:text-cerulean-400" fill="currentColor" font-size="16.5">
             <text x="719" y="156">INTERNET</text>
             <text x="694" y="242">ROUTER</text>
             <text x="316" y="326">PROXMOX VE</text>
@@ -139,7 +139,7 @@
         </g>
 
         {{-- details --}}
-        <g class="font-mono text-chathams-blue-400 dark:text-cerulean-800" fill="currentColor" font-size="14">
+        <g class="font-mono text-chathams-blue-500 dark:text-cerulean-600" fill="currentColor" font-size="14">
             <text x="868" y="242">80 · 443</text>
             @foreach ($container as [$x, , $detail])
                 <text x="{{ $x + 12 }}" y="447">{{ $detail }}</text>

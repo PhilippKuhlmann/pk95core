@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 16 760 596" width="760" height="596">
+<!-- zentrale: customers around the hub, one with a warning. Names and addresses are examples. -->
+<style>svg{--bg:#f1f6fc;--f:#e3eefa;--l:#9ec2e7;--m:#4d82cd;--t:#305392;--d:#3967b3;--p:#1f73d6;--hi:#1f73d6;--w:#b45f06} text { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; } .l { stroke: var(--l); stroke-width: 1.7; fill: none; } .m { stroke: var(--m); stroke-width: 2; fill: none; } .w { stroke: var(--w); stroke-width: 1.8; fill: none; } .h { fill: var(--hi); } .s { fill: var(--f); } .o { fill: var(--bg); } .wf { fill: var(--w); } .ph { stroke: var(--p); } .dash { stroke-dasharray: 7 5; } .t { font-size: 15px; font-weight: 500; fill: var(--t); } .d { font-size: 12.5px; fill: var(--d); } .wt { font-size: 12.5px; font-weight: 500; fill: var(--w); } .c { text-anchor: middle; } .e { text-anchor: end; } .p { stroke: var(--p); stroke-width: 3; stroke-linecap: round; fill: none; stroke-dasharray: 3 100; animation: run 6s linear infinite; } .pw { stroke: var(--w); } .k { fill: var(--p); animation: blink 4s ease-in-out infinite; } .on { animation: on 10s ease-in-out infinite; } .grow { transform-box: fill-box; transform-origin: left center; animation: grow 10s ease-in-out infinite; } .ping { transform-box: fill-box; transform-origin: center; animation: ping 4.5s ease-out infinite; } .x1 { animation: x1 9s ease-in-out infinite; } .x2 { animation: x2 9s ease-in-out infinite; opacity: 0; } @keyframes run { from { stroke-dashoffset: 103; } to { stroke-dashoffset: 0; } } @keyframes blink { 50% { opacity: .25; } } @keyframes on { 0%, 100% { opacity: .16; } 12%, 80% { opacity: 1; } } @keyframes grow { 0% { transform: scaleX(0); } 25%, 90% { transform: scaleX(1); } 100% { transform: scaleX(0); } } @keyframes ping { from { transform: scale(.35); opacity: .9; } to { transform: scale(1); opacity: 0; } } @keyframes x1 { 0%, 44% { opacity: 1; } 50%, 94% { opacity: 0; } 100% { opacity: 1; } } @keyframes x2 { 0%, 44% { opacity: 0; } 50%, 94% { opacity: 1; } 100% { opacity: 0; } } @keyframes spin { to { transform: rotate(360deg); } } @keyframes slide { to { transform: translateX(-200px); } } @keyframes pull { 0%, 100% { transform: translateX(0); } 30%, 60% { transform: translateX(34px); } } @keyframes walk { to { transform: translateX(690px); } } @keyframes ecg { from { stroke-dashoffset: 100; } 60%, 100% { stroke-dashoffset: 0; } } @keyframes sway { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(16deg); } } @media (prefers-reduced-motion: reduce) { * { animation: none !important; } .p, .ping { opacity: 0; } }</style>
+<circle cx="380" cy="312" r="120" class="l dash"/>
+<circle cx="380" cy="312" r="205" class="l dash"/>
+<circle cx="380" cy="312" r="215" class="m ping"/>
+<circle cx="380" cy="312" r="215" class="m ping" style="animation-delay:-2.2s"/>
+<path d="M380 66 L380 312" class="l"/>
+<path d="M380 66 L380 312" pathLength="100" class="p" style="animation-duration:4.2s;animation-delay:-0.0s"/>
+<path d="M676 162 L380 312" class="l"/>
+<path d="M676 162 L380 312" pathLength="100" class="p" style="animation-duration:4.83s;animation-delay:-1.1s"/>
+<path d="M678 312 L380 312" class="l"/>
+<path d="M678 312 L380 312" pathLength="100" class="p" style="animation-duration:5.46s;animation-delay:-2.2s"/>
+<path d="M676 462 L380 312" class="w dash"/>
+<path d="M676 462 L380 312" pathLength="100" class="p pw" style="animation-duration:6.09s;animation-delay:-3.3000000000000003s"/>
+<path d="M380 558 L380 312" class="l"/>
+<path d="M380 558 L380 312" pathLength="100" class="p" style="animation-duration:6.720000000000001s;animation-delay:-4.4s"/>
+<path d="M84 462 L380 312" class="l"/>
+<path d="M84 462 L380 312" pathLength="100" class="p" style="animation-duration:7.35s;animation-delay:-5.5s"/>
+<path d="M82 312 L380 312" class="l"/>
+<path d="M82 312 L380 312" pathLength="100" class="p" style="animation-duration:7.98s;animation-delay:-6.6000000000000005s"/>
+<path d="M84 162 L380 312" class="l"/>
+<path d="M84 162 L380 312" pathLength="100" class="p" style="animation-duration:8.61s;animation-delay:-7.700000000000001s"/>
+<rect x="304.0" y="34.0" width="152" height="64" rx="4" class="l o"/>
+<text x="318" y="61" class="t">Praxis</text>
+<text x="318" y="83" class="d">in Ordnung</text>
+<circle cx="440.0" cy="52.0" r="4.5" class="k" style="animation-delay:0s"/>
+<rect x="600" y="130" width="152" height="64" rx="4" class="l o"/>
+<text x="614" y="157" class="t">Autohaus</text>
+<text x="614" y="179" class="d">in Ordnung</text>
+<circle cx="736" cy="148" r="4.5" class="k" style="animation-delay:-1s"/>
+<rect x="602.0" y="280.0" width="152" height="64" rx="4" class="l o"/>
+<text x="616" y="307" class="t">Kanzlei</text>
+<text x="616" y="329" class="d">in Ordnung</text>
+<circle cx="738.0" cy="298.0" r="4.5" class="k" style="animation-delay:-2s"/>
+<rect x="600" y="430" width="152" height="64" rx="4" class="w o"/>
+<text x="614" y="457" class="t">Bäckerei</text>
+<text x="614" y="479" class="wt">1 Warnung</text>
+<circle cx="736" cy="448" r="4.5" class="wf"/>
+<rect x="304.0" y="526.0" width="152" height="64" rx="4" class="l o"/>
+<text x="318" y="553" class="t">Schule</text>
+<text x="318" y="575" class="d">in Ordnung</text>
+<circle cx="440.0" cy="544.0" r="4.5" class="k" style="animation-delay:-4s"/>
+<rect x="8" y="430" width="152" height="64" rx="4" class="l o"/>
+<text x="22" y="457" class="t">Hotel</text>
+<text x="22" y="479" class="d">in Ordnung</text>
+<circle cx="144" cy="448" r="4.5" class="k" style="animation-delay:-5s"/>
+<rect x="6.0" y="280.00000000000006" width="152" height="64" rx="4" class="l o"/>
+<text x="20" y="307" class="t">Verein</text>
+<text x="20" y="329" class="d">in Ordnung</text>
+<circle cx="142.0" cy="298.00000000000006" r="4.5" class="k" style="animation-delay:-6s"/>
+<rect x="8" y="130" width="152" height="64" rx="4" class="l o"/>
+<text x="22" y="157" class="t">Werkstatt</text>
+<text x="22" y="179" class="d">in Ordnung</text>
+<circle cx="144" cy="148" r="4.5" class="k" style="animation-delay:-7s"/>
+<circle cx="380" cy="312" r="74" class="m o"/>
+<circle cx="380" cy="312" r="64" class="m s"/>
+<text x="380" y="310" class="t c">ZENTRALE</text>
+<text x="380" y="332" class="d c">8 Kunden</text>
+</svg>

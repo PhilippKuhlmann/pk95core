@@ -35,6 +35,12 @@ class UiKitCommand extends Command
         'account.html' => 'ui-kit.account',
     ];
 
+    /** The colours of the login drawings (ui-kit/src/plans): file suffix => palette. */
+    private const PLAN_PALETTES = [
+        '' => ['bg' => '#f1f6fc', 'f' => '#e3eefa', 'l' => '#9ec2e7', 'm' => '#4d82cd', 't' => '#305392', 'd' => '#3967b3', 'p' => '#1f73d6', 'hi' => '#1f73d6', 'w' => '#b45f06'],
+        '-dark' => ['bg' => '#111827', 'f' => '#16294a', 'l' => '#28558f', 'm' => '#3d7fcf', 't' => '#8ab8ec', 'd' => '#5f94d6', 'p' => '#59b0ff', 'hi' => '#3391f0', 'w' => '#f0a13a'],
+    ];
+
     private const FONT_MARKER = '/* PK95 UI kit: fonts */';
 
     public function handle(): int
@@ -64,6 +70,11 @@ class UiKitCommand extends Command
             File::copy($logo, $dist.'/logos/'.basename($logo));
         }
 
+        File::ensureDirectoryExists($dist.'/plans');
+        foreach (self::plans() as $file => $svg) {
+            file_put_contents($dist.'/plans/'.$file, $svg);
+        }
+
         foreach (self::TEMPLATES as $file => $view) {
             file_put_contents($root.'/templates/'.$file, self::render($view));
         }
@@ -85,6 +96,31 @@ class UiKitCommand extends Command
         $html = preg_replace("/\n{3,}/", "\n\n", $html);
 
         return trim($html)."\n";
+    }
+
+    /**
+     * The drawings of the login pages, light (time.svg) and dark (time-dark.svg). Each file
+     * carries its own styles and colours: it is shown as <img>, which needs no exception in the
+     * content security policy of the app.
+     *
+     * @return array<string, string>
+     */
+    public static function plans(): array
+    {
+        $css = (string) file_get_contents(base_path('ui-kit/src/plans/plan.css'));
+        $css = trim((string) preg_replace(['~/\*.*?\*/~s', '~\s+~'], ['', ' '], $css));
+
+        $plans = [];
+        foreach (File::glob(base_path('ui-kit/src/plans/*.svg')) as $source) {
+            foreach (self::PLAN_PALETTES as $suffix => $palette) {
+                $colours = implode(';', array_map(fn ($name, $hex) => "--{$name}:{$hex}", array_keys($palette), $palette));
+                $plans[basename($source, '.svg').$suffix.'.svg'] = str_replace(
+                    '/* PK95:STYLES */', "svg{{$colours}} {$css}", (string) file_get_contents($source),
+                );
+            }
+        }
+
+        return $plans;
     }
 
     /**
