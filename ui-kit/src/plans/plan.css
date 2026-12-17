@@ -26,6 +26,11 @@ text { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation M
 .x1 { animation: x1 9s ease-in-out infinite; }
 .x2 { animation: x2 9s ease-in-out infinite; opacity: 0; }
 
+/* A machine moves to the new version: the old number goes, the new one comes, the bar fills. */
+.alt { animation: alt 10s ease-in-out infinite; opacity: 0; }
+.neu { animation: neu 10s ease-in-out infinite; }
+.fill { transform-box: fill-box; transform-origin: left center; animation: fill 10s ease-in-out infinite; }
+
 @keyframes run { from { stroke-dashoffset: 103; } to { stroke-dashoffset: 0; } }
 @keyframes blink { 50% { opacity: .25; } }
 @keyframes on { 0%, 100% { opacity: .16; } 12%, 80% { opacity: 1; } }
@@ -36,9 +41,12 @@ text { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation M
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes slide { to { transform: translateX(-200px); } }
 @keyframes pull { 0%, 100% { transform: translateX(0); } 30%, 60% { transform: translateX(34px); } }
-@keyframes walk { to { transform: translateX(690px); } }
 @keyframes ecg { from { stroke-dashoffset: 100; } 60%, 100% { stroke-dashoffset: 0; } }
 @keyframes sway { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(16deg); } }
+@keyframes drop { 0% { transform: translateY(-34px); opacity: 0; } 18%, 90% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
+@keyframes alt { 0%, 24% { opacity: 1; } 30%, 94% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes neu { 0%, 24% { opacity: 0; } 30%, 94% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes fill { 0% { transform: scaleX(0); } 26%, 94% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
 
 /* Quiet for everyone who asked for less motion: a still drawing without packets. */
 @media (prefers-reduced-motion: reduce) {
