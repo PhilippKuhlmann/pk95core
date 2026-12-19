@@ -33,6 +33,7 @@ import (
 	"pk95core/internal/modules/fileserver"
 	"pk95core/internal/modules/timeserver"
 	"pk95core/internal/modules/uptime"
+	"pk95core/internal/modules/webproxy"
 	"pk95core/internal/notify"
 	"pk95core/internal/passkeys"
 	"pk95core/internal/store"
@@ -92,6 +93,7 @@ func New(cfg *config.Config, st *store.Store, public fs.FS, services Services) (
 	dyndns.Register(s.modules)
 	fileserver.Register(s.modules)
 	directory.Register(s.modules)
+	webproxy.Register(s.modules)
 	dnsserver.Register(s.modules)
 	s.registerSettings()
 	s.registerProfile()

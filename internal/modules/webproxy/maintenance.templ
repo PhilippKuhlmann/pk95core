@@ -1,0 +1,166 @@
+package webproxy
+
+import (
+	"net/url"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+	"strconv"
+)
+
+templ maintenanceView(p *maintenance) {
+	<div
+		if p.data != nil && p.data.busy() {
+			wire:poll.3s
+		} else {
+			wire:poll.30s
+		}
+	>
+		@ui.Header(p.Env, ui.H{Title: "Wartung", Logo: p.App, Actions: imageLink(p), Sub: ui.Text("Caddy, Panel und Betriebssystem kommen mit dem Image. Updates dafür laufen über PK95 Core.")})
+		if p.failed != nil {
+			@ui.Callout(ui.Note{Title: "Wartung konnte nicht geladen werden", Warn: true, Class: "m-3", Attrs: ui.A{"wire:key": "failed"}}) {
+				{ p.failed.Text }
+			}
+		}
+		if d := p.data; d != nil {
+			if d.AgentError != "" {
+				@ui.Callout(ui.Note{Title: "Update-Dienst", Warn: true, Class: "m-3", Attrs: ui.A{"wire:key": "agent"}}) {
+					{ d.AgentError }
+				}
+			}
+			if d.busy() {
+				@ui.Callout(ui.Note{Title: "Läuft", Class: "m-3", Attrs: ui.A{"wire:key": "busy"}}) {
+					<span class="flex items-center gap-2">
+						@dot("warn", "animate-pulse")
+						{ d.activity() }
+					</span>
+				}
+			}
+			<div class="grid grid-cols-1 lg:grid-cols-2" wire:key="panels">
+				@components(d)
+				<div>
+					for _, prog := range d.programs() {
+						@programPanel(&prog)
+					}
+				</div>
+			</div>
+			@runs(d.Agent)
+		}
+	</div>
+}
+
+templ imageLink(p *maintenance) {
+	<a href={ templ.URL("/apps/" + p.App) } wire:navigate class={ "text-sm", modules.Inline }>Image und Updates in Core</a>
+}
+
+templ components(d *upkeep) {
+	@ui.Panel(ui.P{Class: "m-3 relative overflow-x-auto"}) {
+		<div class="flex items-center justify-between gap-2">
+			<div class={ modules.Title }>Komponenten</div>
+			@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Label: "Jetzt prüfen", Attrs: ui.A{"wire:click": "request('check')", "disabled": d.busy()}})
+		</div>
+		if a := d.Agent; a != nil && a.At != 0 {
+			<p class="mt-1 text-xs text-gray-500">Zuletzt geprüft: { stamp(a.At) } · Debian { a.Debian } · Kernel { a.Kernel } (kommt vom Proxmox-Host)</p>
+		}
+		<table class="mt-3 w-full text-left text-sm">
+			<thead class="text-xs text-gray-500">
+				<tr>
+					<th class="py-1 pr-3">Name</th>
+					<th class="py-1 pr-3">Version</th>
+					<th class="py-1 pr-3">Status</th>
+					<th class="py-1"></th>
+				</tr>
+			</thead>
+			<tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+				if d.Agent != nil {
+					for _, part := range d.Agent.Components {
+						<tr>
+							<td class="py-2 pr-3">{ part.Name }</td>
+							<td class="py-2 pr-3 font-mono text-xs">{ part.Installed }</td>
+							<td class="py-2 pr-3 text-xs text-gray-500">Mit dem Image</td>
+							<td></td>
+						</tr>
+					}
+				}
+				<tr>
+					<td class="py-2 pr-3">Länder-Datenbank</td>
+					<td class="py-2 pr-3 font-mono text-xs">{ ui.When(d.GeoIP == 0, "–", date(d.GeoIP)) }</td>
+					<td class="py-2 pr-3">
+						<span class="flex items-center gap-2 text-xs">
+							@dot(ui.When(d.GeoIP != 0, "good", "warn"), "")
+							{ ui.When(d.GeoIP != 0, "Monatlich automatisch", "Fehlt") }
+						</span>
+					</td>
+					<td class="py-2 text-right">
+						@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Label: "Aktualisieren", Attrs: ui.With(ui.A{"disabled": d.busy()}, ui.Ask(ui.Q{Title: "Länder-Datenbank aktualisieren?", Button: "Aktualisieren", Blue: true,
+							Text: "Die aktuelle Länder-Datenbank wird geladen, das Panel startet dafür kurz neu.", OK: "$wire.request('geoip')"}))})
+					</td>
+				</tr>
+			</tbody>
+		</table>
+	}
+}
+
+templ programPanel(prog *program) {
+	@ui.Panel(ui.P{Class: "m-3"}) {
+		<div class={ modules.Title }>{ prog.Name }</div>
+		<div class="mt-2 flex items-center gap-2 text-sm">
+			@dot(prog.tone(), "")
+			{ prog.state() }
+		</div>
+		if len(prog.Vulns) > 0 {
+			<ul class="mt-2 list-disc pl-5 text-xs">
+				for _, v := range prog.Vulns {
+					<li><a href={ templ.URL("https://osv.dev/vulnerability/" + url.PathEscape(v.ID)) } target="_blank" rel="noopener noreferrer" class={ modules.Inline }>{ v.ID }</a> in { v.Module } { v.Version }</li>
+				}
+			</ul>
+			<p class="mt-2 text-xs text-gray-500">Behoben wird das mit einem neuen Image. PK95 Core installiert es nach deiner Update-Regel.</p>
+		}
+		if prog.Go != "" {
+			<details class="mt-3">
+				<summary class="cursor-pointer text-sm text-cerulean-700 dark:text-cerulean-300">Gebaut mit { prog.Go }, { strconv.Itoa(len(prog.Modules)) } Bibliotheken</summary>
+				<table class="mt-2 w-full text-left text-xs">
+					for _, m := range prog.Modules {
+						<tr>
+							<td class="py-0.5 pr-3">{ m.Path }</td>
+							<td class="py-0.5 font-mono">{ m.Version }</td>
+						</tr>
+					}
+				</table>
+			</details>
+		}
+	}
+}
+
+templ runs(a *agent) {
+	@ui.Panel(ui.P{Class: "m-3", Attrs: ui.A{"wire:key": "runs"}}) {
+		<div class={ modules.Title }>Verlauf</div>
+		if a == nil || len(a.Runs) == 0 {
+			<p class="mt-2 text-sm text-gray-500">Noch keine Läufe.</p>
+		} else {
+			<ol class="mt-3 divide-y divide-gray-100 text-sm dark:divide-gray-700">
+				for _, r := range a.Runs {
+					<li class="py-2" wire:key={ "run-" + strconv.FormatInt(r.ID, 10) }>
+						<div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+							<span class="whitespace-nowrap text-xs text-gray-500 tabular-nums">{ stamp(r.Started) }</span>
+							<span class="flex items-center gap-2">
+								@dot(ui.When(r.OK, "good", "bad"), "")
+								{ runName(r.Action) }
+							</span>
+							<span class="text-xs text-gray-500">{ r.Trigger }</span>
+							<span class="text-xs">{ r.result() }</span>
+						</div>
+						if r.Error != "" {
+							<div class="mt-1 text-xs text-rose-700 dark:text-rose-300">{ r.Error }</div>
+						}
+						if r.Log != "" {
+							<details class="mt-1">
+								<summary class="cursor-pointer text-xs text-cerulean-700 dark:text-cerulean-300">Details</summary>
+								<pre class="mt-1 max-h-64 overflow-auto rounded bg-gray-50 p-2 text-xs dark:bg-gray-900">{ r.Log }</pre>
+							</details>
+						}
+					</li>
+				}
+			</ol>
+		}
+	}
+}
