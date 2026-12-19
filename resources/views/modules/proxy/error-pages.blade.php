@@ -48,8 +48,8 @@
     </x-panel>
 
     @if ($previewHtml !== null)
-        <div class="fixed inset-0 z-50 flex items-center justify-center p-4" x-data x-on:keydown.escape.window="$wire.closePreview()">
-            <div class="absolute inset-0 bg-gray-900/60" wire:click="closePreview" aria-hidden="true"></div>
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div class="absolute inset-0 bg-gray-900/60" aria-hidden="true"></div>
             <div role="dialog" aria-modal="true" aria-label="Vorschau der Fehlerseite" class="relative flex h-[80vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg bg-white shadow-xl dark:bg-gray-800">
                 <div class="flex items-center justify-between border-b border-gray-200 px-4 py-2 dark:border-gray-700">
                     <span class="font-DINPro-bold text-gray-900 dark:text-gray-100">Vorschau</span>

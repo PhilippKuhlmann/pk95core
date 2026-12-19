@@ -1,12 +1,14 @@
 {{--
     Form dialog over the page, opened and closed by the Livewire page (render it inside
-    @if ($editing !== null)); the Alpine part "modal" (app.js) handles focus, Esc, backdrop,
+    @if ($editing !== null)); the Alpine part "modal" (app.js) handles focus,
     the question about unsaved changes and the page scroll.
       <x-modal title="Host bearbeiten" submit="save" wire:key="host-form"> fields </x-modal>
     submit: Livewire method of the form, "" = a dialog to look at (no form, only "Schließen");
     close: method that closes (default "cancel").
     secrets: the form has write-only fields (data-secret="<key>", not bound to Livewire): the
     method is called with their filled values, save({key: value}) (secrets() in app.js).
+    It closes only with X and "Abbrechen"; Esc and a click beside it do nothing, so nothing typed is
+    lost by accident.
     Head with title and X, body scrolls, foot with "Abbrechen" and the save button stays.
     Below sm a full screen sheet. Layers: page bar 50 < dialog 55 < confirm and toasts 60 <
     tooltip 70. No transform on the dialog: comboboxes (position: fixed) and tooltips inside
@@ -27,9 +29,9 @@
 @endphp
 
 <div {{ $attributes->merge(['class' => 'fixed inset-0 z-[55] flex items-stretch justify-center sm:items-center sm:p-4']) }}
-    x-data="modal(@js(['close' => $close]))" x-on:keydown.escape.prevent.stop="requestClose()" x-on:keydown.tab="trap($event)" data-modal>
+    x-data="modal(@js(['close' => $close]))" x-on:keydown.tab="trap($event)" data-modal>
     <div class="absolute inset-0 bg-gray-900/60 transition-opacity duration-150 dark:bg-black/70" :class="shown ? 'opacity-100' : 'opacity-0'"
-        x-on:click="requestClose()" aria-hidden="true"></div>
+        aria-hidden="true"></div>
 
     <div x-ref="panel" role="dialog" aria-modal="true" aria-labelledby="{{ $id }}-title"
         class="relative flex h-dvh w-full flex-col bg-white shadow-xl transition-opacity duration-150 sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:rounded-xl sm:border sm:border-gray-200 dark:bg-gray-800 sm:dark:border-gray-700 {{ $width }}"
