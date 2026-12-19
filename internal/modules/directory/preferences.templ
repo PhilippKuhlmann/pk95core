@@ -1,0 +1,210 @@
+package directory
+
+import (
+	"fmt"
+	"net/url"
+	"pk95core/internal/live"
+	"pk95core/internal/ui"
+	"strconv"
+)
+
+// preferencesSection is a list in its tab. It is open with rows, changes, errors or a row that is open.
+templ preferencesSection(p *policies, k *kind) {
+	{{
+		refused := wrong(live.ErrorsFrom(ctx), k.field())
+		n := len(k.entries(&p.Lists))
+		text := ui.When(p.Supported[k.key], k.count(n), "ab PK95 AD "+k.since)
+	}}
+	<section x-data={ folded(n > 0 || refused || p.differs(k) || p.open(k) >= 0) } wire:key={ "sec-gpp-" + k.key + "-" + p.filterKey() + ui.When(refused, "-e", "") } class="mb-3 overflow-hidden rounded-lg border border-cerulean-200 dark:border-cerulean-800" data-gpo-group={ k.title } data-gpp-section={ k.key }>
+		<h3>
+			<button type="button" x-on:click="open = ! open" x-bind:aria-expanded="open.toString()" class="flex w-full items-center gap-3 bg-cerulean-50/60 px-4 py-3 text-left hover:bg-cerulean-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cerulean-500 dark:bg-cerulean-900/15 dark:hover:bg-cerulean-900/25">
+				<span class="min-w-0 flex-1 font-DINPro-bold text-gray-900 dark:text-gray-100">{ k.title }</span>
+				<span class={ "text-xs", countColor(n) } data-group-count>{ text }</span>
+				@ui.Icon(ui.I{Name: "chevron-down", Class: "h-4 w-4 shrink-0 text-gray-500 transition-transform dark:text-gray-400", Attrs: ui.A{"x-bind:class": "open && 'rotate-180'"}})
+			</button>
+		</h3>
+		<div x-show="open" x-cloak class="border-t border-cerulean-200 p-4 dark:border-cerulean-800">
+			if p.Supported[k.key] {
+				@preferencesList(p, k, p.lines(k, live.ErrorsFrom(ctx)))
+			} else {
+				<p class="rounded-lg border border-dashed border-gray-300 px-4 py-8 text-center text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400" data-gpp-unsupported>{ k.title + " per Gruppenrichtlinie gibt es ab PK95 AD " + k.since + "." }</p>
+			}
+		</div>
+	</section>
+}
+
+templ preferencesList(p *policies, k *kind, lines []line) {
+	<div data-gpp={ k.key }>
+		<div class="flex flex-wrap items-center justify-between gap-2">
+			<p class="flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-300">
+				{ k.intro }
+				if k.hint != "" {
+					<span tabindex="0" role="img" aria-label={ k.hint } data-tip={ k.hint } data-gpp-hint class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-cerulean-600 hover:bg-cerulean-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cerulean-500 dark:text-cerulean-400 dark:hover:bg-cerulean-900/30">
+						@ui.Icon(ui.I{Name: "info", Class: "h-4 w-4"})
+					</span>
+				}
+			</p>
+			<span class={ small }>{ fmt.Sprintf("%d von %d", len(lines), k.max) }</span>
+		</div>
+		@ui.FieldError(k.field(), "mt-2", false)
+		if len(lines) > 0 {
+			<div class="mt-3 overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700" wire:key={ "gpp-table-" + k.key }>
+				<table class={ tableClass } data-gpp-table>
+					<thead class="border-b border-gray-200 bg-gray-50 text-xs uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:bg-gray-900/40 dark:text-gray-400">
+						<tr>
+							for i, col := range k.columns {
+								<th class={ "px-2 py-2 sm:px-3", col.class }><span class={ templ.KV("max-sm:sr-only", i == 0) }>{ col.label }</span></th>
+							}
+							<th class="px-2 py-2 sm:px-3"><span class="sr-only">Bearbeiten</span></th>
+						</tr>
+					</thead>
+					<tbody class={ rowsClass }>
+						for i := range lines {
+							@preferencesRow(&lines[i], len(lines))
+						}
+					</tbody>
+				</table>
+			</div>
+		} else {
+			<p class="mt-3 rounded-lg border border-dashed border-gray-300 px-4 py-6 text-center text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400" wire:key={ "gpp-none-" + k.key }>{ k.empty }</p>
+		}
+		if i := p.open(k); i >= 0 {
+			<div class="mt-3 rounded-lg border border-cerulean-200 bg-cerulean-50/40 p-4 dark:border-cerulean-800 dark:bg-cerulean-900/10" wire:key={ fmt.Sprintf("gpp-editor-%s-%d", k.key, i) } data-gpp-editor x-init="$nextTick(() => $el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))">
+				<div class="mb-3 text-sm font-DINPro-bold text-gray-800 dark:text-gray-100">{ ui.When(lines[i].isNew(), k.fresh, lines[i].e.heading()) }</div>
+				@lines[i].e.fields(&lines[i])
+				<div class="mt-3 flex justify-end">
+					@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Label: "Fertig", Class: "max-sm:min-h-11", Attrs: ui.A{"wire:click": "closeGpp"}})
+				</div>
+			</div>
+		}
+		<div class="mt-3" wire:key={ "gpp-add-" + k.key }>
+			@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Class: "max-sm:min-h-11", Attrs: ui.A{"wire:click": "addGpp(" + ui.JS(k.key) + ")", "disabled": len(lines) >= k.max}}) {
+				@ui.Icon(ui.I{Name: "plus", Class: "h-3.5 w-3.5", Stroke: "2.2"})
+				{ k.add }
+			}
+		</div>
+	</div>
+}
+
+templ preferencesRow(l *line, n int) {
+	{{
+		name := l.e.label()
+		do := func(action, more string) ui.A {
+			return ui.A{"wire:click": action + "(" + ui.JS(l.k.key) + ", " + strconv.Itoa(l.i) + more + ")"}
+		}
+	}}
+	<tr
+		wire:key={ fmt.Sprintf("gpp-%s-%d-%s", l.k.key, l.i, l.e.shared().UID) }
+		data-gpp-row
+		data-changed?={ l.changed }
+		class={ templ.KV("bg-red-50 dark:bg-red-950/40", len(l.messages) > 0), templ.KV("bg-cerulean-50 dark:bg-cerulean-900/20", len(l.messages) == 0 && (l.changed || l.p.open(l.k) == l.i)) }
+	>
+		@l.e.cells(l)
+		<td class="px-2 py-2 align-top max-sm:w-[5.25rem] max-sm:min-w-[5.25rem] sm:px-3">
+			<div class="grid grid-cols-2 justify-items-end gap-1 sm:flex sm:justify-end">
+				@ui.IconButton(ui.IB{Title: name + " " + l.k.earlier, Icon: "chevron-down", Turn: "rotate-180", Tone: "gray", Attrs: ui.With(do("moveGpp", ", -1"), ui.A{"disabled": l.i == 0})})
+				@ui.IconButton(ui.IB{Title: name + " " + l.k.later, Icon: "chevron-down", Tone: "gray", Attrs: ui.With(do("moveGpp", ", 1"), ui.A{"disabled": l.i == n-1})})
+				if !l.fixed() {
+					@ui.IconButton(ui.IB{Title: name + " bearbeiten", Icon: "pencil", Tone: "gray", Attrs: do("editGpp", "")})
+				}
+				@ui.IconButton(ui.IB{Title: name + " entfernen", Icon: "trash", Tone: "red", Attrs: do("removeGpp", "")})
+			</div>
+		</td>
+	</tr>
+}
+
+// ---- parts of a row ----------------------------------------------------------------------------
+// changedMark says in the first cell that a row is new or changed.
+templ changedMark(l *line) {
+	if l.changed {
+		<span class="block text-xs text-cerulean-700 dark:text-cerulean-300">{ ui.When(l.isNew(), "neu", "geändert") }</span>
+	}
+}
+
+// notes stand below the main cell: on a phone who gets the row, then why it can only be shown, and its errors.
+templ notes(l *line) {
+	@audience(l, true)
+	if l.fixed() {
+		<span class="mt-1 flex items-start gap-1 text-xs text-amber-800 dark:text-amber-200" data-gpp-readonly>
+			@ui.Icon(ui.I{Name: "lock", Class: "mt-0.5 h-3 w-3 shrink-0"})
+			if text := l.e.shared().Warning; text != "" {
+				{ text }
+			} else {
+				Mit der GPMC angelegt; hier nicht bearbeitbar.
+			}
+		</span>
+	}
+	for _, text := range l.messages {
+		<span class="mt-1 block text-xs text-red-700 dark:text-red-300" role="status">{ text }</span>
+	}
+}
+
+templ audience(l *line, phone bool) {
+	{{ r := l.e.shared() }}
+	<span
+		class={ ui.When(phone, "mt-0.5 flex items-center gap-1 text-xs sm:hidden", "inline-flex items-center gap-1 text-sm"),
+			templ.KV("text-gray-600 dark:text-gray-300", phone && !r.conditional()),
+			templ.KV("text-gray-700 dark:text-gray-300", !phone && !r.conditional()),
+			templ.KV("font-medium text-cerulean-800 dark:text-cerulean-200", r.Condition == members),
+			templ.KV("font-medium text-amber-800 dark:text-amber-200", r.Condition == notMembers) }
+	>
+		if r.conditional() {
+			@ui.Icon(ui.I{Name: "shield", Class: ui.When(phone, "h-3 w-3 shrink-0", "h-3.5 w-3.5 shrink-0")})
+		}
+		{ l.audience }
+	</span>
+}
+
+templ audienceCell(l *line) {
+	<td class="hidden px-2 py-2 sm:px-3 align-top sm:table-cell" data-audience>
+		@audience(l, false)
+	</td>
+}
+
+// ---- parts of an editor ------------------------------------------------------------------------
+// condition is who gets the row: all, the members of a security group, or all but them.
+templ condition(l *line) {
+	{{
+		r := l.e.shared()
+		group := l.p.groupName(r)
+		id := l.id(l.k.key + "-cond")
+	}}
+	<fieldset class="mt-4 rounded-lg border border-gray-300 bg-white p-4 dark:border-gray-600 dark:bg-gray-800" data-gpp-condition>
+		<legend class="flex items-center gap-1.5 px-1 text-sm font-DINPro-bold text-gray-900 dark:text-gray-100">
+			@ui.Icon(ui.I{Name: "shield", Class: "h-4 w-4 text-cerulean-600 dark:text-cerulean-400"})
+			Bedingung
+		</legend>
+		<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+			@ui.Choice(ui.T{Model: l.model("condition"), ID: id, Label: "Gilt für", Live: true}, l.k.conditions())
+			if r.conditional() {
+				@ui.Field(ui.F{Label: "Sicherheitsgruppe", Field: l.model("group"), Required: true, Help: "Sicherheitsgruppen aus „Gruppen“.", Below: groupLink(l.p, group)}) {
+					@ui.Combobox(ui.C{Model: l.model("group"), Label: "Sicherheitsgruppe", Options: l.p.groups, Placeholder: "Gruppe wählen …", Find: true, Class: "mt-1", Attrs: ui.A{"wire:model.live": l.model("group")}})
+				}
+			}
+		</div>
+		<p class="mt-2 text-xs text-gray-600 dark:text-gray-300" data-condition-summary>
+			switch  {
+				case !r.conditional():
+					{ l.k.everyone() + ", für die diese Gruppenrichtlinie gilt, " + l.k.gets + "." }
+				case group == "":
+					Wähle die Sicherheitsgruppe.
+				default:
+					{ l.k.audience(r, group) + " " + l.k.gets + "." }
+			}
+		</p>
+	</fieldset>
+}
+
+templ groupLink(p *policies, name string) {
+	if name != "" {
+		<a href={ templ.SafeURL(p.Link("groups") + "?q=" + url.QueryEscape(name)) } target="_blank" rel="noopener" class="mt-1 inline-flex items-center gap-1 text-xs text-cerulean-700 hover:underline dark:text-cerulean-300" data-group-link>
+			{ "Gruppe " + name + " öffnen" }
+			@ui.Icon(ui.I{Name: "external", Class: "h-3 w-3"})
+		</a>
+	}
+}
+
+// actionChoice is what Windows does with a row; the help explains what is chosen.
+templ actionChoice(l *line, prefix, action string) {
+	@ui.Choice(ui.T{Model: l.model("action"), ID: l.id(prefix + "-action"), Label: "Aktion", Live: true, Help: l.k.actions[action]}, gppActions)
+}

@@ -65,6 +65,18 @@ func Register(h *modules.Host) {
 	}, modules.Actions[*logonScripts]{
 		"create": (*logonScripts).create, "edit": (*logonScripts).edit, "cancel": (*logonScripts).cancel, "save": (*logonScripts).save, "delete": (*logonScripts).delete,
 	})
+	modules.Add(h, "ad", "gpo", func() *policies {
+		return &policies{page: page{Page: h.Page(modules.Head{Title: "Gruppenrichtlinien", Lines: 1, Buttons: 1}, ui.SkTable(6, 5, 2), ui.SkPanel("h-40"))},
+			Tab: computerScope, Form: policyForm{Status: "enabled"}}
+	}, modules.Actions[*policies]{
+		"create": (*policies).create, "edit": (*policies).edit, "cancel": (*policies).cancel, "save": (*policies).save, "delete": (*policies).delete,
+		"links": (*policies).openLinks, "addLink": (*policies).addLink, "updateLink": (*policies).updateLink, "removeLink": (*policies).removeLink,
+		"blockInheritance": (*policies).blockInheritance,
+		"openSettings":     (*policies).openSettings, "saveSettings": (*policies).saveSettings, "discardSettings": (*policies).discardSettings,
+		"forgetDriveMap": (*policies).forgetDriveMap, "addScript": (*policies).addScript, "removeScript": (*policies).removeScript,
+		"addGpp": (*policies).addPreference, "editGpp": (*policies).editPreference, "closeGpp": (*policies).closePreference,
+		"removeGpp": (*policies).removePreference, "moveGpp": (*policies).movePreference,
+	})
 }
 
 // page is a page that only has something to show once the domain is set up.

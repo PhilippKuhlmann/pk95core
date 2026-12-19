@@ -21,14 +21,14 @@ import (
 // DNS, the password policy and the check of the database.
 type domainPage struct {
 	modules.Page
-	Form          setupForm  `live:"setupForm"`
-	Opened        bool       `live:"opened,locked"`   // the form has its suggestions
-	Watching      bool       `live:"watching,locked"` // a setup runs: the forwarding follows when it is done
-	Forwarder     string     `live:"forwarder"`
-	Policy        policyForm `live:"policy"`
-	PolicyLoaded  bool       `live:"policyLoaded,locked"`
-	Servers       []string   `live:"servers"` // what the clock is compared with, as rows
-	ServersLoaded bool       `live:"serversLoaded,locked"`
+	Form          setupForm     `live:"setupForm"`
+	Opened        bool          `live:"opened,locked"`   // the form has its suggestions
+	Watching      bool          `live:"watching,locked"` // a setup runs: the forwarding follows when it is done
+	Forwarder     string        `live:"forwarder"`
+	Policy        passwordRules `live:"policy"`
+	PolicyLoaded  bool          `live:"policyLoaded,locked"`
+	Servers       []string      `live:"servers"` // what the clock is compared with, as rows
+	ServersLoaded bool          `live:"serversLoaded,locked"`
 
 	failed   *modules.Failure
 	setup    *setupState
@@ -163,7 +163,7 @@ func (d *dbcheck) result() string {
 	return ui.When(*d.OK, "Ohne Fehler", format.Count(d.Errors)+" Fehler") + ", " + modules.When(d.FinishedAt) + ui.When(d.Fix, " (mit Reparatur)", "")
 }
 
-type policyForm struct {
+type passwordRules struct {
 	MinLength       modules.Num `json:"min_length"`
 	History         modules.Num `json:"history_length"`
 	MaxAge          modules.Num `json:"max_age_days"`
@@ -175,7 +175,7 @@ type policyForm struct {
 }
 
 // body has the numbers as they were typed: the app says which is none.
-func (f *policyForm) body() map[string]any {
+func (f *passwordRules) body() map[string]any {
 	return map[string]any{"min_length": f.MinLength.Typed(), "history_length": f.History.Typed(), "max_age_days": f.MaxAge.Typed(), "min_age_days": f.MinAge.Typed(),
 		"lockout_threshold": f.Threshold.Typed(), "lockout_duration_minutes": f.LockoutDuration.Typed(), "lockout_window_minutes": f.LockoutWindow.Typed(), "complexity": f.Complexity}
 }

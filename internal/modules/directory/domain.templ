@@ -15,7 +15,7 @@ const (
 	valueText = "text-sm text-gray-900 dark:text-gray-100"
 	good      = "text-green-700 dark:text-green-300"
 	bad       = "text-rose-700 dark:text-rose-300"
-	plain     = "text-sm text-gray-600 dark:text-gray-300"
+	quiet     = "text-sm text-gray-600 dark:text-gray-300"
 	logClass  = "mt-2 overflow-auto rounded-lg bg-gray-900 p-3 text-xs text-gray-100"
 )
 
@@ -47,7 +47,7 @@ templ domainView(p *domainPage) {
 					@database(&p.check)
 					@ui.Panel(ui.P{}) {
 						<div class={ modules.Title }>FSMO-Rollen</div>
-						<p class={ "mt-1", plain }>Alle bei { cmp.Or(p.domain.masters(), "–") + "." }</p>
+						<p class={ "mt-1", quiet }>Alle bei { cmp.Or(p.domain.masters(), "–") + "." }</p>
 					}
 				</div>
 			</div>
@@ -215,18 +215,18 @@ templ forwarding(p *domainPage) {
 		</div>
 		switch f.State {
 			case automation.ForwardPresent:
-				<p class={ "mt-1", plain } wire:key="present">Eingetragen: <span class="font-mono">{ rule }</span>. Rechner, die PK95 DNS nutzen, finden die Domäne.</p>
+				<p class={ "mt-1", quiet } wire:key="present">Eingetragen: <span class="font-mono">{ rule }</span>. Rechner, die PK95 DNS nutzen, finden die Domäne.</p>
 			case automation.ForwardOther:
 				<p class="mt-1 text-sm text-amber-700 dark:text-amber-300" wire:key="other">PK95 DNS hat für { d.Realm } schon eine Weiterleitung an <span class="font-mono">{ f.Current }</span>. Sie bleibt unverändert; Samba antwortet auf <span class="font-mono">{ f.Upstream }</span>.</p>
 			case automation.ForwardMissing:
-				<div class={ "mt-1 flex flex-wrap items-center justify-between gap-2", plain } wire:key="missing">
+				<div class={ "mt-1 flex flex-wrap items-center justify-between gap-2", quiet } wire:key="missing">
 					<span>In PK95 DNS fehlt die Weiterleitung <span class="font-mono">{ rule }</span>.</span>
 					@ui.Button(ui.B{Type: "button", Size: "sm", Label: "In PK95 DNS eintragen", Attrs: ui.A{"wire:click": "addDnsForward"}})
 				</div>
 			case automation.ForwardError:
 				<p class={ "mt-1 text-sm", bad } wire:key="error">{ f.Error }</p>
 			default:
-				<p class={ "mt-1", plain } wire:key="none">PK95 DNS ist nicht installiert. Trage im DNS-Server deines Netzes eine bedingte Weiterleitung ein: <span class="font-mono">{ d.Realm }</span> an <span class="font-mono">{ fmt.Sprintf("%s:%d", d.DC.IP, d.DNSPort) }</span>.</p>
+				<p class={ "mt-1", quiet } wire:key="none">PK95 DNS ist nicht installiert. Trage im DNS-Server deines Netzes eine bedingte Weiterleitung ein: <span class="font-mono">{ d.Realm }</span> an <span class="font-mono">{ fmt.Sprintf("%s:%d", d.DC.IP, d.DNSPort) }</span>.</p>
 		}
 	}
 }
@@ -269,7 +269,7 @@ templ database(d *dbcheck) {
 				@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Label: "Prüfen und reparieren", Attrs: ui.A{"wire:click": "runDbcheck(true)", "disabled": d.Running}})
 			</div>
 		</div>
-		<p class={ "mt-1", plain }>{ d.result() }</p>
+		<p class={ "mt-1", quiet }>{ d.result() }</p>
 		if d.Output != "" {
 			<details class="mt-2" wire:key="output">
 				<summary class="cursor-pointer text-sm text-cerulean-700 dark:text-cerulean-300">Ausgabe</summary>

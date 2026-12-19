@@ -1,0 +1,244 @@
+package directory
+
+import (
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+	"strconv"
+)
+
+templ policiesView(p *policies) {
+	<div>
+		@ui.Header(p.Env, ui.H{Title: "Gruppenrichtlinien", Logo: p.App, Actions: createPolicy(p),
+			Sub: ui.Text("Einstellungen für Windows-Rechner und Benutzer. Eine Gruppenrichtlinie gilt erst, wenn sie mit der Domäne oder einer OU verknüpft ist.")})
+		@state(&p.page)
+		if p.Editing != "" {
+			@policyModal(p)
+		}
+		if g := p.find(p.LinksFor); g != nil {
+			@linksModal(p, g)
+		}
+		if p.SettingsOf != "" {
+			@settingsModal(p)
+		}
+		if !p.notReady {
+			if p.DriveMap != "" && p.SettingsOf == "" {
+				@ui.Callout(ui.Note{Title: "Netzlaufwerk verteilen", Class: "m-3", Actions: forgetDrive(), Attrs: ui.A{"data-drive-map-hint": true, "wire:key": "drive-map"}}) {
+					Wähle die Gruppenrichtlinie, die 
+					<span class="font-mono">{ p.DriveMap }</span> als Laufwerk verbinden soll. Ihre Einstellungen öffnen sich mit dem neuen Laufwerk;
+					es gilt für die Benutzer, für die die Gruppenrichtlinie gilt.
+				}
+			}
+			if len(p.items) > 0 {
+				@policyTable(p)
+			} else if p.failed == nil {
+				@ui.Empty("Noch keine Gruppenrichtlinien.")
+			}
+			if len(p.tree) > 0 {
+				@inheritancePanel(p)
+			}
+		}
+	</div>
+}
+
+templ createPolicy(p *policies) {
+	if !p.notReady && p.Editing == "" {
+		@modules.New("Gruppenrichtlinie anlegen", "create")
+	}
+}
+
+templ forgetDrive() {
+	@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Label: "Abbrechen", Attrs: ui.A{"wire:click": "forgetDriveMap"}})
+}
+
+// ---- name and status ---------------------------------------------------------------------------
+templ policyModal(p *policies) {
+	{{
+		isNew, name, fixed := p.Editing == newObject, "Gruppenrichtlinie", false
+		if g := p.find(p.Editing); g != nil {
+			name, fixed = g.Name, g.Builtin
+		}
+	}}
+	@ui.Modal(ui.M{Key: "gpo-form", Submit: "save", Size: "md", SaveLabel: ui.When(isNew, "Anlegen", "Speichern"), Title: ui.When(isNew, "Gruppenrichtlinie anlegen", name)}) {
+		<div class="mt-2 grid grid-cols-1 gap-4">
+			@ui.TextField(ui.T{Model: "form.name", ID: "gpo-name", Label: "Name", Required: true, Attrs: ui.A{"maxlength": "200", "disabled": fixed},
+				Help: ui.When(fixed, "Eingebaute Gruppenrichtlinien behalten ihren Namen.", "Bis 200 Zeichen, eindeutig.")})
+			if !isNew {
+				@ui.Choice(ui.T{Model: "form.status", ID: "gpo-status", Label: "Status", Help: "Ein ausgeschalteter Teil gilt nicht, die Verknüpfungen bleiben."}, policyStates)
+			}
+		</div>
+	}
+}
+
+// ---- links -------------------------------------------------------------------------------------
+templ linksModal(p *policies, g *policy) {
+	@ui.Modal(ui.M{Key: "gpo-links", Title: "Verknüpfungen von " + g.Name}) {
+		<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Die Gruppenrichtlinie gilt für Benutzer und Computer in diesen Containern und darunter. Erzwungen setzt sie sich gegen Richtlinien weiter unten und gegen blockierte Vererbung durch. Reihenfolge 1 hat am selben Container Vorrang.</p>
+		if len(g.Links) == 0 {
+			<p class="mt-4 text-sm text-gray-500 dark:text-gray-400">Noch nicht verknüpft: Die Gruppenrichtlinie gilt nirgends.</p>
+		} else {
+			<ul class="mt-4 divide-y divide-gray-100 rounded-lg border border-gray-200 text-sm dark:divide-gray-700 dark:border-gray-700" data-gpo-links>
+				for _, l := range g.Links {
+					@linkRow(g, l, max(p.links[l.Target], 1))
+				}
+			</ul>
+		}
+		if options := p.linkable(g); len(options) > 0 {
+			<div class="mt-4 flex flex-wrap items-end gap-2">
+				@ui.Field(ui.F{Label: "Verknüpfen mit", Field: "linkTarget", Class: "min-w-60 flex-1"}) {
+					@ui.Combobox(ui.C{Model: "linkTarget", Label: "Verknüpfen mit", Options: options, Placeholder: "Domäne oder OU wählen", Class: "mt-1", Attrs: ui.A{"wire:model": "linkTarget"}})
+				}
+				@ui.Button(ui.B{Type: "button", Size: "feld", Attrs: ui.A{"wire:click": "addLink"}}) {
+					@ui.Icon(ui.I{Name: "link", Class: "h-4 w-4"})
+					Verknüpfen
+				}
+			</div>
+		}
+	}
+}
+
+templ linkRow(g *policy, l link, count int) {
+	{{
+		where := l.where(" (Domäne)")
+		args := ui.JS(g.ID) + ", " + ui.JS(l.Target)
+		set := func(field, value string) ui.A {
+			return ui.A{"wire:click": "updateLink(" + args + ", '" + field + "', " + value + ")"}
+		}
+		order := func(to int, off bool) ui.A { return ui.With(set("order", strconv.Itoa(to)), ui.A{"disabled": off}) }
+	}}
+	<li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" wire:key={ "link-" + l.Target }>
+		<span class="min-w-40 flex-1 font-DINPro-bold text-gray-900 dark:text-gray-100">{ where }</span>
+		<span class="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
+			@ui.Switch(l.Enabled, "Verknüpfung mit "+where+" aktiv", "", set("enabled", strconv.FormatBool(!l.Enabled)))
+			Aktiv
+		</span>
+		<span class="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
+			@ui.Switch(l.Enforced, "Verknüpfung mit "+where+" erzwungen", "", set("enforced", strconv.FormatBool(!l.Enforced)))
+			Erzwungen
+		</span>
+		<span class="flex items-center gap-1">
+			<span class="w-14 text-xs tabular-nums text-gray-500 dark:text-gray-400" data-tip="Verknüpfungsreihenfolge an diesem Container">{ strconv.Itoa(l.Order) } von { strconv.Itoa(count) }</span>
+			@ui.IconButton(ui.IB{Title: "Vorrang erhöhen", Icon: "chevron-down", Turn: "rotate-180", Tone: "gray", Attrs: order(l.Order-1, l.Order <= 1)})
+			@ui.IconButton(ui.IB{Title: "Vorrang senken", Icon: "chevron-down", Tone: "gray", Attrs: order(l.Order+1, l.Order >= count)})
+			@ui.IconButton(ui.IB{Title: "Verknüpfung mit " + where + " entfernen", Icon: "trash", Tone: "red", Attrs: ui.Ask(ui.Q{Title: "Verknüpfung entfernen?", Button: "Entfernen", OK: "$wire.removeLink(" + args + ")",
+				Text: g.Name + " gilt danach nicht mehr für " + where + ". Die Gruppenrichtlinie selbst bleibt."})})
+		</span>
+	</li>
+}
+
+// ---- list --------------------------------------------------------------------------------------
+templ policyTable(p *policies) {
+	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto"}) {
+		<table class={ tableClass } data-gpos>
+			<thead class={ headClass }>
+				<tr>
+					<th class="px-4 py-3">Name</th>
+					<th class="px-4 py-3">Verknüpft mit</th>
+					<th class="hidden px-4 py-3 lg:table-cell">Geändert</th>
+					<th class="px-4 py-3"><span class="sr-only">Aktionen</span></th>
+				</tr>
+			</thead>
+			<tbody class={ rowsClass }>
+				for i := range p.items {
+					@policyRow(&p.items[i])
+				}
+			</tbody>
+		</table>
+	}
+}
+
+templ policyRow(g *policy) {
+	{{ id := ui.JS(g.ID) }}
+	<tr wire:key={ "gpo-" + g.ID }>
+		<td class="min-w-48 px-4 py-3 align-top">
+			<button type="button" wire:click={ "openSettings(" + id + ")" } class={ nameClass }>{ g.Name }</button>
+			<span class="mt-1 flex flex-wrap gap-1">
+				if g.Builtin {
+					@builtin()
+				}
+				for _, k := range kinds {
+					if n := g.count(k); n > 0 {
+						@ui.Tag(k.listCount(n), "blue", ui.A{"data-gpp-count": k.key})
+					}
+				}
+				if g.Status != "enabled" {
+					@ui.Tag(ui.LabelOf(policyStates, g.Status), "gray", nil)
+				}
+				if g.SysvolOK != nil && !*g.SysvolOK {
+					@ui.Tag("SYSVOL prüfen", "amber", ui.A{"data-tip": "Der Ordner in SYSVOL fehlt oder hat eine andere Version als das Verzeichnis. Die Datenbankprüfung auf der Seite Domäne hilft."})
+				}
+			</span>
+			<span class="mt-1 block font-mono text-[11px] text-gray-500 dark:text-gray-400">{ g.GUID }</span>
+		</td>
+		<td class="min-w-40 px-4 py-3 align-top">
+			for _, l := range g.Links {
+				<span class={ "mr-1 mb-1 inline-flex items-center gap-1 rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-800 dark:bg-gray-700 dark:text-gray-100", templ.KV("opacity-60 line-through", !l.Enabled) }>
+					{ l.where("") }
+					if l.Enforced {
+						<span class="font-DINPro-bold text-amber-700 dark:text-amber-300" data-tip="Erzwungen" aria-hidden="true">!</span>
+						<span class="sr-only">erzwungen</span>
+					}
+					if !l.Enabled {
+						<span class="sr-only">(deaktiviert)</span>
+					}
+				</span>
+			}
+			if len(g.Links) == 0 {
+				<span class={ small }>nicht verknüpft</span>
+			}
+		</td>
+		<td class="hidden whitespace-nowrap px-4 py-3 align-top tabular-nums text-gray-700 lg:table-cell dark:text-gray-300">{ modules.When(g.ChangedAt) }</td>
+		<td class="px-4 py-3 align-top">
+			<div class="flex justify-end gap-1">
+				@ui.IconButton(ui.IB{Title: "Einstellungen", Icon: "cog", Tone: "gray", Attrs: ui.A{"wire:click": "openSettings(" + id + ")"}})
+				@ui.IconButton(ui.IB{Title: "Verknüpfungen", Icon: "link", Tone: "gray", Attrs: ui.A{"wire:click": "links(" + id + ")"}})
+				@ui.IconButton(ui.IB{Title: "Name und Status", Icon: "pencil", Tone: "gray", Attrs: ui.A{"wire:click": "edit(" + id + ")"}})
+				if !g.Builtin {
+					@ui.IconButton(ui.IB{Title: g.Name + " löschen", Icon: "trash", Tone: "red", Attrs: ui.Ask(ui.Q{Title: "Gruppenrichtlinie löschen?", Button: "Löschen", OK: "$wire.delete(" + id + ")",
+						Text: g.Name + " wird mit allen Verknüpfungen und dem Ordner in SYSVOL gelöscht."})})
+				}
+			</div>
+		</td>
+	</tr>
+}
+
+// ---- inheritance -------------------------------------------------------------------------------
+templ inheritancePanel(p *policies) {
+	@ui.Panel(ui.P{Class: "m-3", Attrs: ui.A{"data-gpo-inheritance": true}}) {
+		<div class="flex flex-wrap items-start justify-between gap-3">
+			<div>
+				<div class={ modules.Title }>Vererbung</div>
+				<p class="mt-1 max-w-3xl text-sm text-gray-500 dark:text-gray-400">Welche Gruppenrichtlinien für Objekte in einem Container gelten, in dieser Reihenfolge. Nummer 1 setzt sich durch.</p>
+			</div>
+			@ui.Combobox(ui.C{Model: "target", Label: "Container", Options: p.linkTargets(), Find: true, Class: "w-full sm:w-64", Attrs: ui.A{"wire:model.live": "target"}})
+		</div>
+		if u := p.container(); u.Type == "ou" {
+			<div class="mt-4 flex items-center gap-3 text-sm text-gray-700 dark:text-gray-300" wire:key="block">
+				@ui.Switch(u.BlockInheritance, "Vererbung blockieren", "", ui.A{"wire:click": "blockInheritance(" + ui.JS(u.ID) + ", " + strconv.FormatBool(u.BlockInheritance) + ")"})
+				<span>
+					Vererbung blockieren 
+					<span class={ "block", small }>Gruppenrichtlinien von oben gelten hier nur, wenn sie erzwungen sind.</span>
+				</span>
+			</div>
+		}
+		if len(p.inheritance) == 0 {
+			<p class="mt-4 text-sm text-gray-500 dark:text-gray-400" wire:key="none">Hier gilt keine Gruppenrichtlinie.</p>
+		} else {
+			<ol class="mt-4 divide-y divide-gray-100 rounded-lg border border-gray-200 text-sm dark:divide-gray-700 dark:border-gray-700" wire:key="applied">
+				for _, a := range p.inheritance {
+					<li class="flex items-start gap-3 px-4 py-2">
+						<span class="w-6 shrink-0 text-right tabular-nums text-gray-500 dark:text-gray-400">{ strconv.Itoa(a.Precedence) }</span>
+						<span class="min-w-0 flex-1">
+							<span class={ modules.Title }>{ a.Name }</span>
+							if a.Enforced {
+								<span class="ml-1">
+									@ui.Tag("Erzwungen", "amber", nil)
+								</span>
+							}
+							<span class={ "block", small }>verknüpft mit { a.From }</span>
+						</span>
+					</li>
+				}
+			</ol>
+		}
+	}
+}

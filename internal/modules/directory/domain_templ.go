@@ -24,7 +24,7 @@ const (
 	valueText = "text-sm text-gray-900 dark:text-gray-100"
 	good      = "text-green-700 dark:text-green-300"
 	bad       = "text-rose-700 dark:text-rose-300"
-	plain     = "text-sm text-gray-600 dark:text-gray-300"
+	quiet     = "text-sm text-gray-600 dark:text-gray-300"
 	logClass  = "mt-2 overflow-auto rounded-lg bg-gray-900 p-3 text-xs text-gray-100"
 )
 
@@ -185,7 +185,7 @@ func domainView(p *domainPage) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					var templ_7745c5c3_Var5 = []any{"mt-1", plain}
+					var templ_7745c5c3_Var5 = []any{"mt-1", quiet}
 					templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var5...)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -1952,7 +1952,7 @@ func forwarding(p *domainPage) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					var templ_7745c5c3_Var94 = []any{"mt-1", plain}
+					var templ_7745c5c3_Var94 = []any{"mt-1", quiet}
 					templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var94...)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -2050,7 +2050,7 @@ func forwarding(p *domainPage) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					var templ_7745c5c3_Var100 = []any{"mt-1 flex flex-wrap items-center justify-between gap-2", plain}
+					var templ_7745c5c3_Var100 = []any{"mt-1 flex flex-wrap items-center justify-between gap-2", quiet}
 					templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var100...)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -2166,7 +2166,7 @@ func forwarding(p *domainPage) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					var templ_7745c5c3_Var106 = []any{"mt-1", plain}
+					var templ_7745c5c3_Var106 = []any{"mt-1", quiet}
 					templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var106...)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -2511,7 +2511,7 @@ func database(d *dbcheck) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var121 = []any{"mt-1", plain}
+				var templ_7745c5c3_Var121 = []any{"mt-1", quiet}
 				templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var121...)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
