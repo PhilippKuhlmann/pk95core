@@ -17,6 +17,7 @@ const app = "PK95 Proxy"
 
 // Register adds the pages.
 func Register(h *modules.Host) {
+	pageViews := &dailies{} // shared by hosts and views
 	hits := &minute[hitsToday]{}
 	modules.Add(h, "proxy", "overview", func() *overview {
 		return &overview{Page: h.Page(modules.Head{Title: "Übersicht", Wide: "w-64", Lines: 1}, ui.SkFilters(2, "mt-2"), ui.SkPanel("h-28"), ui.SkTiles(6, "grid-cols-2 md:grid-cols-3 xl:grid-cols-6", "h-[6.5rem]"), ui.SkPanel("h-68"), ui.SkPanel("h-48"),
@@ -28,6 +29,11 @@ func Register(h *modules.Host) {
 	}, modules.Actions[*accessLog]{"setRange": (*accessLog).setRange, "setPathExact": (*accessLog).setPathExact, "clearFilter": (*accessLog).clearFilter, "clearAllFilters": (*accessLog).clearAllFilters,
 		"filterBy": (*accessLog).filterBy, "hideClient": (*accessLog).hideClient, "showClient": (*accessLog).showClient, "showAllClients": (*accessLog).showAllClients, "onlyClient": (*accessLog).onlyClient,
 		"toggleLive": (*accessLog).toggleLive, "older": (*accessLog).older, "toggle": (*accessLog).toggle, "toggleColumn": (*accessLog).toggleColumn, "resetColumns": (*accessLog).resetColumns})
+	who, names := &minute[visitorList]{}, &minute[map[string]string]{}
+	modules.Add(h, "proxy", "views", func() *views {
+		return &views{Page: h.Page(modules.Head{Title: "Aufrufe", Lines: 1, Buttons: 1}, ui.SkFilters(2, "mt-2"), ui.SkTable(10, 6, 1)), Days: 7, Metric: "pages", Sort: "total", Dir: "desc", shared: pageViews, who: who, names: names}
+	}, modules.Actions[*views]{"setDays": (*views).setDays, "setMetric": (*views).setMetric, "sortBy": (*views).sortBy, "showVisitors": (*views).showVisitors, "closeVisitors": (*views).closeVisitors,
+		"hideClient": (*views).hideClient})
 	modules.Add(h, "proxy", "updates", func() *maintenance {
 		return &maintenance{Page: h.Page(modules.Head{Title: "Wartung", Lines: 1, Buttons: 1}, ui.SkPanels(2, "h-64", "lg:grid-cols-2"), ui.SkPanel("h-40"))}
 	}, modules.Actions[*maintenance]{"request": (*maintenance).request})
