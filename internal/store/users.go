@@ -149,6 +149,25 @@ func (s *Store) ForgetDevices(ctx context.Context, userID int64) error {
 	return err
 }
 
+// SetPassword also ends every sign-in of the user: the sessions, also those of 1.x in case of going back,
+// and "Angemeldet bleiben".
+func (s *Store) SetPassword(ctx context.Context, userID int64, password string) error {
+	hash, err := HashPassword(password)
+	if err != nil {
+		return err
+	}
+	return s.Tx(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `UPDATE users SET password = ?, remember_token = ?, updated_at = ? WHERE id = ?`,
+			hash, randomHex(30), DBTime(s.now()), userID)
+		for _, table := range []string{"web_sessions", "sessions"} {
+			if err == nil {
+				_, err = tx.ExecContext(ctx, `DELETE FROM `+table+` WHERE user_id = ?`, userID)
+			}
+		}
+		return err
+	})
+}
+
 func randomHex(n int) string {
 	b := make([]byte, n)
 	rand.Read(b) // never fails

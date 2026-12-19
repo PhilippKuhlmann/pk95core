@@ -33,6 +33,10 @@ No release tag before the owner has seen every page and agreed: a tag installs i
 - `internal/automation`, `internal/notify` links between apps and notifications; `internal/certsync` the keys
   of the SFTP user for certificates
 - `internal/modules/<app>` the pages of one app (from `app/Modules/<App>` and `resources/views/modules/<app>`)
+- `internal/figures` the numbers of the apps for the dashboard and the list of problems; `internal/chart` the
+  geometry of the bar charts; `internal/country` names and flags
+- `internal/passkeys` passkeys in the table and format of 1.x; the checks come from
+  [go-webauthn](https://github.com/go-webauthn/webauthn)
 - `internal/demo` sample data
 
 ## Order
@@ -56,6 +60,15 @@ No release tag before the owner has seen every page and agreed: a tag installs i
 - Status pages that get a new domain wait seven days for its DNS again; 1.x counted from the first domain.
 - A link keeps its state when PK95 Proxy does not answer once; 1.x showed it as waiting for DNS.
 - With the encryption "tls" a mail password is never sent to a server that offers no TLS.
+
+## What the pages do differently from 1.x
+
+- Removing an app on its page always keeps the data; no button offered anything else.
+- A second click on "Aktualisieren" or "Jetzt sichern" is refused while something runs for the app.
+- The dashboard names a certificate without a domain by its name ("Zertifikat für Eigenes ist abgelaufen").
+- Requests without a known country no longer count as a country reached.
+- A new password also counts wrong attempts, together with the question for the password before passkeys change.
+- With an IP address as `APP_URL` there are no passkeys (browsers refuse them), the account page says why.
 
 ## Rules for moving a page
 

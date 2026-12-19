@@ -36,6 +36,9 @@ templ loginPage(p ui.Page, f loginForm) {
 				</label>
 				@ui.Button(ui.B{Class: "mt-7", Size: "blatt", Label: "Anmelden"})
 			</form>
+			if f.Passkeys != "" {
+				@passkeyButton(f.Passkeys)
+			}
 		}
 	}
 }

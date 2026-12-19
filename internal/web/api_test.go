@@ -1,11 +1,14 @@
 package web
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -27,17 +30,52 @@ func (noNetwork) RoundTrip(*http.Request) (*http.Response, error) {
 	return nil, errors.New("kein Netz")
 }
 
-// connect gives the server its services, with apps that never answer.
-func connect(t *testing.T, cfg *config.Config, st *store.Store, d *engine) (Services, *tasks.Queue) {
+// appNet are the apps on the network: answers by "dns /api/stats", as JSON or the code of an error. An
+// app without any answer does not react at all.
+type appNet struct {
+	mu      sync.Mutex
+	list    *catalog.Catalog
+	answers map[string]any
+	asked   []string
+}
+
+func (n *appNet) RoundTrip(r *http.Request) (*http.Response, error) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	for _, a := range n.list.All() {
+		if a.BaseURL() != r.URL.Scheme+"://"+r.URL.Host {
+			continue
+		}
+		there := false
+		for k := range n.answers {
+			there = there || strings.HasPrefix(k, a.ID+" ")
+		}
+		if !there {
+			break
+		}
+		n.asked = append(n.asked, a.ID+" "+r.URL.RequestURI())
+		status, answer := 200, n.answers[a.ID+" "+r.URL.Path]
+		if code, failed := answer.(int); failed || answer == nil {
+			status, answer = max(code, 404), map[string]any{"error": "unbekannt"}
+		}
+		raw, err := json.Marshal(answer)
+		return &http.Response{StatusCode: status, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(bytes.NewReader(raw)), Request: r}, err
+	}
+	return noNetwork{}.RoundTrip(r)
+}
+
+// connect gives the server its services, with apps that do not answer until a test says so.
+func connect(t *testing.T, cfg *config.Config, st *store.Store, d *engine, net *appNet) (Services, *tasks.Queue) {
 	t.Helper()
 	list, err := catalog.Load(os.DirFS("../../catalog"), catalog.Options{BindRoot: cfg.BindRoot, HostAddress: cfg.HostAddress})
 	if err != nil {
 		t.Fatal(err)
 	}
+	net.list, net.answers = list, map[string]any{}
 	q := tasks.New(st)
 	q.Direct = true
 	log := events.New(st)
-	s := Services{Events: log, Apps: apps.New(apps.Options{Config: cfg, Store: st, Catalog: list, Events: log, Tasks: q, Modules: apps.Modules, Transport: noNetwork{},
+	s := Services{Events: log, Apps: apps.New(apps.Options{Config: cfg, Store: st, Catalog: list, Events: log, Tasks: q, Modules: apps.Modules, Transport: net,
 		Docker: docker.New("/var/run/docker.sock", "v1.44", time.Minute, d), Registry: registry.New(noNetwork{})})}
 	s.Notify = notify.New(st, log, q, s.Apps.NameOf, noNetwork{})
 	s.Automation = automation.New(automation.Options{Store: st, Apps: s.Apps, Events: log, Tasks: q, Transport: noNetwork{}})

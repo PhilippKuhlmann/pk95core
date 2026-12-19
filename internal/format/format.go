@@ -134,3 +134,68 @@ func Ago(t, now time.Time) string {
 	}
 	return fmt.Sprintf(form, fmt.Sprintf("%d %s", n, many))
 }
+
+// Millis is a time as the apps send it: milliseconds since 1970.
+func Millis(ms int64) time.Time { return time.UnixMilli(ms).In(Zone) }
+
+// Count writes a whole number: "12.345".
+func Count(n int64) string { return Number(float64(n), 0) }
+
+// Trim writes up to so many decimals and drops the zeros at the end.
+func Trim(v float64, decimals int) string {
+	s := Number(v, decimals)
+	if strings.Contains(s, ",") {
+		s = strings.TrimRight(strings.TrimRight(s, "0"), ",")
+	}
+	return s
+}
+
+// Compact writes large numbers short: "12,3 Tsd.", "1,2 Mio.".
+func Compact(n float64) string {
+	switch {
+	case n >= 1e6:
+		return Trim(n/1e6, 1) + " Mio."
+	case n >= 10000:
+		return Trim(n/1e3, 1) + " Tsd."
+	}
+	return Number(n, 0)
+}
+
+// Percent writes a share; a very small one does not become 0.
+func Percent(p float64) string {
+	switch {
+	case p == 0:
+		return "0 %"
+	case p < 0.1:
+		return "<0,1 %"
+	}
+	return Trim(p, 1) + " %"
+}
+
+// AnswerTime writes the milliseconds of an answer: "<0,1 ms", "6,5 ms", "120 ms", "1,25 s".
+func AnswerTime(ms float64) string {
+	switch {
+	case ms < 0.1:
+		return "<0,1 ms"
+	case ms < 10:
+		return Trim(ms, 1) + " ms"
+	case ms < 1000:
+		return Number(math.Round(ms), 0) + " ms"
+	}
+	return Trim(ms/1000, 2) + " s"
+}
+
+// Traffic writes an amount of data in steps of 1000, as PK95 Proxy does.
+func Traffic(n float64) string {
+	units := []string{"B", "KB", "MB", "GB", "TB"}
+	i := 0
+	for n >= 1000 && i < len(units)-1 {
+		n /= 1000
+		i++
+	}
+	decimals := 0
+	if i > 0 && n < 100 {
+		decimals = 1
+	}
+	return Trim(n, decimals) + " " + units[i]
+}

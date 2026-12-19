@@ -42,6 +42,9 @@ func js(v any) string {
 	return string(raw)
 }
 
+// JS is js for the pages.
+func JS(v any) string { return js(v) }
+
 func px(n int) string { return strconv.Itoa(n) }
 
 // Env is what is the same on every page.

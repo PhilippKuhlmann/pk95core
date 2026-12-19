@@ -73,7 +73,7 @@ func (b *browser) open(path, name string) *screen {
 	if p.snapshot == "" {
 		b.t.Fatalf("%s enthält %s nicht", path, name)
 	}
-	if strings.Contains(body, "__lazyLoad") {
+	if strings.Contains(p.snapshot, `"lazyLoaded":false`) {
 		p.call("__lazyLoad", "")
 	}
 	return p
@@ -249,7 +249,7 @@ var noon = time.Date(2026, 11, 8, 12, 0, 0, 0, time.UTC)
 func TestEveryPageOpens(t *testing.T) {
 	b := signedInAt(t, noon)
 	b.install("uptime", apps.Running, nil)
-	for _, path := range []string{"/events", "/notifications", "/automation", "/settings", "/settings/updates", "/apps", "/apps/uptime"} {
+	for _, path := range []string{"/", "/profile", "/events", "/notifications", "/automation", "/settings", "/settings/updates", "/apps", "/apps/uptime"} {
 		if res, body := b.get(path); res.StatusCode != 200 || !strings.Contains(body, `data-app-menu="uptime"`) {
 			t.Errorf("%s: %d", path, res.StatusCode)
 		}

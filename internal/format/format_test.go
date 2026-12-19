@@ -54,3 +54,16 @@ func TestAgo(t *testing.T) {
 		}
 	}
 }
+
+func TestFiguresOfTheTiles(t *testing.T) {
+	for got, want := range map[string]string{
+		Compact(9999): "9.999", Compact(12345): "12,3 Tsd.", Compact(1200000): "1,2 Mio.", Compact(10000): "10 Tsd.",
+		Percent(0): "0 %", Percent(0.04): "<0,1 %", Percent(15): "15 %", Percent(43.57): "43,6 %",
+		AnswerTime(0.05): "<0,1 ms", AnswerTime(6.53): "6,5 ms", AnswerTime(120.4): "120 ms", AnswerTime(1250): "1,25 s",
+		Traffic(999): "999 B", Traffic(4e6): "4 MB", Traffic(50.4e9): "50,4 GB", Traffic(128e9): "128 GB", Trim(100, 2): "100", Count(48211): "48.211",
+	} {
+		if got != want {
+			t.Errorf("%q statt %q", got, want)
+		}
+	}
+}

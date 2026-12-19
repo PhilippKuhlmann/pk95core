@@ -28,6 +28,7 @@ type browser struct {
 	http   *http.Client
 	now    time.Time
 	docker *engine
+	apps   *appNet
 	queue  *tasks.Queue
 }
 
@@ -58,13 +59,13 @@ func start(t *testing.T, env map[string]string) *browser {
 	}
 	public := fstest.MapFS{"build/manifest.json": {Data: []byte(`{"resources/css/app.css":{"file":"a.css"},"resources/js/app.js":{"file":"a.js"}}`)},
 		"img/apps/uptime.svg": {Data: []byte(`<svg viewBox="0 0 1 1"/>`)}}
-	d := &engine{}
-	services, queue := connect(t, cfg, st, d)
+	d, net := &engine{}, &appNet{}
+	services, queue := connect(t, cfg, st, d, net)
 	s, err := New(cfg, st, public, services)
 	if err != nil {
 		t.Fatal(err)
 	}
-	b := &browser{t: t, server: s, now: time.Now(), docker: d, queue: queue}
+	b := &browser{t: t, server: s, now: time.Now(), docker: d, apps: net, queue: queue}
 	s.now = func() time.Time { return b.now }
 	st.SetClock(s.now)
 	ts := httptest.NewServer(s.Handler())

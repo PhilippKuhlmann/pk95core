@@ -44,6 +44,7 @@ type loginForm struct {
 	Username string
 	Idle     bool // signed out for lack of use
 	Demo     bool
+	Passkeys string // the address they work on, empty while nobody has one
 }
 
 type formErrors struct {
@@ -70,6 +71,11 @@ func (s *Server) showLogin(w http.ResponseWriter, r *http.Request) {
 	s.take(r, "form", &back)
 	form := loginForm{Username: back.Username, Demo: s.cfg.Demo}
 	s.take(r, "idle", &form.Idle)
+	if any, err := s.passkeys.Any(r.Context()); err != nil {
+		slog.Error("Passkeys nicht lesbar", "err", err)
+	} else if any {
+		form.Passkeys = s.passkeys.Origin
+	}
 	r = r.WithContext(live.WithErrors(r.Context(), back.Errors))
 	s.render(w, r, http.StatusOK, loginPage(s.page(r, "Anmeldung", ""), form))
 }

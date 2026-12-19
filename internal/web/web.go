@@ -23,9 +23,11 @@ import (
 	"pk95core/internal/automation"
 	"pk95core/internal/config"
 	"pk95core/internal/events"
+	"pk95core/internal/figures"
 	"pk95core/internal/laravel"
 	"pk95core/internal/live"
 	"pk95core/internal/notify"
+	"pk95core/internal/passkeys"
 	"pk95core/internal/store"
 	"pk95core/internal/ui"
 )
@@ -42,7 +44,10 @@ type Server struct {
 	now    func() time.Time
 
 	Services
-	reports *limiter // events per app
+	figures  *figures.Service
+	passkeys *passkeys.Service
+	reports  *limiter // events per app
+	asks     *limiter // passkey requests per client
 
 	pages map[string]map[string]string // app → page → live component that shows it
 }
@@ -62,13 +67,19 @@ func New(cfg *config.Config, st *store.Store, public fs.FS, services Services) (
 		return nil, err
 	}
 	s := &Server{cfg: cfg, store: st, env: env, public: public, now: time.Now, logins: newLimiter(8, 10*time.Minute),
-		Services: services, reports: newLimiter(120, time.Minute)}
+		Services: services, reports: newLimiter(120, time.Minute), asks: newLimiter(30, time.Minute)}
+	s.passkeys = passkeys.New(st, cfg.AppURL, cfg.AppKey, func() time.Time { return s.now() })
 	s.live = live.New(st.Crypt.Derive("live"))
 	s.live.CheckToken = func(r *http.Request, token string) bool { return validToken(r, token) }
 	env.LivePrefix, env.Version, env.Demo = s.live.Prefix, cfg.VersionLabel(), cfg.Demo
 	env.LiveScript = s.live.Prefix + "/livewire.min.js?id=" + live.ScriptVersion
 	env.IconOf = s.iconOf
+	if s.Apps != nil {
+		s.figures = figures.New(s.Apps, st, s.Events, func() time.Time { return s.now() })
+		s.registerDashboard()
+	}
 	s.registerSettings()
+	s.registerProfile()
 	s.registerEvents()
 	s.registerNotifications()
 	s.registerAutomation()
@@ -109,8 +120,18 @@ func (s *Server) Handler() http.Handler {
 	member("POST /logout", s.logout)
 	member("POST "+s.live.Prefix+"/update", s.live.ServeHTTP)
 
+	member("GET /profile", s.showProfile)
+	member("POST /profile", s.changePassword)
+	member("POST /profile/confirm", s.confirmPassword)
+	page("GET /passkeys/login/options", s.limited(s.passkeyLoginOptions))
+	page("POST /passkeys/login", s.limited(s.passkeyLogin))
+	member("GET /user/passkeys/options", s.confirmed(s.limited(s.passkeyOptions)))
+	member("POST /user/passkeys", s.confirmed(s.limited(s.addPasskey)))
+	member("DELETE /user/passkeys/{id}", s.confirmed(s.removePasskey))
+
 	member("GET /settings", s.component("settings", "Einstellungen", "settings", nil))
 	if s.Apps != nil {
+		member("GET /{$}", s.component("dashboard", "Dashboard", "dashboard", nil))
 		member("GET /events", s.component("events", "Ereignisse", "events", nil))
 		member("GET /notifications", s.component("notifications", "Benachrichtigungen", "notifications", nil))
 		member("GET /automation", s.component("automation", "Automatik", "automation", nil))
