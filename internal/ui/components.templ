@@ -1,6 +1,9 @@
 package ui
 
-import "pk95core/internal/live"
+import (
+	"pk95core/internal/live"
+	"slices"
+)
 
 // Icon draws a Heroicons outline icon.
 templ Icon(i I) {
@@ -76,13 +79,22 @@ templ Password(id, name, autocomplete string) {
 
 // FieldError shows the messages of a field below it, or as a banner above a form.
 templ FieldError(field, class string, banner bool) {
-	if messages := live.ErrorsFrom(ctx)[field]; len(messages) > 0 {
+	@messages(live.ErrorsFrom(ctx)[field], class, banner)
+}
+
+// Banner says above a form what is wrong with it; empty texts are left out.
+templ Banner(texts ...string) {
+	@messages(slices.DeleteFunc(texts, func(t string) bool { return t == "" }), "", true)
+}
+
+templ messages(list []string, class string, banner bool) {
+	if len(list) > 0 {
 		<p role={ when(banner, "alert", "status") } aria-live="polite" class={ errorClass(class, banner) }>
 			<svg class={ when(banner, "mt-0.5 h-4 w-4", "mt-0.5 h-3.5 w-3.5") + " shrink-0" } xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
 				<path fill-rule="evenodd" d="M18 10A8 8 0 11 2 10a8 8 0 0116 0zm-9-4a1 1 0 012 0v5a1 1 0 01-2 0V6zm1 9a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5z" clip-rule="evenodd"></path>
 			</svg>
 			<span class="flex flex-col gap-0.5">
-				for _, m := range messages {
+				for _, m := range list {
 					<span>{ m }</span>
 				}
 			</span>
@@ -110,7 +122,12 @@ templ GuestLabel(text, forID string) {
 }
 
 templ Field(f F) {
-	<div class={ cls("flex min-w-0 flex-col", f.Class) }>
+	<div
+		class={ cls("flex min-w-0 flex-col", f.Class) }
+		if f.Key != "" {
+			wire:key={ f.Key }
+		}
+	>
 		<div class="flex min-h-5 items-center justify-between gap-2">
 			@Label(f.Label, f.For, f.Required)
 			if f.Badge != nil {

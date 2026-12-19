@@ -3,7 +3,6 @@ package figures
 import (
 	"cmp"
 	"context"
-	"encoding/json"
 	"math"
 	"slices"
 )
@@ -24,30 +23,17 @@ func (r report) warning(name, page string) Warning {
 // ProxApps are the figures of PK95 ProxApps.
 type ProxApps struct{ Deployed, Active, Failed, Connections int }
 
-// counts are numbers by name; an empty list stands for none.
-type counts map[string]int
-
-func (c *counts) UnmarshalJSON(raw []byte) error {
-	if string(raw) == "[]" {
-		return nil
-	}
-	return json.Unmarshal(raw, (*map[string]int)(c))
-}
-
 func (s *Service) proxapps(ctx context.Context, src *source) (*Figures, error) {
-	type dashboard struct {
-		View struct {
-			Counts      counts            `json:"counts"`
-			Connections []json.RawMessage `json:"connections"`
-		} `json:"view"`
+	type summary struct {
+		Deployments map[string]int `json:"deployments"`
+		Connections int            `json:"connections"`
 	}
-	none := []string{}
-	d, err := decode[dashboard](src.client.Post(ctx, "/api/bridge/dashboard", map[string]any{"mount": none, "query": none, "errors": none}))
+	d, err := decode[summary](src.client.Get(ctx, "/api/summary", nil))
 	if err != nil {
 		return nil, err
 	}
-	c := d.View.Counts
-	return &Figures{ProxApps: &ProxApps{c["success"], c["queued"] + c["running"], c["failed"], len(d.View.Connections)}}, nil
+	n := d.Deployments
+	return &Figures{ProxApps: &ProxApps{n["success"], n["queued"] + n["running"], n["failed"], d.Connections}}, nil
 }
 
 // ---- File --------------------------------------------------------------------------------------

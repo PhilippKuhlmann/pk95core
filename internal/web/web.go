@@ -32,6 +32,7 @@ import (
 	"pk95core/internal/modules/dnsserver"
 	"pk95core/internal/modules/dyndns"
 	"pk95core/internal/modules/fileserver"
+	"pk95core/internal/modules/proxapps"
 	"pk95core/internal/modules/timeserver"
 	"pk95core/internal/modules/uptime"
 	"pk95core/internal/modules/webproxy"
@@ -89,6 +90,7 @@ func New(cfg *config.Config, st *store.Store, public fs.FS, services Services) (
 		s.registerDashboard()
 	}
 	s.modules = &modules.Host{Live: s.live, Env: env, Store: st, Apps: s.Apps, Automation: s.Automation, Certsync: s.Certsync, Now: func() time.Time { return s.now() }, Secure: s.secure,
+		Later: func(r *http.Request, text string) { s.put(r, "success", text) },
 		Pages: map[string]map[string]string{}, Subs: map[string]map[string]modules.Sub{}}
 	uptime.Register(s.modules)
 	timeserver.Register(s.modules)
@@ -96,6 +98,7 @@ func New(cfg *config.Config, st *store.Store, public fs.FS, services Services) (
 	fileserver.Register(s.modules)
 	directory.Register(s.modules)
 	webproxy.Register(s.modules)
+	proxapps.Register(s.modules)
 	dnsserver.Register(s.modules)
 	s.registerSettings()
 	s.registerProfile()

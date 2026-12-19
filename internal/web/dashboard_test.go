@@ -118,14 +118,18 @@ func uptimeAnswers(nasDown bool) step {
 	}}
 }
 
-var proxappsAnswers = step{"/api/bridge/dashboard": step{"state": list{}, "view": step{"counts": step{"success": 4, "running": 1, "failed": 1}, "connections": list{step{"id": 1}}}}}
+var proxappsAnswers = step{"/api/summary": step{"deployments": step{"success": 4, "running": 1, "failed": 1}, "connections": 1}}
 
 // dashboardWith installs the four apps the old Core was tested with.
 func dashboardWith(t *testing.T, trouble, nasDown bool) *browser {
 	t.Helper()
 	b := signedInAt(t, noon)
 	for _, id := range []string{"dns", "proxy", "uptime", "proxapps"} {
-		b.install(id, apps.Running, map[string]any{"manifest": fmt.Sprintf(`{"id":%q,"name":"PK95 %s","version":"1.3.0","protocol":1}`, id, names[id]), "version": "1.3.0"})
+		version := map[string]string{"proxapps": "2.0.0"}[id]
+		if version == "" {
+			version = "1.3.0"
+		}
+		b.install(id, apps.Running, map[string]any{"manifest": fmt.Sprintf(`{"id":%q,"name":"PK95 %s","version":%q,"protocol":1}`, id, names[id], version), "version": version})
 	}
 	b.answer("dns", dnsAnswers(noon, nil))
 	b.answer("proxy", proxyAnswers(noon, trouble))
@@ -195,7 +199,7 @@ func TestTilesShareOneAnswer(t *testing.T) {
 	p.hides("Anfragen")
 
 	// an app that fails says so in its own tile, and one that is gone as well
-	b.answer("proxapps", step{"/api/bridge/dashboard": 500})
+	b.answer("proxapps", step{"/api/summary": 500})
 	b.tile("proxapps").shows("unbekannt")
 	gone := b.tile("uptime")
 	b.exec(`DELETE FROM installed_apps WHERE app_id = 'uptime'`)

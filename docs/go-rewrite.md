@@ -46,9 +46,10 @@ No release tag before the owner has seen every page and agreed: a tag installs i
 1. Foundation: database, encryption, live pages, sign-in, layout, settings page
 2. Services: Docker, catalog, install, updates, backups, maintenance window, events, notifications, automation
 3. Pages of Core: dashboard, apps, events, notifications, automation, updates, profile with passkeys
-4. Modules, small to large: Uptime, Time, DynDNS, File, DNS, AD, Proxy (done), then ProxApps
-   - PK95 ProxApps is rewritten in Go after Core. Its ten pages come from the PHP app today (`/api/bridge`);
-     here they are built for the API of the new ProxApps, which is agreed on first.
+4. Modules, small to large: Uptime, Time, DynDNS, File, DNS, AD, Proxy, ProxApps (done)
+   - PK95 ProxApps is rewritten in Go as well. Its ten pages came from the PHP app (`/api/bridge`); here they
+     are built for the API of the new ProxApps (`docs/proxapps-api.md`). Compared with 1.x against the sample
+     cluster of the old app; not yet run against the new ProxApps itself.
    - PK95 AD and PK95 File stay Python because of Samba.
 5. Demo mode and UI kit
 6. Comparison of old and new, update from 1.43 and back, image, release

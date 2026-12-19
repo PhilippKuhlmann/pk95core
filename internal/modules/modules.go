@@ -37,7 +37,8 @@ type Host struct {
 	Automation *automation.Service
 	Certsync   *certsync.Service
 	Now        func() time.Time
-	Secure     func(*http.Request) bool // the browser reaches Core over HTTPS
+	Secure     func(*http.Request) bool           // the browser reaches Core over HTTPS
+	Later      func(r *http.Request, text string) // a message of success on the page that follows
 
 	Pages map[string]map[string]string // app → key in its menu → live component
 	Subs  map[string]map[string]Sub    // pages without an entry in the menu
@@ -177,9 +178,11 @@ func (p *Page) LoadWithin(ctx context.Context, limit time.Duration, path string,
 type Request struct {
 	Method, Path string
 	Body         any
-	Done         string              // message after success, "" = none
-	Field        func(string) string // the app's name of a field → the one on the page, nil = "form." before it
-	Limit        time.Duration       // 0 = the usual one
+	Done         string               // message after success, "" = none
+	Field        func(string) string  // the app's name of a field → the one on the page, nil = "form." before it
+	Limit        time.Duration        // 0 = the usual one
+	Banner       string               // field that gets the reason instead of a message; named fields speak for themselves
+	Refused      func(*apps.Response) // gets the answer when it was no success
 }
 
 // Send asks the app and reports what went wrong: as a message, and at the fields the app names. The
@@ -192,9 +195,16 @@ func (p *Page) Send(c *live.Ctx, r Request) (*apps.Response, error) {
 	if r.Limit > 0 {
 		client = client.Within(r.Limit)
 	}
+	say := func(reason string) {
+		if r.Banner == "" {
+			c.Notice("error", reason)
+		} else {
+			c.Errors.Add(r.Banner, reason)
+		}
+	}
 	res, err := client.Do(c, r.Method, r.Path, r.Body)
 	if err != nil {
-		c.Notice("error", err.Error())
+		say(err.Error())
 		return nil, nil
 	}
 	if !res.OK() {
@@ -209,7 +219,12 @@ func (p *Page) Send(c *live.Ctx, r Request) (*apps.Response, error) {
 			}
 			c.Errors.Add(name, fmt.Sprint(message))
 		}
-		c.Notice("error", Refused(res))
+		if r.Banner == "" || len(body.Fields) == 0 || res.Status != http.StatusUnprocessableEntity && res.Status != http.StatusConflict {
+			say(Refused(res))
+		}
+		if r.Refused != nil {
+			r.Refused(res)
+		}
 		return nil, nil
 	}
 	if r.Done != "" {

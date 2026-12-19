@@ -79,8 +79,12 @@ type IB struct {
 	Turn                string // classes that turn the icon, as "rotate-180"
 	Tone                string // "" = blue, "red", "gray"
 	Href                string
+	Big                 bool   // the icon is a little larger
+	Busy                string // action during which a turning arrow stands there instead
 	Attrs               A
 }
+
+func (b IB) icon() string { return cls(when(b.Big, "h-5 w-5", "h-4 w-4"), b.Turn) }
 
 func (b IB) class() string {
 	tone := "text-cerulean-600 hover:border-cerulean-300 hover:bg-cerulean-50 focus:ring-cerulean-500 dark:text-cerulean-400"

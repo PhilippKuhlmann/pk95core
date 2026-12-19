@@ -75,11 +75,16 @@ templ Checkbox(label, help string, attrs A) {
 templ IconButton(b IB) {
 	if b.Href != "" {
 		<a href={ templ.URL(b.Href) } data-tip={ b.Title } aria-label={ b.Title } class={ b.class() } { b.Attrs... }>
-			@Icon(I{Name: b.Icon, Class: cls("h-4 w-4", b.Turn), Stroke: b.Stroke})
+			@Icon(I{Name: b.Icon, Class: b.icon(), Stroke: b.Stroke})
 		</a>
 	} else {
 		<button type="button" data-tip={ b.Title } aria-label={ b.Title } class={ b.class() } { b.Attrs... }>
-			@Icon(I{Name: b.Icon, Class: cls("h-4 w-4", b.Turn), Stroke: b.Stroke})
+			if b.Busy != "" {
+				@Icon(I{Name: b.Icon, Class: b.icon(), Stroke: b.Stroke, Attrs: A{"wire:loading.remove": true, "wire:target": b.Busy}})
+				@Icon(I{Name: "refresh", Class: b.icon() + " animate-spin", Attrs: A{"wire:loading": true, "wire:target": b.Busy}})
+			} else {
+				@Icon(I{Name: b.Icon, Class: b.icon(), Stroke: b.Stroke})
+			}
 		</button>
 	}
 }
@@ -308,6 +313,13 @@ templ Copy(value, expr, class string) {
 			@copyIcon(when(expr == "", js(value), expr))
 		</span>
 	}
+}
+
+// CopyOnly is the small button of Copy for a value that stands elsewhere.
+templ CopyOnly(value string) {
+	<span x-data="{ copied: false }" class="inline-flex items-center gap-1.5 min-w-0">
+		@copyIcon(js(value))
+	</span>
 }
 
 // copyIcon copies what expr gives; the element around it has "copied".

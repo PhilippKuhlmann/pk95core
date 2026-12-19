@@ -167,6 +167,7 @@ const (
 // F is a field: label, input, help and error.
 type F struct {
 	Label, For, Field, Help, Class string
+	Key                            string // wire:key, for a field that comes and goes
 	Required                       bool
 	Badge, Below                   templ.Component
 }

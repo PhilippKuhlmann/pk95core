@@ -19,7 +19,7 @@ var Modules = map[string]Module{
 	"dns":      {"1.1.0", "2.0.0"}, // 1.1.0 brought zones and records
 	"dyndns":   {"1.0.0", "2.0.0"},
 	"file":     {"1.0.0", "2.0.0"},
-	"proxapps": {"1.0.0", "2.0.0"},
+	"proxapps": {"2.0.0", "3.0.0"},
 	"proxy":    {"1.0.0", "2.0.0"},
 	"time":     {"1.0.0", "2.0.0"},
 	"uptime":   {"0.1.0", "2.0.0"},
