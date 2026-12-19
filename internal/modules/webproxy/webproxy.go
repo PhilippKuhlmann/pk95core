@@ -24,6 +24,13 @@ func Register(h *modules.Host) {
 		"filter": (*hostsPage).filter, "resetSearch": (*hostsPage).resetSearch, "create": (*hostsPage).create, "edit": (*hostsPage).edit, "cancel": (*hostsPage).cancel, "save": (*hostsPage).save,
 		"toggle": (*hostsPage).toggle, "maintenance": (*hostsPage).maintenance, "delete": (*hostsPage).delete, "deleteException": (*hostsPage).deleteException,
 	})
+	modules.Add(h, "proxy", "waf", func() *firewallPage {
+		return newFirewallPage(h.Page(modules.Head{Title: "Web-Firewall", Lines: 1}, ui.SkTabs(4), ui.SkFilters(1, "mt-3"), ui.SkTiles(4, "grid-cols-2 lg:grid-cols-4", "h-[5.5rem]"), ui.SkCards(4, "h-72", "md:grid-cols-2")))
+	}, modules.Actions[*firewallPage]{
+		"show": (*firewallPage).show, "period": (*firewallPage).period, "filterBy": (*firewallPage).filterBy, "clearFilters": (*firewallPage).clearFilters, "older": (*firewallPage).older,
+		"newException": (*firewallPage).newException, "cancel": (*firewallPage).cancel, "saveException": (*firewallPage).saveException, "saveSettings": (*firewallPage).saveSettings,
+		"deleteCentralException": (*firewallPage).deleteCentralException, "deleteHostException": (*firewallPage).deleteHostException,
+	})
 	modules.Add(h, "proxy", "updates", func() *maintenance {
 		return &maintenance{Page: h.Page(modules.Head{Title: "Wartung", Lines: 1, Buttons: 1}, ui.SkPanels(2, "h-64", "lg:grid-cols-2"), ui.SkPanel("h-40"))}
 	}, modules.Actions[*maintenance]{"request": (*maintenance).request})

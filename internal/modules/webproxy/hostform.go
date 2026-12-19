@@ -41,13 +41,13 @@ type hostForm struct {
 }
 
 func newHost(kind string) hostForm {
-	return hostForm{Kind: cmp.Or(kind, "proxy"), Scheme: "http", HTTPS: true, TLS: "1.2", Headers: "basic", Access: "0", Code: "302", KeepPath: true}
+	return hostForm{Kind: cmp.Or(kind, "proxy"), Scheme: "http", HTTPS: true, TLS: "1.2", Headers: "basic", Access: "0", Code: "302", KeepPath: true, Services: []string{}}
 }
 
 func (h *panelHost) form() hostForm {
 	f := hostForm{Kind: h.Kind, Domains: strings.Join(h.Domains, "\n"), Scheme: cmp.Or(h.Scheme, "http"), Host: h.Host, Port: h.Port, SkipVerify: h.SkipVerify, HostHeader: h.HostHeader,
 		HTTPS: !h.AllowHTTP, HSTS: h.HSTS, TLS: cmp.Or(h.TLS, "1.2"), BSI: h.BSI, Headers: cmp.Or(h.Headers, "basic"), Access: modules.Num(strconv.FormatInt(h.Access, 10)), Exploits: h.Exploits,
-		RedirectURL: h.RedirectURL, Code: h.Code, KeepPath: h.KeepPath, Title: h.Title, Maintenance: h.Maintenance, Bypass: h.Bypass, Text: h.Text, Enabled: h.Enabled, Notes: h.Notes}
+		RedirectURL: h.RedirectURL, Code: h.Code, KeepPath: h.KeepPath, Title: h.Title, Maintenance: h.Maintenance, Bypass: h.Bypass, Text: h.Text, Enabled: h.Enabled, Notes: h.Notes, Services: []string{}}
 	if f.Port == "0" {
 		f.Port = ""
 	}
