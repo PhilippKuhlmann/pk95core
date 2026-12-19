@@ -76,6 +76,7 @@ type Note struct {
 // IB is a button with only an icon.
 type IB struct {
 	Title, Icon, Stroke string
+	Turn                string // classes that turn the icon, as "rotate-180"
 	Tone                string // "" = blue, "red", "gray"
 	Href                string
 	Attrs               A
@@ -193,7 +194,8 @@ type C struct {
 	Options                          []Option
 	Reset                            string // label of the entry that clears it, "" = none
 	Multiple                         bool
-	Find                             bool // a search field also for a few options
+	Find                             bool   // a search field also for a few options
+	Many                             string // what several chosen ones are called: "3 Gruppen", "ausgewählt" without
 	Attrs                            A
 }
 
@@ -209,7 +211,7 @@ func (c C) config() string {
 		Search      bool   `json:"search"`
 		Placeholder string `json:"placeholder"`
 		Many        string `json:"many"`
-	}{c.id(), c.Multiple, c.search(), c.placeholder(), "ausgewählt"})
+	}{c.id(), c.Multiple, c.search(), c.placeholder(), when(c.Many == "", "ausgewählt", c.Many)})
 }
 
 func (c C) options() string {
@@ -304,6 +306,7 @@ var tones = map[string]string{
 	"green":  "bg-green-100 text-green-800 dark:bg-green-900/60 dark:text-green-100",
 	"blue":   "bg-cerulean-100 text-cerulean-800 dark:bg-cerulean-900/60 dark:text-cerulean-100",
 	"amber":  "bg-amber-100 text-amber-900 dark:bg-amber-900/60 dark:text-amber-100",
+	"red":    "bg-red-100 text-red-800 dark:bg-red-900/60 dark:text-red-100",
 	"rose":   "bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-100",
 	"gray":   "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200",
 	"violet": "bg-violet-100 text-violet-800 dark:bg-violet-900/70 dark:text-violet-100",

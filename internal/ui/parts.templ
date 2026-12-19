@@ -75,11 +75,11 @@ templ Checkbox(label, help string, attrs A) {
 templ IconButton(b IB) {
 	if b.Href != "" {
 		<a href={ templ.URL(b.Href) } data-tip={ b.Title } aria-label={ b.Title } class={ b.class() } { b.Attrs... }>
-			@Icon(I{Name: b.Icon, Class: "h-4 w-4", Stroke: b.Stroke})
+			@Icon(I{Name: b.Icon, Class: cls("h-4 w-4", b.Turn), Stroke: b.Stroke})
 		</a>
 	} else {
 		<button type="button" data-tip={ b.Title } aria-label={ b.Title } class={ b.class() } { b.Attrs... }>
-			@Icon(I{Name: b.Icon, Class: "h-4 w-4", Stroke: b.Stroke})
+			@Icon(I{Name: b.Icon, Class: cls("h-4 w-4", b.Turn), Stroke: b.Stroke})
 		</button>
 	}
 }

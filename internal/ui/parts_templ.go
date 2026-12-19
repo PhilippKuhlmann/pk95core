@@ -604,7 +604,7 @@ func IconButton(b IB) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = Icon(I{Name: b.Icon, Class: "h-4 w-4", Stroke: b.Stroke}).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = Icon(I{Name: b.Icon, Class: cls("h-4 w-4", b.Turn), Stroke: b.Stroke}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -683,7 +683,7 @@ func IconButton(b IB) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = Icon(I{Name: b.Icon, Class: "h-4 w-4", Stroke: b.Stroke}).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = Icon(I{Name: b.Icon, Class: cls("h-4 w-4", b.Turn), Stroke: b.Stroke}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

@@ -86,7 +86,7 @@ func (c *ADClock) Line(servers []string) string {
 		line = "synchron mit " + c.Source
 	}
 	if c.OffsetMS != nil {
-		line += " · Abweichung " + offset(*c.OffsetMS)
+		line += " · Abweichung " + Offset(*c.OffsetMS)
 		if *c.OffsetMS >= 1000 {
 			line += " (Uhr geht vor)"
 		} else if *c.OffsetMS <= -1000 {
@@ -96,7 +96,8 @@ func (c *ADClock) Line(servers []string) string {
 	return line
 }
 
-func offset(ms float64) string {
+// Offset is a difference of clocks: "0,4 ms", "1,2 s", "3 min 5 s".
+func Offset(ms float64) string {
 	ms = math.Abs(ms)
 	switch {
 	case ms < 1:

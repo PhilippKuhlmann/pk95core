@@ -27,6 +27,7 @@ import (
 	"pk95core/internal/laravel"
 	"pk95core/internal/live"
 	"pk95core/internal/modules"
+	"pk95core/internal/modules/directory"
 	"pk95core/internal/modules/dnsserver"
 	"pk95core/internal/modules/dyndns"
 	"pk95core/internal/modules/fileserver"
@@ -90,6 +91,7 @@ func New(cfg *config.Config, st *store.Store, public fs.FS, services Services) (
 	timeserver.Register(s.modules)
 	dyndns.Register(s.modules)
 	fileserver.Register(s.modules)
+	directory.Register(s.modules)
 	dnsserver.Register(s.modules)
 	s.registerSettings()
 	s.registerProfile()
