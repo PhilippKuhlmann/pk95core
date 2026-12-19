@@ -1,0 +1,251 @@
+package webproxy
+
+import (
+	"fmt"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+)
+
+var redirectCodes = []ui.Option{{Value: "302", Label: "302: vorübergehend"}, {Value: "301", Label: "301: dauerhaft"}, {Value: "307", Label: "307: vorübergehend, Methode bleibt"}, {Value: "308", Label: "308: dauerhaft, Methode bleibt"}}
+
+func (p *hostsPage) accessLists() []ui.Option {
+	out := []ui.Option{{Value: "0", Label: "Keine: öffentlich erreichbar"}}
+	for _, l := range p.lists {
+		out = append(out, ui.Option{Value: fmt.Sprint(l.ID), Label: l.Name})
+	}
+	return out
+}
+
+// asksLogin: the chosen access list has users, so visitors see a login page.
+func (p *hostsPage) asksLogin() bool {
+	for _, l := range p.lists {
+		if fmt.Sprint(l.ID) == string(p.Form.Access) {
+			return len(l.Users) > 0
+		}
+	}
+	return false
+}
+
+func (p *hostsPage) kindHint() string {
+	for _, k := range hostKinds {
+		if k.Value == p.Form.Kind {
+			return k.Hint
+		}
+	}
+	return ""
+}
+
+templ hostDialog(p *hostsPage) {
+	{{ f := &p.Form }}
+	@ui.Modal(ui.M{Key: "host-form", Submit: "save", Title: ui.When(p.Editing == "new", "Host hinzufügen", "Host bearbeiten")}) {
+		<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+			@ui.Choice(ui.T{Model: "form.kind", ID: "h-kind", Label: "Art", Help: p.kindHint(), Live: true}, hostKinds)
+			@ui.TextArea(ui.T{Model: "form.domains", ID: "h-domains", Label: "Domains", Class: "md:col-span-2", Help: "Eine pro Zeile. Der Name muss per DNS auf diesen Server zeigen.", Attrs: ui.A{"placeholder": "app.example.de"}}, 2)
+		</div>
+		<div wire:key={ "target-" + f.Kind }>
+			switch f.Kind {
+				case "proxy":
+					@proxyTarget(f)
+				case "redirect":
+					@redirectTarget()
+				case "status":
+					@statusPage(p)
+			}
+		</div>
+		<div class="mt-4">
+			@ui.Checkbox("Aktiv (Caddy holt dann sofort das Zertifikat)", "", ui.A{"wire:model": "form.enabled"})
+		</div>
+		if f.Kind == "proxy" {
+			<div wire:key="maintenance">
+				@hostMaintenance(f)
+			</div>
+		}
+		@hostAccessForm(p)
+		if f.Kind == "proxy" && p.WAFOn {
+			<div wire:key="waf">
+				@firewallForm(p)
+			</div>
+		}
+		@encryption(f)
+		@ui.Section("Erweitert", false)
+		<div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
+			@ui.Choice(ui.T{Model: "form.security_headers", ID: "h-sec", Label: "Sicherheits-Header", Help: "Header, die die Anwendung selbst sendet, bleiben unverändert. „Streng“ verhindert das Einbetten in andere Seiten, zum Beispiel in ein Home-Assistant-Dashboard."},
+				[]ui.Option{{Value: "off", Label: "Aus"}, {Value: "basic", Label: "Standard: sicher für fast alle Anwendungen"}, {Value: "strict", Label: "Streng: auch gegen Einbetten, ohne Kamera und Standort"}})
+			@ui.TextField(ui.T{Model: "form.notes", ID: "h-notes", Label: "Notiz", Attrs: ui.A{"maxlength": "500"}})
+		</div>
+		if f.Kind == "proxy" {
+			<div wire:key="host-header">
+				@ui.Checkbox("Host-Header auf das Ziel setzen (nötig bei manchen externen Diensten)", "", ui.A{"wire:model": "form.upstream_host_header"})
+			</div>
+		}
+	}
+}
+
+templ proxyTarget(f *hostForm) {
+	@ui.Section("Ziel", false)
+	<div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-6">
+		@ui.Choice(ui.T{Model: "form.scheme", ID: "h-scheme", Label: "Protokoll", Live: true}, ui.Plain("http", "https"))
+		@ui.TextField(ui.T{Model: "form.upstream_host", ID: "h-host", Label: "Ziel-Host", Class: "md:col-span-3", Mono: true, Attrs: ui.A{"placeholder": "192.168.1.20"}})
+		@ui.TextField(ui.T{Model: "form.upstream_port", ID: "h-port", Label: "Port", Type: "number", Class: "md:col-span-2", Attrs: ui.A{"min": "1", "max": "65535", "placeholder": "8080"}})
+	</div>
+	if f.Scheme == "https" {
+		@ui.Checkbox("Zertifikat des Ziels nicht prüfen (für selbstsignierte Zertifikate)", "", ui.A{"wire:model": "form.skip_verify"})
+	}
+}
+
+templ redirectTarget() {
+	@ui.Section("Weiterleitung", false)
+	<div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-3">
+		@ui.TextField(ui.T{Model: "form.redirect_url", ID: "h-rurl", Label: "Ziel-Adresse", Class: "md:col-span-2", Mono: true, Attrs: ui.A{"placeholder": "https://neue-domain.de"}})
+		@ui.Choice(ui.T{Model: "form.redirect_code", ID: "h-rcode", Label: "Status", Help: "Browser merken sich 301 und 308 sehr lange. Nimm 302, solange du nicht ganz sicher bist."}, redirectCodes)
+	</div>
+	@ui.Checkbox("Pfad und Abfrage an die Ziel-Adresse anhängen", "", ui.A{"wire:model": "form.redirect_keep_path"})
+}
+
+templ statusPage(p *hostsPage) {
+	@ui.Section("Statusseite", false)
+	<div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-3">
+		@ui.TextField(ui.T{Model: "form.status_title", ID: "h-stitle", Label: "Titel der Seite", Attrs: ui.A{"maxlength": "80", "placeholder": "Status"}})
+		@ui.Field(ui.F{Label: "Angezeigte Dienste", Field: "form.status_hosts", Class: "md:col-span-2", Help: "Besucher sehen die Domain und den Zustand, nie das Ziel oder interne Adressen."}) {
+			{{ services := p.services() }}
+			if len(services) > 0 {
+				<div class="mt-1 grid max-h-56 grid-cols-1 gap-x-4 overflow-y-auto rounded-lg border border-gray-200 p-2 sm:grid-cols-2 dark:border-gray-700">
+					for _, s := range services {
+						@ui.Checkbox(s.Label, "", ui.A{"value": s.Value, "wire:model": "form.status_hosts"})
+					}
+				</div>
+			} else {
+				<p class="mt-1 text-sm text-gray-500">Es gibt noch keinen Reverse Proxy.</p>
+			}
+		}
+	</div>
+}
+
+// services are the hosts a status page can show.
+func (p *hostsPage) services() (out []ui.Option) {
+	for _, h := range p.hosts {
+		if h.Kind == "proxy" {
+			out = append(out, ui.Option{Value: fmt.Sprint(h.ID), Label: h.first() + ui.When(h.Enabled, "", " (deaktiviert)")})
+		}
+	}
+	return out
+}
+
+templ hostMaintenance(f *hostForm) {
+	@ui.Section("Wartung", false)
+	@ui.Checkbox("Wartungsseite statt des Dienstes anzeigen", "Während der Wartung gibt es keine Prüfung und keine Ausfallmeldungen.", ui.A{"wire:model.live": "form.maintenance"})
+	if f.Maintenance {
+		<div class="mt-2 grid grid-cols-1 gap-3 pl-6">
+			@ui.Checkbox("Aus internen Netzen weiter normal erreichbar", "", ui.A{"wire:model": "form.maintenance_bypass"})
+			@ui.TextArea(ui.T{Model: "form.maintenance_text", ID: "h-mtext", Label: "Text für diesen Host", Help: "Leer lassen für den Text von der Seite Fehlerseiten.", Attrs: ui.A{"maxlength": "1000", "placeholder": "Zum Beispiel: Wir sind gegen 18 Uhr wieder da."}}, 2)
+		</div>
+	}
+}
+
+templ hostAccessForm(p *hostsPage) {
+	@ui.Section("Zugriff", false)
+	if p.Form.Kind != "redirect" && p.Form.Kind != "dead" {
+		<div wire:key="access-list">
+			<div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
+				@ui.Choice(ui.T{Model: "form.access_list_id", ID: "h-al", Label: "Zugriffsliste", Live: true, Help: "Ohne Liste kann jeder mit dem Link den Dienst aufrufen. Listen, auch „Intern“ mit deinen internen Netzen, bearbeitest du unter Zugriffslisten."}, p.accessLists())
+			</div>
+			if p.asksLogin() {
+				@ui.Callout(ui.Note{Title: "Hinweis", Class: "mt-3"}) {
+					Apps und Schnittstellen können sich auf der Login-Seite nicht anmelden. Sie brauchen eine erlaubte IP-Adresse mit „Eine Bedingung genügt“.
+				}
+			}
+		</div>
+	}
+	if p.Form.Kind == "proxy" {
+		<div class="mt-2" wire:key="exploits">
+			@ui.Checkbox("Häufige Angriffe blockieren (Block Common Exploits)", "Antwortet mit 403 auf typische SQL- und Datei-Injection, bekannte Angriffs- und Spam-Muster und einige Werkzeuge, Regeln wie in Nginx Proxy Manager. Dazu auf .git, .env und wp-config.php. Das kann selten auch echte Anfragen treffen, etwa eine unkodierte Adresse wie ?redirect=http://…",
+				ui.A{"wire:model": "form.block_exploits"})
+		</div>
+	}
+}
+
+templ encryption(f *hostForm) {
+	@ui.Section("Verschlüsselung", false)
+	<div class="mt-2 flex flex-col gap-1">
+		@ui.Checkbox("HTTPS erzwingen", ui.When(f.HTTPS, "", "Ohne HTTPS-Zwang ist der Dienst auch unverschlüsselt über Port 80 erreichbar. Nur für alte Geräte sinnvoll, die kein HTTPS können."), ui.A{"wire:model.live": "form.force_https"})
+		@ui.Checkbox("HSTS senden (Browser erzwingen ein Jahr lang HTTPS)", "", ui.A{"wire:model": "form.hsts", "disabled": !f.HTTPS})
+	</div>
+	<div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
+		@ui.Choice(ui.T{Model: "form.tls_min", ID: "h-tls", Label: "TLS-Mindestversion"}, []ui.Option{{Value: "1.2", Label: "TLS 1.2: passt für fast alle Geräte"}, {Value: "1.3", Label: "TLS 1.3: nur aktuelle Geräte"}})
+	</div>
+	@ui.Checkbox("An BSI TR-02102-2 (2026-01) ausrichten", "TLS 1.2 nur noch mit AES-GCM und Forward Secrecy, Schlüsseleinigung nur mit den Kurven P-256, P-384 und P-521. Dadurch entfällt die quantensichere Schlüsseleinigung, die Browser sonst nutzen, weil das BSI sie noch nicht empfiehlt. Volle Konformität ist nicht möglich: TLS 1.3 bietet weiter auch ChaCha20 an, das lässt sich in Caddy nicht abschalten.",
+		ui.A{"wire:model": "form.tls_bsi"})
+}
+
+// ---- the web firewall --------------------------------------------------------------------------
+templ firewallForm(p *hostsPage) {
+	@ui.Section("Web-Firewall", false)
+	<p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Prüft Anfragen mit den OWASP-Regeln (Coraza). Jeder Treffer erhöht die Punktzahl der Anfrage; ab der Schwelle gilt sie als Angriff.</p>
+	if p.WAFError != "" {
+		@ui.Callout(ui.Note{Title: "Regeln nicht geladen", Warn: true, Class: "mt-2", Attrs: ui.A{"data-waf-error": true, "wire:key": "waf-error"}}) {
+			{ "Der Host läuft gerade ohne Web-Firewall: " + p.WAFError }
+		}
+	}
+	<div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2" data-waf-form>
+		@ui.Choice(ui.T{Model: "waf.mode", ID: "w-mode", Label: "Modus", Help: modeHint(p.WAF.Mode), Live: true}, wafModes)
+		if !p.Central {
+			@ui.Choice(ui.T{Model: "waf.paranoia", ID: "w-paranoia", Label: "Strenge", Help: "Stufe 2 findet mehr, meldet aber auch öfter harmlose Anfragen."}, oldLevels)
+			@modules.Number("waf.anomaly_threshold", "w-threshold", "Schwelle", "Punktzahl, ab der eine Anfrage als Angriff gilt, 2 bis 100. Standard 5: ein schwerer Treffer genügt.", 2, 100, "w-32")
+			@modules.Number("waf.body_limit_kb", "w-body", "Body prüfen bis (KB)", "0 bis 8192, 0 = Body nicht prüfen. Größere Uploads gehen ungeprüft durch.", 0, 8192, "w-32")
+		}
+	</div>
+	if len(p.Profiles) > 0 {
+		@ui.Field(ui.F{Label: "Anwendungsprofile", Field: "waf.profiles", Class: "mt-3", Help: "Nehmen Regeln zurück, die bei dieser Anwendung zu Fehlalarmen führen."}) {
+			<div class="mt-1 flex flex-col gap-1" data-waf-profiles>
+				for _, v := range p.Profiles {
+					@choiceBox(v.ID, v.Label, v.Description, nil, ui.A{"wire:model": "waf.profiles"})
+				}
+			</div>
+		}
+	}
+	if p.Central {
+		@hostTuning(p)
+	}
+	if p.Editing != "new" {
+		<div class="mt-3" data-waf-exceptions wire:key="exceptions">
+			<div class={ formTitle }>Ausnahmen</div>
+			if len(p.Exceptions) == 0 {
+				<p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Keine. Ausnahmen legst du auf der Seite Web-Firewall direkt aus einem Treffer an.</p>
+			} else {
+				<div class="mt-1">
+					@exceptionList(p.Exceptions, "wex", func(e wafException) ui.Q {
+						return forget("Regel "+string(e.Rule)+" prüft dann wieder "+e.where()+".", "$wire.deleteException("+ui.JS(string(e.ID))+")")
+					})
+				</div>
+			}
+		</div>
+	}
+}
+
+// hostTuning: level, limits and groups come from the central settings, or the host has its own.
+templ hostTuning(p *hostsPage) {
+	<div class="mt-4" data-waf-inherit wire:key="inherit">
+		@ui.Checkbox("Zentrale Einstellungen verwenden", "Strenge, Grenzwerte und Regelgruppen kommen aus den zentralen Einstellungen der Seite Web-Firewall. Ausnahmen und eigene Netze bleiben pro Host.", ui.A{"wire:model.live": "wafInherit"})
+	</div>
+	<div class="mt-3" wire:key={ ui.When(p.Inherit, "central-tuning", "own-tuning") }>
+		if p.Inherit {
+			<p class="mb-2 text-xs text-gray-500 dark:text-gray-400" data-waf-inherited>
+				Gilt wie zentral eingestellt.
+				<a href={ templ.URL(p.Link("waf") + "?tab=einstellungen") } wire:navigate data-waf-central-link class="text-cerulean-700 underline hover:no-underline dark:text-cerulean-300">Zentral bearbeiten</a>
+			</p>
+			@tuning(tuned{Model: "wafEffective", ID: "we", Form: &p.Effective, Groups: p.Groups, Defaults: p.anyDefaults(), Suggested: p.Suggested, Fixed: true})
+		} else {
+			@tuning(tuned{Model: "waf", ID: "w", Form: &p.WAF.tuningForm, Groups: p.Groups, Defaults: p.Defaults, Suggested: p.Suggested})
+		}
+	</div>
+	@ui.TextArea(ui.T{Model: "waf.bypass_cidrs", ID: "w-bypass", Label: "Web-Firewall umgehen für", Class: "mt-3", Attrs: ui.A{"placeholder": "192.168.1.0/24"},
+		Help: "Netze oder Adressen, eine pro Zeile, höchstens 50. Anfragen von dort prüft die Web-Firewall nicht und protokolliert sie nicht. Dazu kommen die Netze aus den zentralen Einstellungen."}, 2)
+}
+
+// anyDefaults of the rules are those at the host, a new one only has the central ones.
+func (f *hostFirewall) anyDefaults() *limitValues {
+	if f.Defaults != nil {
+		return f.Defaults
+	}
+	return f.Rules
+}
