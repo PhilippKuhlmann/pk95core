@@ -20,6 +20,14 @@ const app = "PK95 AD"
 
 // Register adds the pages.
 func Register(h *modules.Host) {
+	modules.Add(h, "ad", "domain", func() *domainPage {
+		return &domainPage{Page: h.Page(modules.Head{Title: "Domäne", Lines: 1}, ui.SkTiles(4, "grid-cols-1 md:grid-cols-2 xl:grid-cols-4", "h-20"),
+			ui.SkPanel("h-28"), ui.SkPanel("h-48"), ui.SkPanel("h-36"), ui.SkCards(4, "h-40", "lg:grid-cols-2"))}
+	}, modules.Actions[*domainPage]{
+		"startSetup": (*domainPage).startSetup, "saveForwarder": (*domainPage).saveForwarder, "savePolicy": (*domainPage).savePolicy, "runDbcheck": (*domainPage).runDbcheck,
+		"addDnsForward": (*domainPage).addDNSForward, "addServer": (*domainPage).addServer, "removeServer": (*domainPage).removeServer, "saveServers": (*domainPage).saveServers,
+		"usePk95Time": (*domainPage).usePK95Time,
+	})
 	modules.Add(h, "ad", "users", func() *users {
 		return &users{page: page{Page: h.Page(modules.Head{Title: "Benutzer", Lines: 1, Buttons: 1}, ui.SkFilters(2, ""), ui.SkTable(8, 5, 2))}}
 	}, modules.Actions[*users]{
