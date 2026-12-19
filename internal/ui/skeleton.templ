@@ -17,7 +17,8 @@ templ Skeleton(class string) {
 }
 
 // SkHeader is the head: logo "" = none, sub lines below the title, buttons on the right.
-templ SkHeader(env *Env, logo, title string, sub, buttons int) {
+// With wide the buttons are one group of that width.
+templ SkHeader(env *Env, logo, title string, sub, buttons int, wide string) {
 	<div class="flex w-full flex-wrap items-center justify-between gap-3 px-3 pt-4 pb-1" aria-hidden="true">
 		<div class="flex min-w-0 flex-col">
 			<h1 class="flex items-center gap-3 text-2xl font-CoconPro text-gray-900 dark:text-gray-100">
@@ -33,7 +34,7 @@ templ SkHeader(env *Env, logo, title string, sub, buttons int) {
 		if buttons > 0 {
 			<div class="flex flex-wrap items-center gap-2 sm:gap-3">
 				for i := range buttons {
-					<span class={ "skeleton-bar h-9 rounded-lg", when(i == 0, "w-32", "w-24") }></span>
+					<span class={ "skeleton-bar h-9 rounded-lg", when(wide != "", wide, when(i == 0, "w-32", "w-24")) }></span>
 				}
 			</div>
 		}
@@ -103,9 +104,9 @@ templ SkPanels(n int, height, grid string) {
 	</div>
 }
 
-// SkFilters is a bar with a search field and n-1 dropdowns.
-templ SkFilters(n int) {
-	<div class="mx-3 mt-2 flex flex-wrap items-center gap-2" aria-hidden="true">
+// SkFilters is a bar with a search field and n-1 dropdowns; above is its margin to the part before it.
+templ SkFilters(n int, above string) {
+	<div class={ "mx-3 flex flex-wrap items-center gap-2", above } aria-hidden="true">
 		for i := range n {
 			<span class={ surface, "h-[38px] w-full rounded-lg", when(i == 0, "sm:w-64", "sm:w-48") }></span>
 		}
@@ -128,8 +129,8 @@ templ SkTabs(n int) {
 // SkTable is a table; like in the real ones the middle columns only show from md on.
 templ SkTable(rows, cols, lines int) {
 	{{
-	cell := func(c int) string { return when(c >= 2 && c < cols-1, "hidden md:flex", "flex") }
-	last := func(c int, yes, no string) string { return when(c == cols-1, yes, no) }
+		cell := func(c int) string { return when(c >= 2 && c < cols-1, "hidden md:flex", "flex") }
+		last := func(c int, yes, no string) string { return when(c == cols-1, yes, no) }
 	}}
 	<div class={ surface, "m-3 overflow-hidden" } aria-hidden="true">
 		<div class="flex gap-6 border-b border-gray-200 px-4 py-3 dark:border-gray-700">

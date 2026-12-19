@@ -56,6 +56,7 @@ type Page struct {
 type Head struct {
 	Title          string
 	Lines, Buttons int
+	Wide           string // width of the buttons when they are one group
 }
 
 // Page starts a page: it opens at once with a skeleton, the header and parts of about the real height.
@@ -77,6 +78,16 @@ func Add[P live.Component](h *Host, app, key string, create func() P, actions Ac
 		h.Pages[app] = map[string]string{}
 	}
 	h.Pages[app][key] = name
+}
+
+// AddSub registers a page that only links lead to, also while the app does not name it in its menu.
+func AddSub[P live.Component](h *Host, app, key, title string, create func() P, actions Actions[P]) {
+	name := app + "." + key
+	live.Register(h.Live, name, create, live.Options[P]{Actions: actions, Defer: true})
+	if h.Subs[app] == nil {
+		h.Subs[app] = map[string]Sub{}
+	}
+	h.Subs[app][key] = Sub{Component: name, Title: title}
 }
 
 // Link is the address of a page of this app, "" = Core's details of the app.
@@ -104,10 +115,20 @@ func (p *Page) Client(ctx context.Context) (*apps.Client, error) {
 	return p.Apps.Client(a)
 }
 
+// Running is another app the pages of this one work with, nil unless it runs.
+func (p *Page) Running(ctx context.Context, id string) *apps.App {
+	a, err := p.Apps.App(ctx, id)
+	if err != nil || a.Status != apps.Running {
+		return nil
+	}
+	return a
+}
+
 // Failure is why the app gave no data. Slow means that it only took too long.
 type Failure struct {
-	Text string
-	Slow bool
+	Text   string
+	Slow   bool
+	Status int // of the answer, 0 without one
 }
 
 // Refused is the reason an answer gives, or its HTTP status.
@@ -141,7 +162,7 @@ func (p *Page) LoadWithin(ctx context.Context, limit time.Duration, path string,
 		return &Failure{Text: err.Error(), Slow: errors.Is(err, context.DeadlineExceeded)}
 	}
 	if !res.OK() {
-		return &Failure{Text: Refused(res)}
+		return &Failure{Text: Refused(res), Status: res.Status}
 	}
 	if err := res.JSON(dst); err != nil {
 		return &Failure{Text: err.Error()}

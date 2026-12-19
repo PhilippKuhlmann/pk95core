@@ -108,7 +108,7 @@ templ detectedCard(d *detected) {
 			</div>
 			@ui.IconButton(ui.IB{Title: "Schließen", Icon: "x", Tone: "gray", Attrs: ui.A{"wire:click": "closeDetect"}})
 		</div>
-		<div class="mt-3 overflow-x-auto">
+		<div class="relative mt-3 overflow-x-auto">
 			<table class="w-full text-left text-sm">
 				<thead class={ tableHead }>
 					<tr>

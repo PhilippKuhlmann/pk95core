@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"time"
 
 	"pk95core/internal/apps"
 	"pk95core/internal/events"
@@ -66,6 +67,38 @@ func forward(ctx context.Context, dns *apps.Client, realm string, add bool, f *F
 	}
 	f.State, f.Current = ForwardPresent, f.Upstream
 	return nil
+}
+
+// Rule is a conditional forwarding of PK95 DNS.
+type Rule struct{ Domain, Upstream string }
+
+// Is says that a rule of PK95 DNS is this one.
+func (r *Rule) Is(domain, upstream string) bool {
+	return r != nil && sameDomain(domain, r.Domain) && strings.TrimSpace(upstream) == r.Upstream
+}
+
+// ADRule is the rule Core keeps for the running PK95 AD, nil without one, before its setup or when it does
+// not answer. It is remembered for a minute: a page of PK95 DNS asks for it each time it renders.
+func (s *Service) ADRule(ctx context.Context) *Rule {
+	ad, err := s.app(ctx, "ad", "")
+	if err != nil || ad == nil {
+		return nil
+	}
+	s.adRule.Lock()
+	defer s.adRule.Unlock()
+	if s.adRule.rule != nil && time.Since(s.adRule.at) < time.Minute {
+		return s.adRule.rule
+	}
+	domain := struct {
+		Realm string `json:"realm"`
+		Port  int    `json:"dns_port"`
+	}{Port: 5300}
+	res, err := ad.Get(ctx, "/api/domain", nil)
+	if read(res, err, &domain) != nil || strings.TrimSpace(domain.Realm) == "" {
+		return nil
+	}
+	s.adRule.rule, s.adRule.at = &Rule{Domain: strings.ToLower(strings.TrimSpace(domain.Realm)), Upstream: fmt.Sprintf("127.0.0.1:%d", domain.Port)}, time.Now()
+	return s.adRule.rule
 }
 
 func sameDomain(a, b string) bool {

@@ -1,0 +1,192 @@
+package dnsserver
+
+import (
+	"fmt"
+	"pk95core/internal/format"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+)
+
+const muted = "text-gray-500 dark:text-gray-400"
+
+templ clientsView(p *clients) {
+	<div>
+		@ui.Header(p.Env, ui.H{Title: "Clients", Logo: p.App, Actions: clientButtons(p),
+			Sub: ui.Text("Eigene Einstellungen für einzelne Geräte oder Netze. Die genaueste Angabe gewinnt: eine IP-Adresse vor dem kleinsten Netz.")})
+		@modules.Silent(app, p.failed)
+		if p.Editing != "" {
+			@clientModal(p)
+		}
+		if len(p.found.Clients) > 0 {
+			@clientTable(p)
+		} else if p.failed == nil {
+			@nothing("Noch keine Clients", "Ohne eigene Clients gelten für alle Geräte die globalen Einstellungen. Lege einen Client an, um etwa auf dem Tablet der Kinder SafeSearch zu erzwingen oder TikTok zu sperren.", "mx-auto max-w-xl")
+		}
+		@recentPanel(p)
+	</div>
+}
+
+templ clientButtons(p *clients) {
+	if p.Editing == "" {
+		@modules.New("Client hinzufügen", "create")
+	}
+}
+
+// searchEngines are the switches of SafeSearch below a field of the page.
+templ searchEngines(model string, on bool) {
+	@ui.Checkbox("SafeSearch erzwingen", "", ui.A{"wire:model.live": model + ".enabled"})
+	if on {
+		<div class="ml-6 flex flex-wrap gap-x-5" wire:key="engines">
+			for _, e := range engines {
+				@ui.Checkbox(e.Label, "", ui.A{"wire:model": model + "." + e.Value})
+			}
+		</div>
+	}
+	@ui.FieldError(model, "", false)
+}
+
+templ clientModal(p *clients) {
+	@ui.Modal(ui.M{Key: "client-form", Submit: "save", Title: ui.When(p.Editing == newEntry, "Client hinzufügen", "Client bearbeiten")}) {
+		<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+			@ui.TextField(ui.T{Model: "form.name", ID: "c-name", Label: "Name", Attrs: ui.A{"maxlength": "80", "placeholder": "Kinder-Tablet"}})
+			@ui.TextArea(ui.T{Model: "form.ids", ID: "c-ids", Label: "IP-Adressen und Netze", Help: "Eine Angabe pro Zeile, etwa 192.168.1.40 oder 192.168.50.0/24. Höchstens 50.",
+				Attrs: ui.A{"placeholder": "192.168.1.40"}}, 3)
+		</div>
+		@ui.Section("Filter und SafeSearch", false)
+		@ui.Checkbox("Globale Einstellungen verwenden", "Filter und SafeSearch wie unter Einstellungen.", ui.A{"wire:model.live": "form.use_global_settings"})
+		if !p.Form.GlobalSettings {
+			<div class="mt-2 flex flex-col gap-1 border-l-2 border-gray-200 pl-4 dark:border-gray-700" wire:key="own-settings">
+				@ui.Checkbox("Filtern", "Aus: Für diesen Client wird nichts blockiert.", ui.A{"wire:model": "form.filtering_enabled"})
+				@searchEngines("form.safesearch", p.Form.SafeSearch["enabled"])
+			</div>
+		}
+		<div wire:key="services">
+			@ui.Section("Blockierte Dienste", false)
+			@ui.Checkbox("Global blockierte Dienste verwenden", "", ui.A{"wire:model.live": "form.use_global_services"})
+			if !p.Form.GlobalServices {
+				<div class="mt-2 grid grid-cols-1 gap-4 border-l-2 border-gray-200 pl-4 sm:grid-cols-2 xl:grid-cols-4 dark:border-gray-700" wire:key="own-services">
+					for _, g := range p.groups {
+						<div wire:key={ "cg-" + g.Key }>
+							<div class={ "text-xs font-semibold uppercase tracking-wide", muted }>{ g.Label }</div>
+							for _, s := range g.Services {
+								<label class="mt-1 flex items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
+									<input type="checkbox" value={ s.ID } wire:model="form.blocked_services" class={ blockBox }/>
+									{ s.Name }
+								</label>
+							}
+						</div>
+					}
+				</div>
+				@ui.FieldError("form.blocked_services", "", false)
+			}
+		</div>
+	}
+}
+
+templ orGlobal(global bool, value string) {
+	if global {
+		<span class={ muted }>Global</span>
+	} else {
+		{ value }
+	}
+}
+
+templ clientTable(p *clients) {
+	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto", Attrs: ui.A{"wire:key": "clients"}}) {
+		<table class={ tableClass }>
+			<thead class={ headClass }>
+				<tr>
+					<th class="px-4 py-3">Name</th>
+					<th class="px-4 py-3">Adressen</th>
+					<th class="px-4 py-3">Filter</th>
+					<th class="px-4 py-3">SafeSearch</th>
+					<th class="px-4 py-3">Dienste</th>
+					<th class="px-4 py-3"><span class="sr-only">Aktionen</span></th>
+				</tr>
+			</thead>
+			<tbody class={ rowsClass }>
+				for _, v := range p.found.Clients {
+					<tr wire:key={ fmt.Sprint("client-", v.ID) }>
+						<td class="px-4 py-3 align-top font-medium">{ v.Name }</td>
+						<td class="px-4 py-3 align-top font-mono text-xs">
+							for i, id := range v.IDs {
+								if i > 0 {
+									<br/>
+								}
+								{ id }
+							}
+						</td>
+						<td class="px-4 py-3 align-top">
+							@orGlobal(v.GlobalSettings, onOff(v.Filtering))
+						</td>
+						<td class="px-4 py-3 align-top">
+							@orGlobal(v.GlobalSettings, onOff(v.SafeSearch["enabled"]))
+						</td>
+						<td class="max-w-xs px-4 py-3 align-top text-xs">
+							if !v.GlobalServices && len(v.BlockedServices) == 0 {
+								<span class={ muted }>Keine blockiert</span>
+							} else {
+								@orGlobal(v.GlobalServices, p.blocks(v))
+							}
+						</td>
+						<td class="px-4 py-3 align-top">
+							<div class="flex justify-end gap-1">
+								@editAndDelete(fmt.Sprintf("edit(%d)", v.ID), v.Name+" löschen", ui.Q{Title: "Client löschen?",
+									Text: v.Name + " wird gelöscht. Für seine Adressen gelten danach die globalen Einstellungen.", Button: "Löschen", OK: fmt.Sprintf("$wire.delete(%d)", v.ID)})
+							</div>
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	}
+}
+
+templ recentPanel(p *clients) {
+	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto", Attrs: ui.A{"wire:key": "recent"}}) {
+		<div class="p-4">
+			<div class={ modules.Title }>Zuletzt gesehen</div>
+			<p class={ modules.Explain }>Geräte, die in den letzten 24 Stunden gefragt haben.</p>
+		</div>
+		if len(p.found.Recent) == 0 {
+			@noRows("Noch keine Anfragen.")
+		} else {
+			<table class={ topLine, tableClass }>
+				<thead class={ headClass }>
+					<tr>
+						<th class="px-4 py-2">Adresse</th>
+						<th class="px-4 py-2">Hostname</th>
+						<th class="px-4 py-2 text-right">Anfragen</th>
+						<th class="px-4 py-2 text-right">Blockiert</th>
+						<th class="px-4 py-2">Zuletzt</th>
+						<th class="px-4 py-2"><span class="sr-only">Aktionen</span></th>
+					</tr>
+				</thead>
+				<tbody class={ rowsClass }>
+					for _, r := range p.found.Recent {
+						<tr wire:key={ "recent-" + r.IP }>
+							<td class="px-4 py-2 font-mono text-xs">{ r.IP }</td>
+							<td class="break-all px-4 py-2">
+								if r.Hostname != "" {
+									{ r.Hostname }
+								} else {
+									<span class={ muted }>–</span>
+								}
+							</td>
+							<td class="px-4 py-2 text-right tabular-nums">{ format.Count(r.Queries) }</td>
+							<td class="px-4 py-2 text-right tabular-nums">{ format.Count(r.Blocked) }</td>
+							<td class="whitespace-nowrap px-4 py-2 text-xs">{ clock(r.LastSeen, p.Now()) }</td>
+							<td class="px-4 py-2 text-right">
+								if r.ClientID != 0 {
+									<span class="text-xs text-gray-600 dark:text-gray-300">{ r.Name }</span>
+								} else if p.Editing == "" {
+									@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Label: "Als Client anlegen", Attrs: ui.A{"wire:click": "create(" + ui.JS(r.IP) + ", " + ui.JS(r.short()) + ")"}})
+								}
+							</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		}
+	}
+}

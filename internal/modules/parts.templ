@@ -3,12 +3,14 @@ package modules
 import (
 	"fmt"
 	"pk95core/internal/chart"
+	"pk95core/internal/figures"
+	"pk95core/internal/format"
 	"pk95core/internal/ui"
 )
 
 templ skeleton(p *Page) {
 	@ui.Skeleton("") {
-		@ui.SkHeader(p.Env, p.App, p.head.Title, p.head.Lines, p.head.Buttons)
+		@ui.SkHeader(p.Env, p.App, p.head.Title, p.head.Lines, p.head.Buttons, p.head.Wide)
 		for _, part := range p.parts {
 			@part
 		}
@@ -127,4 +129,15 @@ templ Number(model, id, label, help string, least, most int, width string) {
 	@ui.Field(ui.F{Label: label, For: id, Field: model, Help: help}) {
 		@ui.Input(ui.In{Field: model, Class: "mt-1 " + width, Attrs: ui.A{"id": id, "type": "number", "min": fmt.Sprint(least), "max": fmt.Sprint(most), "wire:model": model}})
 	}
+}
+
+// CountryBar: green was let through, red blocked; most is the total of the biggest country.
+templ CountryBar(r figures.CountryRow, most int64, split bool) {
+	{{ share := func(n int64) string { return "width: " + chart.N(float64(n)/float64(max(1, most))*100) + "%" } }}
+	<div class="mt-1 flex h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700" role="img" aria-label={ format.Count(r.Passed) + " durchgelassen" + ui.When(split, ", "+format.Count(r.Blocked)+" geblockt", "") }>
+		<div class="h-1.5 bg-green-500" style={ share(r.Passed) }></div>
+		if split && r.Blocked > 0 {
+			<div class="h-1.5 bg-rose-500" style={ share(r.Blocked) }></div>
+		}
+	</div>
 }

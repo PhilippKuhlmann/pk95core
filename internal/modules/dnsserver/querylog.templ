@@ -1,0 +1,158 @@
+package dnsserver
+
+import (
+	"cmp"
+	"fmt"
+	"pk95core/internal/country"
+	"pk95core/internal/format"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+)
+
+const filterInput = "rounded-lg border-gray-300 bg-white py-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+
+templ logView(p *queryLog) {
+	<div
+		if p.Auto {
+			wire:poll.5s="reload"
+		}
+	>
+		@ui.Header(p.Env, ui.H{Title: "Abfragen", Logo: p.App, Actions: logButtons(p)})
+		<div class="mx-3 mt-2 flex flex-wrap items-center gap-2">
+			<input type="search" wire:model.live.debounce.400ms="search" placeholder="Domain enthält …" aria-label="Domain" class={ filterInput, "w-56" }/>
+			<input type="search" wire:model.live.debounce.400ms="client" placeholder="Client (IP oder Name)" aria-label="Client" class={ filterInput, "w-52" }/>
+			@ui.Combobox(ui.C{Model: "status", Label: "Status", Options: queryFilters, Placeholder: "Alle Anfragen", Class: "w-full sm:w-48", Attrs: ui.A{"wire:model.live": "status"}})
+			if p.filtered() {
+				@resetLink("resetFilters")
+			}
+		</div>
+		// dims while a filter or "Mehr laden" loads, not on the poll
+		@ui.Loading("search, client, status, resetFilters, filterClient, more, clear", "", false, ui.A{"wire:key": "list"}) {
+			if p.Failed != "" {
+				@ui.Callout(ui.Note{Title: "Abfragen konnten nicht geladen werden", Warn: true, Class: "m-3"}) {
+					{ p.Failed }
+				}
+			} else if len(p.Rows) == 0 {
+				@nothing(ui.When(p.filtered(), "Keine passenden Abfragen", "Noch keine Abfragen"), ui.When(p.filtered(), "Ändere die Filter oder setze sie zurück.",
+					"Sobald Geräte diesen DNS-Server nutzen, erscheinen ihre Anfragen hier. Ist das Abfragelog in den Einstellungen ausgeschaltet, bleibt die Liste leer."), "")
+			} else {
+				@logTable(p)
+			}
+		}
+	</div>
+}
+
+templ resetLink(call string) {
+	<button type="button" wire:click={ call } class={ "text-sm", modules.Inline } wire:key="reset">Filter zurücksetzen</button>
+}
+
+// nothing stands where a list is empty.
+templ nothing(title, text, width string) {
+	<div class="m-3 rounded-xl border border-gray-200 bg-white p-8 shadow-xs dark:border-gray-700 dark:bg-gray-800" wire:key="nothing">
+		<div class="text-center">
+			<div class={ modules.Title }>{ title }</div>
+			<p class={ "mt-2 text-sm text-gray-500 dark:text-gray-400", width }>{ text }</p>
+		</div>
+	</div>
+}
+
+templ logButtons(p *queryLog) {
+	<button type="button" wire:click="toggleAuto" aria-pressed={ ui.When(p.Auto, "true", "false") } class="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
+		<span class={ "h-2 w-2 rounded-full", ui.When(p.Auto, "bg-green-500 animate-pulse", "bg-gray-400 dark:bg-gray-500") }></span>
+		{ ui.When(p.Auto, "Automatisch aktualisieren: an", "Automatisch aktualisieren: aus") }
+	</button>
+	@ui.Button(ui.B{Type: "button", Color: "gray", Attrs: ui.A{"wire:click": "reload"}}) {
+		@ui.Icon(ui.I{Name: "refresh", Class: "h-4 w-4"})
+		Aktualisieren
+	}
+	@ui.Button(ui.B{Type: "button", Color: "gray", Attrs: ui.Ask(ui.Q{Title: "Abfragelog leeren?", Text: "Alle gespeicherten Abfragen werden gelöscht. Die Statistik bleibt erhalten.", Button: "Leeren", OK: "$wire.clear()"})}) {
+		@ui.Icon(ui.I{Name: "trash", Class: "h-4 w-4"})
+		Log leeren
+	}
+}
+
+templ logTable(p *queryLog) {
+	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto", Attrs: ui.A{"wire:key": "rows"}}) {
+		<table class="w-full text-left text-xs text-gray-900 dark:text-gray-100">
+			<thead class="border-b border-gray-200 uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:text-gray-400">
+				<tr>
+					<th class="px-3 py-2">Zeit</th>
+					<th class="px-3 py-2">Client</th>
+					<th class="px-3 py-2">Domain</th>
+					<th class="px-3 py-2">Status</th>
+					<th class="hidden px-3 py-2 lg:table-cell">Antwort</th>
+					<th class="px-3 py-2 text-right">Dauer</th>
+					<th class="px-3 py-2"><span class="sr-only">Aktionen</span></th>
+				</tr>
+			</thead>
+			<tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+				for _, q := range p.Rows {
+					<tr wire:key={ fmt.Sprint("q-", q.ID) } class="align-top hover:bg-gray-50 dark:hover:bg-gray-700/40">
+						<td class="whitespace-nowrap px-3 py-2 tabular-nums">{ format.Millis(q.At).Format("02.01. 15:04:05") }</td>
+						<td class="px-3 py-2">
+							<button type="button" wire:click={ "filterClient(" + ui.JS(q.ClientIP) + ")" } data-tip="Nur diesen Client zeigen" class="text-left hover:underline">
+								if q.ClientName != "" {
+									<span class="block">{ q.ClientName }</span>
+									<span class="block font-mono text-gray-500 dark:text-gray-400">{ q.ClientIP }</span>
+								} else {
+									<span class="font-mono">{ q.ClientIP }</span>
+								}
+							</button>
+						</td>
+						<td class="max-w-xs px-3 py-2">
+							<span class="block break-all font-mono">{ q.Name }</span>
+							<span class="text-gray-500 dark:text-gray-400">{ q.Type }{ ui.When(q.Cached, " · aus dem Cache", "") }</span>
+						</td>
+						<td class="px-3 py-2">
+							<span class={ "inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-semibold", badge(q.Status) }>{ ui.LabelOf(statuses, q.Status) }</span>
+							if why := q.why(); why != "" {
+								<span class="mt-0.5 block text-gray-500 dark:text-gray-400">{ why }</span>
+							}
+							if q.Rule != "" {
+								<span class="block break-all font-mono text-gray-500 dark:text-gray-400" data-tip="Regel"><span class="sr-only">Regel: </span>{ q.Rule }</span>
+							}
+						</td>
+						<td class="hidden max-w-xs px-3 py-2 lg:table-cell">
+							<span class="block break-all font-mono">
+								if q.Country != "" {
+									<span class="font-sans" data-tip={ country.Name(q.Country) } data-country-flag><span aria-hidden="true">{ country.Flag(q.Country) }</span><span class="sr-only">{ country.Name(q.Country) }: </span></span>
+								}
+								{ cmp.Or(q.Answer, "–") }
+							</span>
+							<span class="text-gray-500 dark:text-gray-400">{ q.Code }{ ui.When(q.Upstream == "", "", " · "+q.Upstream) }</span>
+						</td>
+						<td class="whitespace-nowrap px-3 py-2 text-right tabular-nums">{ took(q.Took) }</td>
+						<td class="px-3 py-2">
+							<div class="flex justify-end gap-1">
+								@rowButtons(p, q)
+							</div>
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+		<div class="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 p-3 text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
+			<span>{ plural(len(p.Rows), "Abfrage", "Abfragen") } geladen</span>
+			if p.Next > 0 {
+				@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Label: "Mehr laden", Loading: "more", Attrs: ui.A{"wire:click": "more"}})
+			}
+		</div>
+	}
+}
+
+templ rowButtons(p *queryLog, q query) {
+	if own := p.own[q.Name]; own != "" {
+		@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Label: "Regel entfernen", Attrs: ui.A{"wire:click": "quick(" + ui.JS(q.Name) + ", 'remove')", "aria-label": "Eigene Regel für " + q.Name + " entfernen",
+			"data-tip": "Eigene Regel (" + ui.When(own == "block", "blockiert", "erlaubt") + ") entfernen"}})
+	}
+	if q.Status == "blocked_country" {
+		// "Erlauben" beats the country filter for this domain, the filter itself has its own page
+		<a href={ templ.URL(p.Link("countries")) } wire:navigate class="inline-flex items-center rounded-lg border border-gray-300 px-2.5 py-1 text-xs font-DINPro-bold text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700" data-country-link>Länderfilter</a>
+	}
+	switch p.offer(q) {
+		case "allow":
+			@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Label: "Erlauben", Attrs: ui.A{"wire:click": "quick(" + ui.JS(q.Name) + ", 'allow')", "aria-label": q.Name + " erlauben"}})
+		case "block":
+			@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Label: "Blockieren", Attrs: ui.A{"wire:click": "quick(" + ui.JS(q.Name) + ", 'block')", "aria-label": q.Name + " blockieren"}})
+	}
+}

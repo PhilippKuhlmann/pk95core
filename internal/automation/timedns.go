@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -70,6 +71,13 @@ func (r *timeRecords) UnmarshalJSON(raw []byte) error {
 		return nil
 	}
 	return json.Unmarshal(v.IDs, &r.IDs)
+}
+
+// TimeRecordIDs are the records in PK95 DNS that Core keeps for PK95 Time.
+func (s *Service) TimeRecordIDs(ctx context.Context) ([]int64, error) {
+	var stored timeRecords
+	_, err := s.store.State(ctx, timeSetting, &stored)
+	return slices.Collect(maps.Values(stored.IDs)), err
 }
 
 // CheckTimeDNS compares without changing anything.

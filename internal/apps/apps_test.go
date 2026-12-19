@@ -296,6 +296,40 @@ func TestContainerSpec(t *testing.T) {
 	}
 }
 
+func TestContainerSpecsOfDnsAndFile(t *testing.T) {
+	b := setup(t, shipped)
+	env := func(id string) []string {
+		return b.spec(b.ctx, b.catalog.Find(id), "geheim", "x")["Env"].([]string)
+	}
+	dns := b.spec(b.ctx, b.catalog.Find("dns"), "geheim", "x")
+	host := dns["HostConfig"].(docker.M)
+	eq(t, "Adresse", b.catalog.Find("dns").BaseURL(), "http://host.docker.internal:8053")
+	eq(t, "Netz", host["NetworkMode"].(string), "host")
+	eq(t, "Rechte", host["CapAdd"] == nil && dns["NetworkingConfig"] == nil, true)
+	eq(t, "Volume", host["Mounts"].([]docker.M)[0]["Target"].(string), "/var/lib/pk95dns")
+	for _, want := range []string{"PK95DNS_LISTEN=0.0.0.0:8053", "PK95_CORE_URL=http://127.0.0.1:8080"} {
+		eq(t, want, slices.Contains(env("dns"), want), true)
+	}
+
+	host = b.spec(b.ctx, b.catalog.Find("file"), "geheim", "x")["HostConfig"].(docker.M)
+	eq(t, "Adresse", b.catalog.Find("file").BaseURL(), "http://host.docker.internal:8445")
+	eq(t, "Netz", host["NetworkMode"].(string), "host")
+	eq(t, "Rechte", strings.Join(host["CapAdd"].([]string), " "), "NET_ADMIN NET_RAW")
+	var targets []string
+	for _, m := range host["Mounts"].([]docker.M) {
+		targets = append(targets, m["Target"].(string))
+	}
+	eq(t, "Ordner", strings.Join(targets, " "), "/var/lib/samba /etc/samba /var/lib/pk95file /srv/files")
+	eq(t, "Datenordner", slices.Contains(env("file"), "PK95FILE_DATA_ROOT=/srv/files"), true)
+
+	// the suggested address comes from the setting, an invalid one is no suggestion
+	eq(t, "ohne Vorschlag", slices.Contains(env("file"), "PK95FILE_DEFAULT_IP="), true)
+	b.setting("file_default_ip", "192.168.1.21")
+	eq(t, "Vorschlag", slices.Contains(env("file"), "PK95FILE_DEFAULT_IP=192.168.1.21"), true)
+	b.setting("file_default_ip", "files.example.com")
+	eq(t, "kein Name", slices.Contains(env("file"), "PK95FILE_DEFAULT_IP="), true)
+}
+
 // ---- backups -------------------------------------------------------------------------------------
 
 func (b *bench) backups() []*Backup {

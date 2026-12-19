@@ -621,7 +621,7 @@ templ countriesView(dns *figures.DNS) {
 										}
 									</span>
 								</div>
-								@countryBar(r, rows[0].Total(), split)
+								@modules.CountryBar(r, rows[0].Total(), split)
 							</li>
 						}
 					</ol>
@@ -649,15 +649,4 @@ func reached(n int) string {
 		return "Mindestens 20 Länder erreicht"
 	}
 	return plural(n, "Land", "Länder") + " erreicht"
-}
-
-// countryBar: green was let through, red blocked; most is the total of the biggest country.
-templ countryBar(r figures.CountryRow, most int64, split bool) {
-	{{ share := func(n int64) string { return "width: " + chart.N(float64(n)/float64(max(1, most))*100) + "%" } }}
-	<div class="mt-1 flex h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700" role="img" aria-label={ format.Count(r.Passed) + " durchgelassen" + ui.When(split, ", "+format.Count(r.Blocked)+" geblockt", "") }>
-		<div class="h-1.5 bg-green-500" style={ share(r.Passed) }></div>
-		if split && r.Blocked > 0 {
-			<div class="h-1.5 bg-rose-500" style={ share(r.Blocked) }></div>
-		}
-	</div>
 }

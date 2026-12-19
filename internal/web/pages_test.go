@@ -3,6 +3,7 @@ package web
 import (
 	"encoding/binary"
 	"encoding/json"
+	"fmt"
 	"html"
 	"io"
 	"net/http"
@@ -191,6 +192,46 @@ var (
 
 func visible(page string) string {
 	return gaps.ReplaceAllString(html.UnescapeString(tags.ReplaceAllString(page, " ")), " ")
+}
+
+// forgets checks that a secret stays nowhere: in the pages with their state, in the log or in the database.
+func (b *browser) forgets(secret string, pages ...*screen) {
+	b.t.Helper()
+	clean := func(where, text string) {
+		b.t.Helper()
+		if strings.Contains(text, secret) {
+			b.t.Errorf("das Geheimnis steht in %s", where)
+		}
+	}
+	for _, p := range pages {
+		clean("der Seite", p.html+p.snapshot+fmt.Sprint(p.effects))
+	}
+	table := func(query string) (out [][]any) {
+		b.t.Helper()
+		rows, err := b.server.store.DB.Query(query)
+		if err != nil {
+			b.t.Fatal(err)
+		}
+		defer rows.Close()
+		columns, _ := rows.Columns()
+		for rows.Next() {
+			values := make([]any, len(columns))
+			for i := range values {
+				values[i] = new(any)
+			}
+			rows.Scan(values...)
+			out = append(out, values)
+		}
+		return out
+	}
+	for _, name := range table(`SELECT name FROM sqlite_master WHERE type = 'table'`) {
+		where := fmt.Sprintf("%s", *name[0].(*any))
+		for _, row := range table(`SELECT * FROM "` + where + `"`) {
+			for _, v := range row {
+				clean("der Tabelle "+where, fmt.Sprintf("%s", *v.(*any)))
+			}
+		}
+	}
 }
 
 // card returns the markup of one app on the page "Apps".

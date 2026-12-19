@@ -95,8 +95,9 @@ func (b IB) class() string {
 // M is a form over the page.
 type M struct {
 	Key, Title string
-	Submit     string // action of the form, "" = only to look at
-	Close      string // action that closes, "cancel" without
+	Badge      templ.Component // next to the title
+	Submit     string          // action of the form, "" = only to look at
+	Close      string          // action that closes, "cancel" without
 	SaveLabel  string
 	Size       string // "md", "lg", "" = xl, "2xl"
 	Secrets    bool   // the action gets the write-only fields (data-secret) as its argument
@@ -148,12 +149,19 @@ func Plain(values ...string) []Option {
 type T struct {
 	Model, ID, Label, Help, Type, Class string
 	Required, Mono                      bool
-	Live                                bool // the page follows each change at once
+	Live                                bool   // the page follows each change at once
+	Wait                                string // or after a pause in typing: "400ms"
+	Look                                string // classes for the input itself
 	Badge, Below                        templ.Component
 	Attrs                               A
 }
 
-func (t T) model() string { return when(t.Live, "wire:model.live", "wire:model") }
+func (t T) model() string {
+	if t.Wait != "" {
+		return "wire:model.live.debounce." + t.Wait
+	}
+	return when(t.Live, "wire:model.live", "wire:model")
+}
 
 // W is a write-only field: a password or key the app never hands out, only that it has one. The input is
 // not bound to the page, a typed value goes along with the form (M.Secrets) and nowhere else.
@@ -185,11 +193,12 @@ type C struct {
 	Options                          []Option
 	Reset                            string // label of the entry that clears it, "" = none
 	Multiple                         bool
+	Find                             bool // a search field also for a few options
 	Attrs                            A
 }
 
 func (c C) id() string   { return "cb-" + shortHash(c.Label+"|"+c.Model) }
-func (c C) search() bool { return len(c.Options) > 6 }
+func (c C) search() bool { return c.Find || len(c.Options) > 6 }
 
 func (c C) placeholder() string { return when(c.Placeholder == "", "Auswählen …", c.Placeholder) }
 

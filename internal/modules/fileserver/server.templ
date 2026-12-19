@@ -1,0 +1,453 @@
+package fileserver
+
+import (
+	"cmp"
+	"fmt"
+	"pk95core/internal/format"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+	"strings"
+)
+
+// While the server joins, the page asks often: progress and log come from there.
+templ serverView(p *server) {
+	<div
+		if p.setup != nil && p.setup.State == "joining" {
+			wire:poll.2s
+		} else {
+			wire:poll.30s
+		}
+	>
+		@ui.Header(p.Env, ui.H{Title: "Dateiserver", Logo: p.App, Sub: ui.Text(p.subtitle())})
+		@modules.Silent(app, p.failed)
+		if p.setup != nil && p.setup.State != "ready" {
+			@assistant(p)
+			if p.ad.state == "ready" && p.setup.State != "joining" {
+				@joinProblems(p)
+			}
+		} else if p.setup != nil {
+			@joinProblems(p)
+			if p.dashboardFailed != nil {
+				@ui.Callout(ui.Note{Title: "Übersicht nicht verfügbar", Warn: true, Class: "m-3", Attrs: ui.A{"wire:key": "no-dashboard"}}) {
+					{ p.dashboardFailed.Text }
+				}
+			} else {
+				@storage(p.dashboard, p.Settings)
+				@tiles(p, p.dashboard)
+				@warnings(p.dashboard.Warnings)
+			}
+			if p.status != nil {
+				@services(p, p.status)
+			}
+			@settings(p)
+		}
+	</div>
+}
+
+const (
+	good = "text-green-700 dark:text-green-300"
+	bad  = "text-rose-700 dark:text-rose-300"
+	warn = "text-amber-800 dark:text-amber-300"
+	tiny = "text-xs text-gray-500 dark:text-gray-400"
+	dark = "text-gray-900 dark:text-gray-100"
+)
+
+// ---- assistant ---------------------------------------------------------------------------------
+templ assistant(p *server) {
+	@ui.Panel(ui.P{Class: "m-3 max-w-3xl", Attrs: ui.A{"data-setup": true, "wire:key": "setup"}}) {
+		<div class={ "text-lg font-CoconPro", dark }>Dateiserver einrichten</div>
+		<p class={ modules.Explain }>
+			PK95 File tritt der Domäne von PK95 AD als Dateiserver bei. PK95 Core legt dafür in PK95 AD das Computerkonto und den
+			DNS-Eintrag an; ein Administrator-Kennwort ist nicht nötig. Der Server bekommt eine eigene IP-Adresse im LAN.
+		</p>
+		if p.ad.state != "ready" {
+			@domainFirst(p)
+		} else if p.setup.State == "joining" {
+			<div class="mt-4 flex items-center gap-2 text-sm text-cerulean-700 dark:text-cerulean-300" data-setup-running wire:key="running">
+				<span class="h-2 w-2 animate-pulse rounded-full bg-cerulean-500"></span>
+				Der Dateiserver tritt der Domäne bei (etwa 10 bis 30 Sekunden) …
+			</div>
+		} else {
+			if p.setup.State == "failed" {
+				@ui.Callout(ui.Note{Title: "Der Beitritt ist fehlgeschlagen", Warn: true, Class: "mt-4", Attrs: ui.A{"data-setup-failed": true, "wire:key": "failed"}}) {
+					{ cmp.Or(p.setup.Error, "Ohne Fehlermeldung.") } Prüfe die Angaben und starte erneut; die halbe Einrichtung wird vorher entfernt, die Daten bleiben.
+				}
+			}
+			@folder(p.setup)
+			@setupFields(p)
+		}
+		if len(p.setup.Log) > 0 {
+			<details class="mt-4" open?={ p.setup.State == "joining" } wire:key="log">
+				<summary class="cursor-pointer text-sm text-cerulean-700 dark:text-cerulean-300">Protokoll der Einrichtung</summary>
+				<pre class="mt-2 max-h-72 overflow-auto rounded-lg bg-gray-900 p-3 text-xs text-gray-100" data-setup-log>{ strings.Join(p.setup.Log, "\n") }</pre>
+			</details>
+		}
+	}
+}
+
+// domainFirst says what is missing in PK95 AD.
+templ domainFirst(p *server) {
+	@ui.Callout(ui.Note{Title: ui.When(p.ad.state == "missing", "PK95 AD ist nicht installiert", "PK95 AD ist noch nicht bereit"), Warn: true, Class: "mt-4", Actions: toDomain(p),
+		Attrs: ui.A{"data-ad-required": p.ad.state, "wire:key": "ad"}}) {
+		switch p.ad.state {
+			case "missing":
+				Der Dateiserver gehört zu einer Active-Directory-Domäne. Aktiviere zuerst PK95 AD unter Apps und richte die Domäne ein.
+			case "stopped":
+				PK95 AD läuft gerade nicht. Starte die App, dann geht es hier weiter.
+			case "unconfigured":
+				Die Domäne in PK95 AD ist noch nicht eingerichtet. Richte sie zuerst ein, dann tritt der Dateiserver ihr bei.
+			default:
+				PK95 AD antwortet nicht: { p.ad.text }
+		}
+	}
+}
+
+templ toDomain(p *server) {
+	{{
+		href, label := modules.Link("ad", ""), "Zu PK95 AD"
+		switch p.ad.state {
+		case "missing":
+			href, label = "/apps", "Zu den Apps"
+		case "unconfigured":
+			href, label = modules.Link("ad", "domain"), "Domäne einrichten"
+		}
+	}}
+	@ui.LinkButton(href, ui.B{Size: "sm", Attrs: ui.A{"wire:navigate": true}}) {
+		{ label }
+	}
+}
+
+func size(bytes *int64) string {
+	if bytes == nil {
+		return "—"
+	}
+	return format.Size(*bytes)
+}
+
+// folder is what the app found out about the mount point of the data.
+templ folder(s *setupState) {
+	<div class="mt-4 rounded-lg border border-gray-200 p-3 text-sm dark:border-gray-700" data-storage-check wire:key="folder">
+		<div class={ "font-medium", dark }>
+			Datenordner
+			<span class="font-mono text-gray-600 dark:text-gray-300">{ cmp.Or(s.Storage.Path, "/srv/files") }</span>
+		</div>
+		<div class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-gray-700 dark:text-gray-300">
+			<span>Dateisystem <span class="font-mono">{ cmp.Or(s.Storage.FileSystem, "–") }</span></span>
+			<span>{ size(s.Storage.Free) } frei von { size(s.Storage.Total) }</span>
+			<span class={ ui.When(s.Storage.Attributes, good, bad) }>Attribute (ACLs) { ui.When(s.Storage.Attributes, "ja", "nein") }</span>
+			<span class={ ui.When(s.Storage.Hardlinks, good, bad) }>Hardlinks { ui.When(s.Storage.Hardlinks, "ja", "nein") }</span>
+			if s.Storage.SystemDisk {
+				<span class={ bad }>auf der Systemplatte des LXC</span>
+			}
+		</div>
+		for _, text := range s.Storage.Problems {
+			<p class={ "mt-1 flex items-start gap-1.5", bad } data-storage-problem>
+				@ui.Icon(ui.I{Name: "x", Class: "mt-0.5 h-4 w-4 shrink-0", Stroke: "2"})
+				{ text }
+			</p>
+		}
+		for _, text := range s.Storage.Warnings {
+			<p class={ "mt-1 flex items-start gap-1.5", warn } data-storage-warning>
+				@ui.Icon(ui.I{Name: "warn", Class: "mt-0.5 h-4 w-4 shrink-0", Stroke: "2"})
+				{ text }
+			</p>
+		}
+	</div>
+}
+
+templ setupFields(p *server) {
+	<form wire:submit="startSetup" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2" wire:key="form">
+		@ui.Field(ui.F{Label: "Servername", For: "fs-host", Field: "setupForm.hostname", Help: `Bis 15 Zeichen. Die Freigaben heißen dann \\` + p.fqdn() + `\…`}) {
+			@ui.Input(ui.In{Field: "setupForm.hostname", Class: "mt-1 w-full font-mono", Attrs: ui.A{"id": "fs-host", "type": "text", "wire:model.blur": "setupForm.hostname", "maxlength": "15"}})
+		}
+		@ui.Choice(ui.T{Model: "setupForm.ip_mode", ID: "fs-ipmode", Label: "Adresse", Live: true}, modes)
+		@ui.Field(ui.F{Label: "IP-Adresse des Dateiservers", For: "fs-ip", Field: "setupForm.ip", Class: "sm:col-span-2", Below: addressNotes(p)}) {
+			<div class="mt-1 flex flex-wrap gap-2">
+				if p.Form.IPMode == existing {
+					@ui.Select(ui.In{Field: "setupForm.ip", Class: "w-full font-mono sm:w-60", Attrs: ui.A{"id": "fs-ip", "wire:model.live": "setupForm.ip", "wire:key": "ip-existing"}}) {
+						for _, ip := range p.setup.hostIPs(p.ad.dc) {
+							<option value={ ip }>{ ip }</option>
+						}
+						if len(p.setup.hostIPs(p.ad.dc)) == 0 {
+							<option value="">Keine weitere Adresse im LXC</option>
+						}
+					}
+				} else {
+					@ui.Input(ui.In{Field: "setupForm.ip", Class: "w-full font-mono sm:w-60", Attrs: ui.A{"id": "fs-ip", "type": "text", "wire:model.blur": "setupForm.ip", "placeholder": "192.168.1.20", "wire:key": "ip-managed"}})
+				}
+				@ui.Button(ui.B{Type: "button", Size: "feld", Color: "gray", Label: "IP prüfen", Attrs: ui.A{"wire:click": "checkIp", "wire:loading.attr": "disabled", "wire:target": "checkIp", "data-ip-check": true}})
+			</div>
+		}
+		if p.setup.Storage.SystemDisk {
+			<div class="sm:col-span-2" wire:key="system-disk">
+				@ui.Checkbox("Trotzdem auf der Systemplatte des LXC ablegen", "Nur zum Ausprobieren: Die Systemplatte ist klein, und die Daten liegen dann in der Sicherung des LXC.", ui.A{"wire:model": "setupForm.allow_system_disk"})
+				@ui.FieldError("setupForm.allow_system_disk", "", false)
+			</div>
+		}
+		@ui.FieldError("setupForm.odj", "sm:col-span-2", false)
+		<div class="flex justify-end sm:col-span-2" wire:key="start">
+			@ui.Button(ui.B{Label: ui.When(p.setup.State == "failed", "Erneut einrichten", "Dateiserver einrichten"),
+				Attrs: ui.A{"disabled": len(p.setup.Storage.Problems) > 0, "wire:loading.attr": "disabled", "wire:target": "startSetup", "data-start-setup": true}})
+		</div>
+	</form>
+}
+
+templ addressNotes(p *server) {
+	{{ d := p.setup.Defaults }}
+	if r := p.Checked; r != nil {
+		<p class={ "mt-1 flex items-start gap-1.5 text-sm", ui.When(r.OK, good, bad) } data-ip-result={ ui.When(r.OK, "ok", "taken") }>
+			@ui.Icon(ui.I{Name: ui.When(r.OK, "check", "x"), Class: "mt-0.5 h-4 w-4 shrink-0", Stroke: "2"})
+			{ r.text() }
+		</p>
+	}
+	<p class={ "mt-1", tiny } data-ip-source>
+		switch  {
+			case p.Form.IPMode == existing:
+				Eine Adresse, die in Proxmox schon am LXC eingerichtet ist (etwa auf net1).
+			case d.Source == "env":
+				Vorschlag aus der Einstellung PK95FILE_DEFAULT_IP von PK95 Core.
+			case d.Source == "probe":
+				Vorschlag: die erste freie Adresse nach der des LXC. Sie muss außerhalb des DHCP-Bereichs des Routers liegen.
+			default:
+				Keine freie Adresse gefunden. Trage eine Adresse außerhalb des DHCP-Bereichs ein.
+		}
+		if d.Subnet != "" {
+			Netz { d.Subnet + ui.When(d.Interface != "", " auf "+d.Interface, "") + "." }
+		}
+	</p>
+}
+
+// joinProblems is why the file server was not asked to join, and the ways on from there.
+templ joinProblems(p *server) {
+	if p.JoinError != "" {
+		@ui.Callout(ui.Note{Title: "Der Beitritt ist nicht gestartet", Warn: true, Class: "m-3", Actions: resetAccount(p), Attrs: ui.A{"data-join-error": true, "wire:key": "join-error"}}) {
+			{ p.JoinError }
+			if p.CanReset {
+				<span class="mt-1 block">„Neu verbinden“ setzt das Konto in PK95 AD zurück (neues Kennwort). Ein anderer Rechner mit diesem Namen verliert dabei seine Verbindung zur Domäne.</span>
+			}
+		}
+	}
+	if p.BlobBad {
+		@ui.Panel(ui.P{Class: "m-3 max-w-3xl", Attrs: ui.A{"data-password-join": true, "wire:key": "password-join"}}) {
+			<div class={ modules.Title }>Mit Admin-Kennwort beitreten</div>
+			<p class={ modules.Explain }>
+				Klappt der Beitritt ohne Kennwort nicht, kann der Dateiserver mit dem Konto eines Domänen-Admins beitreten.
+				Das Kennwort geht nur dieses eine Mal an PK95 File und wird weder von PK95 Core noch von PK95 File gespeichert.
+			</p>
+			<form x-data="secretFields" wire:submit="joinWithPassword(secrets())" class="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2" autocomplete="off">
+				@ui.TextField(ui.T{Model: "joinUser", ID: "fj-user", Label: "Benutzer", Attrs: ui.A{"autocomplete": "off"}})
+				@ui.Field(ui.F{Label: "Kennwort", For: "fj-pw", Field: "joinPassword"}) {
+					<div wire:ignore wire:key={ fmt.Sprint("password-", p.Tries) }>
+						@ui.Input(ui.In{Field: "joinPassword", Class: "mt-1 w-full", Attrs: ui.A{"id": "fj-pw", "type": "password", "data-secret": "join_password", "autocomplete": "off"}})
+					</div>
+				}
+				<div class="flex justify-end sm:col-span-2">
+					@ui.Button(ui.B{Color: "gray", Label: "Mit Kennwort beitreten", Attrs: ui.A{"wire:loading.attr": "disabled", "wire:target": "joinWithPassword"}})
+				</div>
+			</form>
+		}
+	}
+}
+
+templ resetAccount(p *server) {
+	if p.CanReset {
+		{{ again := p.setup.State == "ready" }}
+		@ui.Button(ui.B{Type: "button", Size: "sm", Label: "Neu verbinden", Attrs: ui.With(ui.A{"data-reset-join": true}, ui.Ask(ui.Q{Title: "Computerkonto zurücksetzen?", Button: "Neu verbinden", Blue: true,
+			Text: "PK95 AD vergibt dem vorhandenen Computerkonto ein neues Kennwort und der Dateiserver tritt damit " + ui.When(again, "neu bei.", "bei."),
+			OK:   ui.When(again, "$wire.rejoin()", "$wire.startSetup(true)")}))})
+	}
+}
+
+// ---- in the domain -----------------------------------------------------------------------------
+
+func segment(key, tone string) string {
+	switch key {
+	case "shares":
+		return "bg-cerulean-500"
+	case "snapshots":
+		return "bg-violet-500"
+	case "recycle":
+		return "bg-amber-400"
+	case "other":
+		return "bg-gray-400 dark:bg-gray-500"
+	}
+	switch tone {
+	case "warn":
+		return "bg-amber-200 dark:bg-amber-900/60"
+	case "bad":
+		return "bg-rose-200 dark:bg-rose-900/60"
+	}
+	return "bg-gray-100 dark:bg-gray-700"
+}
+
+templ storage(d *dashboard, limits *serverSettings) {
+	{{ parts, tone, free := d.bar(limits) }}
+	@ui.Panel(ui.P{Class: "m-3", Attrs: ui.A{"data-storage": true, "wire:key": "storage"}}) {
+		<div class="flex flex-wrap items-baseline justify-between gap-2">
+			<div class={ modules.Title }>Speicherplatz</div>
+			<div class={ "text-sm", map[string]string{"ok": "text-gray-700 dark:text-gray-300", "warn": warn, "bad": bad}[tone] } data-storage-free>{ format.Size(d.Storage.Free) } frei von { format.Size(d.Storage.Total) } ({ fmt.Sprint(free) } %)</div>
+		</div>
+		<div class="mt-3 flex h-4 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700" role="img" data-storage-bar data-tone={ tone } aria-label={ describe(parts) }>
+			for _, s := range parts {
+				if s.Percent > 0 {
+					<span class={ "h-full", segment(s.Key, tone) } style={ fmt.Sprintf("width: %.2f%%", s.Percent) } data-tip={ s.Label + ": " + format.Size(s.Bytes) }></span>
+				}
+			}
+		</div>
+		<ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600 dark:text-gray-300">
+			for _, s := range parts {
+				if s.Key != "other" || s.Bytes > 0 {
+					<li class="inline-flex items-center gap-1.5">
+						<span class={ "h-2.5 w-2.5 rounded-sm", segment(s.Key, tone) }></span>
+						{ s.Label + " " + format.Size(s.Bytes) }
+					</li>
+				}
+			}
+		</ul>
+		if d.Storage.Scanned != 0 {
+			<p class={ "mt-1", tiny }>Belegung der Freigaben vom { modules.When(d.Storage.Scanned) + "," } freier Platz aktuell.</p>
+		}
+	}
+}
+
+const tileClass = "rounded-xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-700 dark:bg-gray-800"
+
+templ tiles(p *server, d *dashboard) {
+	<div class="m-3 grid grid-cols-2 gap-3 md:grid-cols-4" wire:key="tiles">
+		@tile(p.Link("shares"), "Freigaben", d.Shares)
+		@tile(p.Link("sessions"), "Sitzungen", d.Sessions)
+		@tile(p.Link("sessions"), "Offene Dateien", d.OpenFiles)
+		<div class={ tileClass } data-snapshots-status>
+			{{ s := d.Snapshots }}
+			<div class={ tiny }>Vorgängerversionen</div>
+			<div class={ "text-xl font-DINPro-bold", dark }>{ fmt.Sprint(s.Count) }</div>
+			<div class={ tiny, "mt-1" }>
+				if s.LastRun != 0 {
+					Zuletzt { modules.When(s.LastRun) }
+					if s.LastOK != nil && !*s.LastOK {
+						<span class={ "font-medium", bad }>(fehlgeschlagen)</span>
+					}
+				} else {
+					Noch keine erstellt
+				}
+				if s.NextRun != 0 {
+					<span class="block">Nächste { modules.When(s.NextRun) }</span>
+				}
+			</div>
+		</div>
+	</div>
+}
+
+templ tile(href, label string, n int) {
+	<a href={ templ.URL(href) } wire:navigate class={ tileClass, "hover:border-cerulean-300" }>
+		<div class={ tiny }>{ label }</div>
+		<div class={ "text-xl font-DINPro-bold", dark }>{ fmt.Sprint(n) }</div>
+	</a>
+}
+
+templ warnings(list []modules.Warning) {
+	if len(list) > 0 {
+		@ui.Panel(ui.P{Class: "m-3", Attrs: ui.A{"data-file-warnings": true, "wire:key": "warnings"}}) {
+			<div class={ modules.Title }>Warnungen</div>
+			<ul class="mt-2 space-y-1.5 text-sm">
+				for _, w := range list {
+					<li class={ "flex items-start gap-2", ui.When(w.Level == "critical", bad, warn) }>
+						@ui.Icon(ui.I{Name: "warn", Class: "mt-0.5 h-4 w-4 shrink-0", Stroke: "2"})
+						<span>{ w.Message }</span>
+					</li>
+				}
+			</ul>
+		}
+	}
+}
+
+templ services(p *server, s *status) {
+	@ui.Panel(ui.P{Class: "m-3", Attrs: ui.A{"data-status": true, "wire:key": "status"}}) {
+		<div class="flex flex-wrap items-center justify-between gap-2">
+			<div class={ modules.Title }>Dienste</div>
+			if p.Running(ctx, "ad") != nil {
+				@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Attrs: ui.With(ui.A{"data-rejoin": true}, ui.Ask(ui.Q{Title: "Neu beitreten?", Button: "Neu beitreten", Blue: true, OK: "$wire.rejoin()",
+					Text: "PK95 AD setzt das Computerkonto zurück und der Dateiserver tritt mit neuen Beitrittsdaten bei. Das hilft, wenn die Vertrauensstellung gestört ist oder eine alte Sicherung zurückgespielt wurde. Laufende Sitzungen werden kurz getrennt."}))}) {
+					@ui.Icon(ui.I{Name: "refresh", Class: "h-4 w-4", Stroke: "2"})
+					Neu beitreten
+				}
+			}
+		</div>
+		<div class="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+			@serviceState("Samba (smbd)", s.Smbd)
+			@serviceState("Winbind", s.Winbindd)
+			<span
+				class="inline-flex items-center gap-1.5"
+				if s.Trust.Message != "" {
+					data-tip={ s.Trust.Message }
+				}
+				data-trust
+			>
+				@dot(s.Trust.OK)
+				Vertrauensstellung { ui.When(s.Trust.OK, "in Ordnung", "gestört") }
+			</span>
+			<span class="inline-flex items-center gap-1.5" data-ip>
+				@dot(s.addressOK())
+				<span class="font-mono">{ cmp.Or(s.IP.Address, "–") }</span>
+				<span class={ tiny }>{ s.address() }</span>
+			</span>
+		</div>
+		if s.Smbd.LastExit != "" {
+			<p class={ "mt-2 text-xs", bad }>smbd zuletzt beendet: { s.Smbd.LastExit }</p>
+		}
+		if s.Winbindd.LastExit != "" {
+			<p class={ "mt-2 text-xs", bad }>winbindd zuletzt beendet: { s.Winbindd.LastExit }</p>
+		}
+		if s.IDMap.Warning != "" {
+			@ui.Callout(ui.Note{Title: "Unix-IDs", Warn: true, Class: "mt-3", Attrs: ui.A{"data-idmap-warning": true}}) {
+				{ s.IDMap.Warning }
+			}
+		}
+		if me := p.identity(); me != nil {
+			<table class="mt-3 w-full text-sm">
+				@modules.KV("Server", me.FQDN, true)
+				@modules.KV("Domäne", strings.Trim(me.Realm+" · "+me.Workgroup, " ·"), false)
+				@modules.KV("Domänencontroller", me.DC.Hostname, true)
+			</table>
+		}
+	}
+}
+
+templ serviceState(name string, s service) {
+	<span>{ name }: <span class={ "font-medium", ui.When(s.State == "running", good, bad) }>{ ui.LabelOf(serviceStates, s.State) }</span></span>
+}
+
+templ dot(ok bool) {
+	<span class={ "h-2 w-2 rounded-full", ui.When(ok, "bg-green-500", "bg-rose-500") }></span>
+}
+
+templ settings(p *server) {
+	@ui.Panel(ui.P{Class: "m-3", Attrs: ui.A{"data-settings": true, "wire:key": "settings"}}) {
+		<div class={ modules.Title }>Einstellungen</div>
+		if p.settingsFailed != nil {
+			<p class={ "mt-1 text-sm", warn }>{ p.settingsFailed.Text }</p>
+		} else if p.Settings != nil {
+			<form wire:submit="saveSettings" class="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+				for _, n := range numbers {
+					{{ n.Type, n.Attrs = "number", ui.A{"min": "0"} }}
+					@ui.TextField(n)
+				}
+				@ui.Choice(ui.T{Model: "settings.smb_encryption", ID: "fs-enc", Label: "SMB-Verschlüsselung"}, encryptions)
+				@ui.Choice(ui.T{Model: "settings.min_protocol", ID: "fs-proto", Label: "Mindestens"}, protocols)
+				if p.Settings.MacOS != nil {
+					<div class="sm:col-span-2" data-macos wire:key="macos">
+						@ui.Checkbox("macOS-Unterstützung", "Finder-Infos und Tags werden an der Datei gespeichert, keine ._-Dateien mehr in den Ordnern. Gilt für alle Freigaben.", ui.A{"wire:model": "settings.macos"})
+					</div>
+				}
+				if p.Notice != "" {
+					@ui.Callout(ui.Note{Title: "Hinweis", Class: "sm:col-span-2", Attrs: ui.A{"data-settings-notice": true, "wire:key": "notice"}}) {
+						{ p.Notice }
+					}
+				}
+				<div class="flex justify-end sm:col-span-2" wire:key="save">
+					@ui.Button(ui.B{Label: "Speichern", Attrs: ui.A{"wire:loading.attr": "disabled", "wire:target": "saveSettings"}})
+				</div>
+			</form>
+		}
+	}
+}

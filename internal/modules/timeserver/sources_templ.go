@@ -928,7 +928,7 @@ func serverTable(list []server) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 60, "<div class=\"overflow-x-auto border-t border-gray-100 dark:border-gray-700\"><table class=\"w-full text-left text-sm\" data-servers><thead class=\"text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400\"><tr><th class=\"px-5 py-2\">Server</th><th class=\"px-2 py-2\">Zustand</th><th class=\"hidden px-2 py-2 sm:table-cell\">Stratum</th><th class=\"px-2 py-2\">Erreichbar</th><th class=\"px-2 py-2\">Abweichung</th><th class=\"hidden px-2 py-2 md:table-cell\">Letzte Antwort</th><th class=\"hidden px-5 py-2 lg:table-cell\">Abfrage</th></tr></thead> <tbody class=\"divide-y divide-gray-100 dark:divide-gray-700\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 60, "<div class=\"relative overflow-x-auto border-t border-gray-100 dark:border-gray-700\"><table class=\"w-full text-left text-sm\" data-servers><thead class=\"text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400\"><tr><th class=\"px-5 py-2\">Server</th><th class=\"px-2 py-2\">Zustand</th><th class=\"hidden px-2 py-2 sm:table-cell\">Stratum</th><th class=\"px-2 py-2\">Erreichbar</th><th class=\"px-2 py-2\">Abweichung</th><th class=\"hidden px-2 py-2 md:table-cell\">Letzte Antwort</th><th class=\"hidden px-5 py-2 lg:table-cell\">Abfrage</th></tr></thead> <tbody class=\"divide-y divide-gray-100 dark:divide-gray-700\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

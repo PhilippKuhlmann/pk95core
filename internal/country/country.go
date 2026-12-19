@@ -17,6 +17,9 @@ func Name(code string) string {
 	return code
 }
 
+// Label is flag and name: "🇩🇪 Deutschland".
+func Label(code string) string { return strings.TrimSpace(Flag(code) + " " + Name(code)) }
+
 // Flag is the flag as emoji. It only decorates: the name always stands next to it.
 func Flag(code string) string {
 	code = strings.ToUpper(code)

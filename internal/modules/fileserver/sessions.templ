@@ -1,0 +1,125 @@
+package fileserver
+
+import (
+	"cmp"
+	"fmt"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+	"strings"
+)
+
+const (
+	tableClass = "w-full text-left text-sm text-gray-900 dark:text-gray-100"
+	headClass  = "border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:text-gray-400"
+	rowsClass  = "divide-y divide-gray-100 dark:divide-gray-700"
+)
+
+// state says that the server is not in the domain yet, or that the app does not answer.
+templ state(p *page) {
+	if p.notReady {
+		@ui.Callout(ui.Note{Title: "Der Dateiserver ist noch nicht eingerichtet", Class: "m-3", Actions: toAssistant(p), Attrs: ui.A{"data-file-not-ready": true, "wire:key": "not-ready"}}) {
+			Freigaben und Sitzungen gibt es erst, wenn PK95 File der Domäne von PK95 AD beigetreten ist.
+		}
+	}
+	@modules.Silent(app, p.failed)
+}
+
+templ toAssistant(p *page) {
+	@ui.LinkButton(p.Link("server"), ui.B{Size: "sm", Attrs: ui.A{"wire:navigate": true}}) {
+		Zum Einrichtungsassistenten
+	}
+}
+
+templ sessionsView(p *sessions) {
+	<div wire:poll.15s>
+		@ui.Header(p.Env, ui.H{Title: "Sitzungen", Logo: p.App, Sub: ui.Text("Wer gerade mit dem Dateiserver verbunden ist und welche Dateien offen sind.")})
+		@state(&p.page)
+		if !p.notReady && p.failed == nil {
+			if len(p.items) == 0 {
+				@ui.Empty("Gerade ist niemand verbunden.")
+			} else {
+				@sessionTable(p)
+			}
+			<div class="mx-3 mt-6 flex flex-wrap items-center justify-between gap-2" wire:key="files-head">
+				<h2 class="font-DINPro-bold text-gray-900 dark:text-gray-100">Offene Dateien</h2>
+				if names := p.shareNames(); len(names) > 0 {
+					@ui.Combobox(ui.C{Model: "share", Label: "Freigabe", Options: names, Placeholder: "Alle Freigaben", Reset: "Alle Freigaben", Class: "w-full sm:w-56", Attrs: ui.A{"wire:model.live": "share"}})
+				}
+			</div>
+			<p class="mx-3 mt-1 text-xs text-gray-500 dark:text-gray-400" wire:key="files-note">Eine einzelne Datei lässt sich nicht schließen. Hängt eine Datei, trenne die Sitzung, zu der sie gehört.</p>
+			@ui.Loading("share", "", false, ui.A{"wire:key": "files"}) {
+				if p.filesFailed != nil {
+					<p class="m-3 text-sm text-amber-800 dark:text-amber-300">{ p.filesFailed.Text }</p>
+				} else if len(p.files) == 0 {
+					@ui.Empty("Keine offenen Dateien.")
+				} else {
+					@fileTable(p)
+				}
+			}
+		}
+	</div>
+}
+
+templ sessionTable(p *sessions) {
+	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto", Attrs: ui.A{"wire:key": "sessions"}}) {
+		<table class={ tableClass } data-sessions>
+			<thead class={ headClass }>
+				<tr>
+					<th class="px-4 py-3">Benutzer</th>
+					<th class="px-4 py-3">Rechner</th>
+					<th class="hidden px-4 py-3 md:table-cell">Freigaben</th>
+					<th class="hidden px-4 py-3 lg:table-cell">Verbunden seit</th>
+					<th class="hidden px-4 py-3 text-right sm:table-cell">Offene Dateien</th>
+					<th class="px-4 py-3"><span class="sr-only">Aktionen</span></th>
+				</tr>
+			</thead>
+			<tbody class={ rowsClass }>
+				for _, s := range p.items {
+					<tr wire:key={ "session-" + s.ID }>
+						<td class="px-4 py-3 align-top font-medium">{ cmp.Or(s.User, "–") }</td>
+						<td class="px-4 py-3 align-top">
+							{ cmp.Or(s.Hostname, s.Machine, "–") }
+							<span class="block font-mono text-xs text-gray-500 dark:text-gray-400">{ s.connection() }</span>
+						</td>
+						<td class="hidden px-4 py-3 align-top text-gray-700 md:table-cell dark:text-gray-300">{ cmp.Or(strings.Join(s.Shares, ", "), "–") }</td>
+						<td class="hidden px-4 py-3 align-top text-gray-700 lg:table-cell dark:text-gray-300">{ modules.When(s.Connected) }</td>
+						<td class="hidden px-4 py-3 text-right align-top tabular-nums sm:table-cell">{ fmt.Sprint(s.OpenFiles) }</td>
+						<td class="px-4 py-3 text-right align-top">
+							@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Label: "Sitzung trennen", Attrs: ui.With(ui.A{"data-disconnect": true}, ui.Ask(ui.Q{Title: "Sitzung trennen?", Button: "Trennen",
+								Text: "Die Verbindung von " + cmp.Or(s.User, "?") + " wird getrennt. Offene Dateien dieses Rechners werden ohne Speichern geschlossen; Windows verbindet beim nächsten Zugriff neu.",
+								OK:   "$wire.disconnect(" + ui.JS(s.ID) + ")"}))})
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	}
+}
+
+templ fileTable(p *sessions) {
+	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto"}) {
+		<table class={ tableClass } data-open-files>
+			<thead class={ headClass }>
+				<tr>
+					<th class="px-4 py-3">Datei</th>
+					<th class="px-4 py-3">Benutzer</th>
+					<th class="hidden px-4 py-3 sm:table-cell">Zugriff</th>
+					<th class="hidden px-4 py-3 md:table-cell">Geöffnet</th>
+				</tr>
+			</thead>
+			<tbody class={ rowsClass }>
+				for _, f := range p.files {
+					<tr>
+						<td class="px-4 py-3 align-top">
+							<span class="font-medium">{ f.Share }</span>
+							<span class="block wrap-anywhere font-mono text-xs text-gray-600 dark:text-gray-300">{ f.Path }</span>
+						</td>
+						<td class="px-4 py-3 align-top">{ f.User }</td>
+						<td class="hidden px-4 py-3 align-top sm:table-cell">{ ui.LabelOf(fileModes, f.Mode) }</td>
+						<td class="hidden px-4 py-3 align-top text-gray-700 md:table-cell dark:text-gray-300">{ modules.When(f.Opened) }</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	}
+}

@@ -2,7 +2,6 @@ package web
 
 import (
 	"encoding/json"
-	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -142,6 +141,26 @@ func ddnsPages(t *testing.T) *ddns {
 	return w
 }
 
+// plain takes the marks off the lists and objects of a snapshot.
+func plain(v any) any {
+	switch x := v.(type) {
+	case []any:
+		if len(x) == 2 {
+			if mark, ok := x[1].(map[string]any); ok && mark["s"] != nil {
+				return plain(x[0])
+			}
+		}
+		for i := range x {
+			x[i] = plain(x[i])
+		}
+	case map[string]any:
+		for k := range x {
+			x[k] = plain(x[k])
+		}
+	}
+	return v
+}
+
 // want compares a field of the page.
 func (p *screen) want(field string, value any) {
 	p.b.t.Helper()
@@ -159,12 +178,7 @@ func (p *screen) want(field string, value any) {
 		m, _ := v.(map[string]any)
 		v = m[key]
 	}
-	if pair, ok := v.([]any); ok && len(pair) == 2 {
-		if mark, ok := pair[1].(map[string]any); ok && mark["s"] != nil {
-			v = pair[0]
-		}
-	}
-	a, _ := json.Marshal(v)
+	a, _ := json.Marshal(plain(v))
 	if b, _ := json.Marshal(value); string(a) != string(b) {
 		p.b.t.Errorf("%s: %s statt %s", field, a, b)
 	}
@@ -217,7 +231,7 @@ func TestDyndnsAccountFormFollowsTheProvider(t *testing.T) {
 		return body
 	}})
 	p := w.page("dyndns", "accounts").call("create")
-	p.want("form", step{"name": "", "provider": "cloudflare", "config": list{step{}, step{"s": "arr"}}})
+	p.want("form", step{"name": "", "provider": "cloudflare", "config": step{}})
 	p.shows("Konto anlegen", "API-Token für die betroffene Zone.", "Anleitung des Anbieters", "API-Token *")
 	p.has(`wire:submit="save(secrets())"`, `data-secret="token"`)
 	p.hides("Gespeicherten Wert behalten")
@@ -283,12 +297,6 @@ func TestDyndnsOptionalSecretCanBeCleared(t *testing.T) {
 // database and not the pages opened later.
 func TestDyndnsSecretsNeverStay(t *testing.T) {
 	w := ddnsPages(t)
-	clean := func(what, text string) {
-		t.Helper()
-		if strings.Contains(text, typedSecret) {
-			t.Errorf("das Kennwort steht in %s", what)
-		}
-	}
 	w.answer("dyndns", step{"PUT /api/accounts/1": invalid(step{"name": "Bitte einen Namen mit 1 bis 60 Zeichen."})})
 	p := w.page("dyndns", "accounts").call("edit", 1).call("changeSecret", "token")
 	// a save that fails keeps the form open: the value stays only in the input of the browser
@@ -298,38 +306,7 @@ func TestDyndnsSecretsNeverStay(t *testing.T) {
 	if w.password != typedSecret || w.apps.last("dyndns PUT /api/accounts/1")["secrets"].(step)["token"] != typedSecret {
 		t.Fatal("das Kennwort kam nicht an")
 	}
-	for _, page := range []*screen{p, s, w.page("dyndns", "accounts"), w.page("dyndns", "settings")} {
-		clean("der Seite", page.html+page.snapshot+fmt.Sprint(page.effects))
-	}
-	rows, err := w.server.store.DB.Query(`SELECT name FROM sqlite_master WHERE type = 'table'`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var tables []string
-	for rows.Next() {
-		var name string
-		rows.Scan(&name)
-		tables = append(tables, name)
-	}
-	rows.Close()
-	for _, name := range tables {
-		lines, err := w.server.store.DB.Query(`SELECT * FROM "` + name + `"`)
-		if err != nil {
-			t.Fatal(err)
-		}
-		columns, _ := lines.Columns()
-		for lines.Next() {
-			values := make([]any, len(columns))
-			for i := range values {
-				values[i] = new(any)
-			}
-			lines.Scan(values...)
-			for _, v := range values {
-				clean("Tabelle "+name, fmt.Sprintf("%s", *v.(*any)))
-			}
-		}
-		lines.Close()
-	}
+	w.forgets(typedSecret, p, s, w.page("dyndns", "accounts"), w.page("dyndns", "settings"))
 }
 
 func TestDyndnsEntries(t *testing.T) {

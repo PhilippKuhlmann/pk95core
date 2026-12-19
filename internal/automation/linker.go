@@ -59,6 +59,12 @@ type Service struct {
 		lan      Detection
 	}
 	detecting sync.Mutex
+
+	adRule struct { // what ADRule found
+		sync.Mutex
+		rule *Rule
+		at   time.Time
+	}
 }
 
 // Options are the parts of a Service. Transport replaces the network to the outside in tests, normally nil.

@@ -147,7 +147,16 @@ templ Modal(m M) {
 			x-bind:class="shown ? 'opacity-100' : 'opacity-0'"
 		>
 			<div class="flex shrink-0 items-start justify-between gap-3 border-b border-gray-200 px-5 py-4 dark:border-gray-700">
-				<h2 id={ m.id() + "-title" } class="min-w-0 text-lg font-CoconPro text-gray-900 dark:text-gray-100">{ m.Title }</h2>
+				<h2 id={ m.id() + "-title" } class="min-w-0 text-lg font-CoconPro text-gray-900 dark:text-gray-100">
+					if m.Badge != nil {
+						<span class="flex flex-wrap items-center gap-2">
+							{ m.Title }
+							@m.Badge
+						</span>
+					} else {
+						{ m.Title }
+					}
+				</h2>
 				<button type="button" x-on:click="requestClose()" aria-label="Schließen" data-tip="Schließen" class="-m-1.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cerulean-500 max-sm:h-11 max-sm:w-11 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white">
 					@Icon(I{Name: "x", Class: "h-5 w-5", Stroke: "2"})
 				</button>
@@ -256,7 +265,7 @@ templ Combobox(c C) {
 // TextField is an input with its label; the model names the field for errors too.
 templ TextField(t T) {
 	@Field(F{Label: t.Label, For: t.ID, Field: t.Model, Help: t.Help, Required: t.Required, Class: t.Class, Badge: t.Badge, Below: t.Below}) {
-		@Input(In{Field: t.Model, Class: cls("mt-1 w-full", when(t.Mono, "font-mono", "")), Attrs: With(A{"id": t.ID, "type": when(t.Type == "", "text", t.Type), t.model(): t.Model}, t.Attrs)})
+		@Input(In{Field: t.Model, Class: cls("mt-1 w-full", when(t.Mono, "font-mono", ""), t.Look), Attrs: With(A{"id": t.ID, "type": when(t.Type == "", "text", t.Type), t.model(): t.Model}, t.Attrs)})
 	}
 }
 
@@ -355,15 +364,15 @@ templ Segments(s S) {
 // value stays.
 templ Secret(w W) {
 	{{
-	link := "text-sm font-medium text-cerulean-700 hover:underline dark:text-cerulean-300"
-	look := cls("w-full rounded-lg shadow-xs dark:bg-gray-700 dark:text-gray-100", when(live.ErrorsFrom(ctx).Has(w.Field), inputWrong, inputOK))
-	input := A{"id": w.ID, "data-secret": w.Name, "spellcheck": "false"}
-	if w.Placeholder != "" {
-		input["placeholder"] = w.Placeholder
-	}
-	if live.ErrorsFrom(ctx).Has(w.Field) {
-		input["aria-invalid"] = "true"
-	}
+		link := "text-sm font-medium text-cerulean-700 hover:underline dark:text-cerulean-300"
+		look := cls("w-full rounded-lg shadow-xs dark:bg-gray-700 dark:text-gray-100", when(live.ErrorsFrom(ctx).Has(w.Field), inputWrong, inputOK))
+		input := A{"id": w.ID, "data-secret": w.Name, "spellcheck": "false"}
+		if w.Placeholder != "" {
+			input["placeholder"] = w.Placeholder
+		}
+		if live.ErrorsFrom(ctx).Has(w.Field) {
+			input["aria-invalid"] = "true"
+		}
 	}}
 	<div class="mt-1" data-secret-field={ w.Name } data-secret-state={ w.shown() }>
 		switch w.shown() {

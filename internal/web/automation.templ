@@ -43,7 +43,7 @@ templ automationView(p *automationPage) {
 				</div>
 			</form>
 		}
-		@ui.Panel(ui.P{Flat: true, Class: "m-3 overflow-x-auto", Attrs: ui.A{"wire:key": "links"}}) {
+		@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto", Attrs: ui.A{"wire:key": "links"}}) {
 			<div class="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
 				<div class="font-DINPro-bold text-gray-900 dark:text-gray-100">Automatisch eingerichtete Apps</div>
 				if len(p.links) > 0 {

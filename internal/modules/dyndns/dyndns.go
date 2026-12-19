@@ -27,7 +27,7 @@ func Register(h *modules.Host) {
 		return &overview{page: start(modules.Head{Title: "Übersicht", Lines: 1, Buttons: 1}, ui.SkTiles(3, "grid-cols-1 md:grid-cols-3", "h-36"), ui.SkPanel("h-48"))}
 	}, modules.Actions[*overview]{"detect": (*overview).detect, "closeDetect": (*overview).closeDetect})
 	modules.Add(h, "dyndns", "entries", func() *entries {
-		return &entries{page: start(modules.Head{Title: "Einträge", Lines: 1, Buttons: 1}, ui.SkFilters(2), ui.SkTable(5, 5, 2))}
+		return &entries{page: start(modules.Head{Title: "Einträge", Lines: 1, Buttons: 1}, ui.SkFilters(2, "mt-2"), ui.SkTable(5, 5, 2))}
 	}, modules.Actions[*entries]{
 		"create": (*entries).create, "edit": (*entries).edit, "cancel": (*entries).cancel, "save": (*entries).save,
 		"updateNow": (*entries).updateNow, "unblock": (*entries).unblock, "deleteEntry": (*entries).delete,
@@ -40,7 +40,7 @@ func Register(h *modules.Host) {
 		"test": (*accounts).test, "closeTest": (*accounts).closeTest, "deleteAccount": (*accounts).delete,
 	})
 	modules.Add(h, "dyndns", "history", func() *history {
-		return &history{page: start(modules.Head{Title: "Verlauf", Lines: 1, Buttons: 1}, ui.SkFilters(3), ui.SkTable(10, 5, 2))}
+		return &history{page: start(modules.Head{Title: "Verlauf", Lines: 1, Buttons: 1}, ui.SkFilters(3, "mt-2"), ui.SkTable(10, 5, 2))}
 	}, modules.Actions[*history]{"reload": (*history).reload, "more": (*history).more, "resetFilters": (*history).resetFilters, "clear": (*history).clear})
 	modules.Add(h, "dyndns", "settings", func() *settings {
 		return &settings{page: start(modules.Head{Title: "Einstellungen"}, ui.SkPanels(4, "h-64", "xl:grid-cols-2"))}

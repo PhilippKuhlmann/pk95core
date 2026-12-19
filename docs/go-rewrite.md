@@ -46,7 +46,10 @@ No release tag before the owner has seen every page and agreed: a tag installs i
 1. Foundation: database, encryption, live pages, sign-in, layout, settings page
 2. Services: Docker, catalog, install, updates, backups, maintenance window, events, notifications, automation
 3. Pages of Core: dashboard, apps, events, notifications, automation, updates, profile with passkeys
-4. Modules, small to large: Uptime, Time, DynDNS, File, ProxApps, DNS, AD, Proxy
+4. Modules, small to large: Uptime, Time, DynDNS, File, DNS (done), then ProxApps, AD, Proxy
+   - PK95 ProxApps is rewritten in Go after Core. Its ten pages come from the PHP app today (`/api/bridge`);
+     here they are built for the API of the new ProxApps, which is agreed on first.
+   - PK95 AD and PK95 File stay Python because of Samba.
 5. Demo mode and UI kit
 6. Comparison of old and new, update from 1.43 and back, image, release
 
@@ -72,6 +75,8 @@ No release tag before the owner has seen every page and agreed: a tag installs i
 - A new password also counts wrong attempts, together with the question for the password before passkeys change.
 - With an IP address as `APP_URL` there are no passkeys (browsers refuse them), the account page says why.
 - "Adresse ändern" of PK95 Time says so when the network of the app cannot be read, instead of an empty form.
+- On a phone the pages with wide tables (PK95 DNS, automation) no longer move sideways, only the table does.
+- "Testen" of the upstreams first forgets the errors of an earlier test.
 
 ## Rules for moving a page
 
