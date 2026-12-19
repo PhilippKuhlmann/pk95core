@@ -49,7 +49,8 @@ No release tag before the owner has seen every page and agreed: a tag installs i
 4. Modules, small to large: Uptime, Time, DynDNS, File, DNS, AD, Proxy, ProxApps (done)
    - PK95 ProxApps is rewritten in Go as well. Its ten pages came from the PHP app (`/api/bridge`); here they
      are built for the API of the new ProxApps (`docs/proxapps-api.md`). Compared with 1.x against the sample
-     cluster of the old app; not yet run against the new ProxApps itself.
+     cluster of the old app and run against the new ProxApps with its development server; the jobs
+     themselves (deploy, update, rollback) are still to come there.
    - PK95 AD and PK95 File stay Python because of Samba.
 5. Demo mode and UI kit
 6. Comparison of old and new, update from 1.43 and back, image, release

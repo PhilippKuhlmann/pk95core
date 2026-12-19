@@ -15,7 +15,8 @@ ProxApps 2.0 needs Core 2.0 and the other way round. Core 1.x never installs 2.0
 - Refused input is `422 {"error": "…", "fields": {"name": "…"}}`. `error` is a sentence for a message, `fields`
   has the text for each field. Texts are German and word by word those of 1.x.
 - `404` unknown, `409` not possible right now (something runs, nothing to cancel), `502` Proxmox or the
-  container gave an error or no answer. All with `error`.
+  container gave an error or no answer, `400` for unreadable JSON or more than 1 MB. All with `error`.
+- Empty texts are `""`, not `null`.
 - `PUT` of settings and connections changes only the fields that are sent.
 - **Secrets only go in.** Token secrets are never in an answer, only `has_secret`. Typed passwords of the deploy
   form go to `POST /api/deployments` only. The one exception is `GET /api/deployments/{id}/secrets`, which the
@@ -121,7 +122,8 @@ updates_checked_at, update_check_error, created_at, finished_at`.
 - `GET /api/deployments?status=active|success|failed|cancelled|removed|…&page=` → `{"list": Page, "active": true}`.
   `active`: something runs, the page asks again soon.
 - `GET /api/deployments?limit=8` → `{"list": Page, …}`: the newest ones, for the start page.
-- Page: `{"items": [Deployment], "page": 1, "pages": 1, "total": 1}`, 50 per page.
+- Page: `{"items": [Deployment], "page": 1, "pages": 1, "total": 1}`, 50 per page. A page after the end is the last
+  one, `limit` is at most 500, an unknown status gives an empty list.
 
 `GET /api/deployments/{id}` → Deployment and
 
@@ -155,7 +157,7 @@ snapshot_exists, from_version, to_version, os_packages, error, active, created_a
 ## Updates
 
 - `GET /api/updates` → `{"deployments": [Deployment + "last_run": UpdateRun | null], "active": false, "pending": 2,
-  "timezone": "Europe/Berlin"}`: the managed containers.
+  "timezone": "Europe/Berlin"}`: the managed containers. `active`: an update, a search or a rollback waits or runs.
 - `POST /api/updates/check` → 202. `POST /api/updates` updates all that have pending ones → 202 `{"queued": 2}`
   (0 is no error).
 
