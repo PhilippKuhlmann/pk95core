@@ -243,19 +243,15 @@ templ hostCertificates(p *hostsPage, h *panelHost) {
 			{{ name := ui.When(len(c.Domains) > 1, d.Domain+": ", "") }}
 			if d.Status == "ok" {
 				<div class="flex items-center gap-2" data-tip={ "Ausgestellt von " + d.Issuer }>
-					@dot(ui.When(p.daysLeft(d.Until) < 14, "warn", "good"), "")
-					<span>
-						{ name + "gültig bis " + date(d.Until*1000) }
-						<span class="sr-only">{ ", ausgestellt von " + d.Issuer }</span>
-					</span>
+					@dot(ui.When(p.daysLeft(d.Until) < 14, "warn", "good"), "shrink-0")
+					{ name + "gültig bis " + date(d.Until*1000) }
+					<span class="sr-only">{ ", ausgestellt von " + d.Issuer }</span>
 				</div>
 			} else {
 				<div class="flex items-center gap-2" data-tip={ pending }>
-					@dot("warn", "")
-					<span>
-						{ name + "Zertifikat ausstehend" }
-						<span class="sr-only">{ ". " + pending }</span>
-					</span>
+					@dot("warn", "shrink-0")
+					{ name + "Zertifikat ausstehend" }
+					<span class="sr-only">{ ". " + pending }</span>
 				</div>
 			}
 		}
