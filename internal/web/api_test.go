@@ -93,6 +93,8 @@ func (n *appNet) RoundTrip(r *http.Request) (*http.Response, error) {
 			status, answer = v, map[string]any{"error": "unbekannt"}
 		case refusal:
 			status, answer = v.status, v.body
+		case file:
+			return &http.Response{StatusCode: status, Header: v.header, Body: io.NopCloser(strings.NewReader(v.content)), Request: r}, nil
 		}
 		raw, err := json.Marshal(answer)
 		return &http.Response{StatusCode: status, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(bytes.NewReader(raw)), Request: r}, err

@@ -28,6 +28,15 @@ func Register(h *modules.Host) {
 		return &accessLists{Page: h.Page(modules.Head{Title: "Zugriffslisten", Buttons: 1}, ui.SkTable(4, 4, 1))}
 	}, modules.Actions[*accessLists]{"create": (*accessLists).create, "edit": (*accessLists).edit, "cancel": (*accessLists).cancel, "save": (*accessLists).save,
 		"delete": (*accessLists).remove, "addUser": (*accessLists).addUser, "removeUser": (*accessLists).removeUser})
+	traffic := &visits{}
+	modules.Add(h, "proxy", "security", func() *security {
+		return &security{visits: traffic, Mode: "block", BanHours: "24", Page: h.Page(modules.Head{Title: "Sicherheit"}, ui.SkPanel("h-[51rem] md:h-[43rem]"), ui.SkPanel("h-[33rem] md:h-[19rem]"), ui.SkPanel("h-[39rem] md:h-96"), ui.SkPanel("h-44 md:h-36"))}
+	}, modules.Actions[*security]{"unselect": (*security).unselect, "saveCountries": (*security).saveCountries, "saveGuard": (*security).saveGuard, "scan": (*security).scan,
+		"discardScan": (*security).discardScan, "addBan": (*security).addBan, "removeBan": (*security).removeBan, "saveHideServer": (*security).saveHideServer,
+		"setBlocklist": (*security).setBlocklist, "addBlocklist": (*security).addBlocklist, "deleteBlocklist": (*security).deleteBlocklist})
+	modules.Add(h, "proxy", "error-pages", func() *errorPages {
+		return &errorPages{Page: h.Page(modules.Head{Title: "Fehlerseiten"}, ui.SkPanel("h-72"))}
+	}, modules.Actions[*errorPages]{"save": (*errorPages).save, "resetGroup": (*errorPages).resetGroup, "preview": (*errorPages).preview, "closePreview": (*errorPages).closePreview})
 	modules.Add(h, "proxy", "updates", func() *maintenance {
 		return &maintenance{Page: h.Page(modules.Head{Title: "Wartung", Lines: 1, Buttons: 1}, ui.SkPanels(2, "h-64", "lg:grid-cols-2"), ui.SkPanel("h-40"))}
 	}, modules.Actions[*maintenance]{"request": (*maintenance).request})
