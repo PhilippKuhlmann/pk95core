@@ -24,8 +24,10 @@ class ModalTest extends FeatureTestCase
         $this->assertStringContainsString('role="dialog" aria-modal="true"', $html);
         $this->assertStringContainsString('<h2 id="'.$m[1].'-title"', $html);
         $this->assertStringContainsString('>Host bearbeiten</h2>', $html);
-        // Esc, Tab and the backdrop are handled; close with X and Abbrechen, submit the form
-        $this->assertStringContainsString('x-on:keydown.escape.prevent.stop="requestClose()"', $html);
+        // only X and Abbrechen close it, not Esc and not a click beside it
+        $this->assertStringNotContainsString('keydown.escape', $html);
+        $this->assertSame(2, substr_count($html, 'requestClose()'));
+        $this->assertMatchesRegularExpression('/<button[^>]*x-on:click="requestClose\(\)" aria-label="Schließen"/', $html);
         $this->assertStringContainsString('x-on:keydown.tab="trap($event)"', $html);
         $this->assertStringContainsString('aria-label="Schließen"', $html);
         $this->assertStringContainsString('<form wire:submit="save"', $html);
@@ -62,6 +64,15 @@ class ModalTest extends FeatureTestCase
         $this->assertMatchesRegularExpression('/x-on:click="requestClose\(\)"[^>]*>\s*Schließen/', $html);
         $this->assertStringNotContainsString('Abbrechen', $html);
         $this->assertStringContainsString(str_replace('"', chr(92).'u0022', '{"close":"closeVisitors"}'), $html);
+    }
+
+    public function test_the_question_before_deleting_closes_only_with_its_buttons(): void
+    {
+        $html = Blade::render('<x-loeschdialog />');
+
+        $this->assertStringNotContainsString('keydown.escape', $html);
+        $this->assertSame(1, substr_count($html, '$store.confirm.cancel()'));
+        $this->assertMatchesRegularExpression('/<button[^>]*\$store\.confirm\.cancel\(\)[^>]*>\s*Abbrechen/', $html);
     }
 
     public function test_no_page_shows_its_form_as_a_panel_above_the_list(): void

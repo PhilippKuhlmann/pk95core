@@ -81,9 +81,10 @@ document.addEventListener('alpine:init', () => {
 - `pk95.notice('success' | 'error', text)`: a toast (success hides after 4 s).
 - `$store.confirm.ask({ title, text, button, tone: 'red' | 'blue', ok: () => … })`: the
   confirm dialog; or `<form data-confirm="Text" data-confirm-title="…">`.
-- Form dialog: the markup of `x-modal` inside `<template x-if="open">`. Esc, the backdrop and
-  "Abbrechen" send `pk95-close` up to the page (`x-on:pk95-close="open = false"`) and ask
-  first when the form was changed. The form's `submit` bubbles up as well.
+- Form dialog: the markup of `x-modal` inside `<template x-if="open">`. Only X and "Abbrechen"
+  close it, never Esc or a click beside it: they send `pk95-close` up to the page
+  (`x-on:pk95-close="open = false"`) and ask first when the form was changed. The form's `submit`
+  bubbles up as well. The confirm dialog closes only with its two buttons.
 - `data-tip="…"` on any element: tooltip. `$kopieren(text)`: clipboard.
 - Switchers (`data-segments`) and tabs (`role="tablist"`) are plain buttons: links (the server
   renders the active one) or Alpine toggling `aria-pressed`/`aria-selected` and the classes
