@@ -17,6 +17,17 @@ const app = "PK95 Proxy"
 
 // Register adds the pages.
 func Register(h *modules.Host) {
+	modules.Add(h, "proxy", "health", func() *health {
+		return &health{Page: h.Page(modules.Head{Title: "Erreichbarkeit", Lines: 1}, ui.SkTable(8, 5, 1), ui.SkPanel("h-32"))}
+	}, nil)
+	modules.Add(h, "proxy", "streams", func() *streams {
+		return &streams{Page: h.Page(modules.Head{Title: "Streams", Buttons: 1}, ui.SkTable(4, 5, 1), ui.SkPanel("h-48"))}
+	}, modules.Actions[*streams]{"create": (*streams).create, "edit": (*streams).edit, "cancel": (*streams).cancel, "save": (*streams).save,
+		"toggle": (*streams).toggle, "delete": (*streams).remove})
+	modules.Add(h, "proxy", "access-lists", func() *accessLists {
+		return &accessLists{Page: h.Page(modules.Head{Title: "Zugriffslisten", Buttons: 1}, ui.SkTable(4, 4, 1))}
+	}, modules.Actions[*accessLists]{"create": (*accessLists).create, "edit": (*accessLists).edit, "cancel": (*accessLists).cancel, "save": (*accessLists).save,
+		"delete": (*accessLists).remove, "addUser": (*accessLists).addUser, "removeUser": (*accessLists).removeUser})
 	modules.Add(h, "proxy", "updates", func() *maintenance {
 		return &maintenance{Page: h.Page(modules.Head{Title: "Wartung", Lines: 1, Buttons: 1}, ui.SkPanels(2, "h-64", "lg:grid-cols-2"), ui.SkPanel("h-40"))}
 	}, modules.Actions[*maintenance]{"request": (*maintenance).request})
