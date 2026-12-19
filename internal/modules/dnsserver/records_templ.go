@@ -885,7 +885,7 @@ func zonePanel(p *records) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = breakable(z.Name).Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = modules.Breakable(z.Name).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -929,7 +929,7 @@ func zonePanel(p *records) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = breakable(z.Primary).Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = modules.Breakable(z.Primary).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -1188,7 +1188,7 @@ func forwardPanel(p *records) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = breakable(f.Domain).Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = modules.Breakable(f.Domain).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -1206,7 +1206,7 @@ func forwardPanel(p *records) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = breakable(f.Upstream).Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = modules.Breakable(f.Upstream).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -1547,7 +1547,7 @@ func recordRow(p *records, r record) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = breakable(r.Name).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = modules.Breakable(r.Name).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1652,7 +1652,7 @@ func recordRow(p *records, r record) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = breakable(r.Value).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = modules.Breakable(r.Value).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1707,7 +1707,7 @@ func recordRow(p *records, r record) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = breakable(p.zoneLabel(r.ZoneID)).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = modules.Breakable(p.zoneLabel(r.ZoneID)).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

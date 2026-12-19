@@ -338,7 +338,7 @@ templ TextArea(t T, rows int) {
 			if live.ErrorsFrom(ctx).Has(t.Model) {
 				aria-invalid="true"
 			}
-			class={ "mt-1 w-full min-w-0 resize-y font-mono text-xs leading-relaxed rounded-lg shadow-xs dark:bg-gray-700 dark:text-gray-100", when(live.ErrorsFrom(ctx).Has(t.Model), inputWrong, inputOK) }
+			class={ "mt-1 w-full min-w-0 resize-y font-mono text-xs leading-relaxed rounded-lg shadow-xs dark:bg-gray-700 dark:text-gray-100", when(live.ErrorsFrom(ctx).Has(t.Model), inputWrong, inputOK), t.Look }
 			{ With(A{"id": t.ID, t.model(): t.Model}, t.Attrs)... }
 		></textarea>
 	}

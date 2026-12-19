@@ -1,0 +1,170 @@
+package directory
+
+import (
+	"cmp"
+	"fmt"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+	"slices"
+	"strconv"
+)
+
+// nodeKinds are the nodes of the tree that are no organizational unit.
+var nodeKinds = map[string]string{"domain": "Domäne", "container": "Container", "builtin": "Builtin"}
+
+func nodeIcon(kind string) string {
+	switch kind {
+	case "domain":
+		return "globe"
+	case "ou":
+		return "box"
+	}
+	return "list"
+}
+
+templ ousView(p *ous) {
+	<div>
+		@ui.Header(p.Env, ui.H{Title: "Organisationseinheiten", Logo: p.App, Actions: createUnit(p),
+			Sub: ui.Text("Ordner für Benutzer, Gruppen und Computer. Gruppenrichtlinien werden mit der Domäne oder einer OU verknüpft und gelten für alles darin.")})
+		@state(&p.page)
+		if p.Editing != "" {
+			@unitModal(p)
+		}
+		if p.Deleting != "" {
+			@ui.Modal(ui.M{Key: "ou-delete", Submit: "delete", Size: "md", SaveLabel: "Löschen", Title: "Organisationseinheit löschen?"}) {
+				<p class="mt-1 text-sm text-gray-600 dark:text-gray-300">{ p.place(p.Deleting) } wird gelöscht. Verknüpfungen von Gruppenrichtlinien mit dieser OU fallen weg.</p>
+				@ui.Checkbox("Mit allem darin löschen", "Auch Benutzer, Gruppen, Computer und Unter-OUs darin. Das lässt sich nicht rückgängig machen.", ui.A{"wire:model": "recursive"})
+				@ui.FieldError("recursive", "", false)
+			}
+		}
+		if p.Asked != "" {
+			@inheritanceModal(p)
+		}
+		if len(p.tree) > 0 {
+			@unitTable(p)
+		}
+	</div>
+}
+
+templ createUnit(p *ous) {
+	if len(p.tree) > 0 && p.Editing == "" {
+		@modules.New("OU anlegen", "create("+ui.JS(p.tree[0].ID)+")")
+	}
+}
+
+templ unitModal(p *ous) {
+	{{ isNew, n := p.Editing == newObject, &p.Node }}
+	@ui.Modal(ui.M{Key: "ou-form", Submit: "save", Size: "lg", SaveLabel: ui.When(isNew, "Anlegen", "Speichern"), Title: ui.When(isNew, "Organisationseinheit anlegen", cmp.Or(n.Name, "Organisationseinheit"))}) {
+		if n.Protected {
+			<p class="mt-1 max-w-3xl text-sm text-gray-500 dark:text-gray-400">{ cmp.Or(nodeKinds[n.Type], "Eingebaut") }: Name und Ort bleiben, nur die Beschreibung lässt sich ändern.</p>
+		}
+		<div class="mt-4 grid grid-cols-1 gap-4">
+			@ui.TextField(ui.T{Model: "form.name", ID: "o-name", Label: "Name", Help: `Bis 64 Zeichen, ohne , + " \ < > ; = / #.`, Required: true, Attrs: ui.A{"maxlength": "64", "disabled": n.Protected}})
+			if !n.Protected {
+				@ui.Field(ui.F{Label: "Liegt in", Field: "form.parent_id"}) {
+					@ui.Combobox(ui.C{Model: "form.parent_id", Label: "Liegt in", Options: p.parents(), Class: "mt-1", Attrs: ui.A{"wire:model": "form.parent_id"}})
+				}
+			}
+			@ui.TextField(ui.T{Model: "form.description", ID: "o-desc", Label: "Beschreibung", Attrs: ui.A{"maxlength": "1024"}})
+			if !isNew && n.Type == "ou" {
+				@ui.Checkbox("Vererbung blockieren", "Gruppenrichtlinien der übergeordneten OUs und der Domäne gelten hier nicht, außer sie sind erzwungen.", ui.A{"wire:model": "form.block_inheritance"})
+			}
+		</div>
+	}
+}
+
+templ inheritanceModal(p *ous) {
+	@ui.Modal(ui.M{Key: "ou-inheritance", Size: "lg", Title: "Gruppenrichtlinien für " + p.place(p.Asked)}) {
+		<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Was für Benutzer und Computer hier gilt, in dieser Reihenfolge: Nummer 1 setzt sich bei widersprüchlichen Einstellungen durch.</p>
+		if p.applies.Blocked {
+			@ui.Callout(ui.Note{Title: "Vererbung blockiert", Class: "mt-3"}) {
+				Von oben gelten nur erzwungene Gruppenrichtlinien.
+			}
+		}
+		if len(p.applies.Items) == 0 {
+			<p class="mt-4 text-sm text-gray-500 dark:text-gray-400" data-inheritance-empty>Hier gilt keine Gruppenrichtlinie.</p>
+		} else {
+			<ol class="mt-4 divide-y divide-gray-100 rounded-lg border border-gray-200 text-sm dark:divide-gray-700 dark:border-gray-700" data-inheritance>
+				for _, i := range p.applies.Items {
+					<li class="flex items-start gap-3 px-4 py-2">
+						<span class="w-6 shrink-0 text-right tabular-nums text-gray-500 dark:text-gray-400">{ strconv.Itoa(i.Precedence) }</span>
+						<span class="min-w-0 flex-1">
+							<span class="font-DINPro-bold text-gray-900 dark:text-gray-100">{ i.Name }</span>
+							if i.Enforced {
+								<span class="ml-1">
+									@ui.Tag("Erzwungen", "amber", nil)
+								</span>
+							}
+							<span class={ "block", small }>verknüpft mit { i.From }</span>
+						</span>
+					</li>
+				}
+			</ol>
+		}
+	}
+}
+
+templ unitTable(p *ous) {
+	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto", Attrs: ui.A{"wire:key": "tree"}}) {
+		<table class={ tableClass } data-ous>
+			<thead class={ headClass }>
+				<tr>
+					<th class="px-4 py-3">Name</th>
+					<th class="hidden px-4 py-3 md:table-cell">Beschreibung</th>
+					<th class="px-4 py-3"><span class="sr-only">Aktionen</span></th>
+				</tr>
+			</thead>
+			<tbody class={ rowsClass }>
+				for _, u := range p.tree {
+					<tr wire:key={ "ou-" + u.ID }>
+						<td class="min-w-56 px-4 py-2.5 align-top">
+							<span class="flex items-start gap-2" style={ fmt.Sprintf("padding-left: %grem", float64(min(u.Depth, 8))*1.25) }>
+								@ui.Icon(ui.I{Name: nodeIcon(u.Type), Class: "mt-0.5 h-4 w-4 shrink-0 text-gray-400"})
+								<span class="min-w-0">
+									if u.Type == "builtin" {
+										<span class="text-gray-700 dark:text-gray-300">{ u.Name }</span>
+									} else {
+										<button type="button" wire:click={ "edit(" + ui.JS(u.ID) + ")" } class={ nameClass }>{ u.Name }</button>
+									}
+									if label := nodeKinds[u.Type]; label != "" {
+										<span class="ml-1">
+											@ui.Tag(label, "gray", nil)
+										</span>
+									}
+									if u.BlockInheritance {
+										<span class="ml-1">
+											@ui.Tag("Vererbung blockiert", "amber", nil)
+										</span>
+									}
+									if u.Description != "" {
+										<span class={ "block md:hidden", small }>{ u.Description }</span>
+									}
+								</span>
+							</span>
+						</td>
+						<td class="hidden px-4 py-2.5 align-top text-gray-600 md:table-cell dark:text-gray-300">{ u.Description }</td>
+						<td class="px-4 py-2.5 align-top">
+							@unitButtons(&u)
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	}
+}
+
+templ unitButtons(u *unit) {
+	{{ id := ui.JS(u.ID) }}
+	<div class="flex justify-end gap-1">
+		if slices.Contains([]string{"domain", "ou"}, u.Type) {
+			@ui.IconButton(ui.IB{Title: "OU darin anlegen", Icon: "plus", Tone: "gray", Attrs: ui.A{"wire:click": "create(" + id + ")"}})
+		}
+		if u.Type != "builtin" {
+			@ui.IconButton(ui.IB{Title: "Geltende Gruppenrichtlinien", Icon: "shield", Tone: "gray", Attrs: ui.A{"wire:click": "inheritance(" + id + ")"}})
+			@ui.IconButton(ui.IB{Title: "Bearbeiten", Icon: "pencil", Tone: "gray", Attrs: ui.A{"wire:click": "edit(" + id + ")"}})
+		}
+		if !u.Protected {
+			@ui.IconButton(ui.IB{Title: u.Name + " löschen", Icon: "trash", Tone: "red", Attrs: ui.A{"wire:click": "confirmDelete(" + id + ")"}})
+		}
+	</div>
+}

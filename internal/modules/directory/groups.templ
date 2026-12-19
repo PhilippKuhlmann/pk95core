@@ -73,7 +73,7 @@ templ groupModal(p *groups) {
 		</div>
 		if !isNew {
 			<table class="mt-4 w-full text-sm" data-group-details>
-				@modules.KV("Mitglied von", cmp.Or(d.memberOf(), "–"), false)
+				@modules.KV("Mitglied von", cmp.Or(names(d.MemberOf), "–"), false)
 				@modules.KV("Benutzer insgesamt", strconv.Itoa(len(d.Effective))+" (auch über verschachtelte Gruppen)", false)
 				@modules.KV("SID", d.SID, true)
 				@modules.KV("DN", d.DN, true)

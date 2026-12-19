@@ -66,14 +66,6 @@ func (g *group) with(primary bool) []member {
 	return out
 }
 
-func (g *group) memberOf() string {
-	var names []string
-	for _, r := range g.MemberOf {
-		names = append(names, r.Name)
-	}
-	return strings.Join(names, ", ")
-}
-
 type groupForm struct {
 	Name        string   `json:"name"`
 	Description string   `json:"description"`

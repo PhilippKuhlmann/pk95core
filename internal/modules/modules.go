@@ -243,6 +243,12 @@ func Path(format string, ids ...string) string {
 	return fmt.Sprintf(format, safe...)
 }
 
+var dots = strings.NewReplacer(".", ".<wbr>", ":", ":<wbr>")
+
+// Breakable is a name or an address that only wraps after a dot or a colon: with break-all a table would
+// squeeze its column to a few pixels.
+func Breakable(text string) templ.Component { return templ.Raw(dots.Replace(templ.EscapeString(text))) }
+
 // ---- what the apps tell ------------------------------------------------------------------------
 
 // State is the state of something in words, with the color of its Tag.
