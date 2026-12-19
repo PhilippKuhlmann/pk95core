@@ -28,6 +28,7 @@ type single struct {
 	ID          int64 `live:"deploymentId,locked" url:"id"`
 	Opened      bool  `live:"opened,locked"` // the log so far is on the page
 	LastLog     int64 `live:"lastLogId,locked"`
+	Working     bool  `live:"working,locked"`     // the container is starting, stopping or rolling back
 	ShowSecrets bool  `live:"showSecrets,locked"` // only this flag is kept, never the passwords
 
 	d       details
@@ -60,7 +61,9 @@ type details struct {
 	Steps        []step `json:"steps"`
 	RemoveSteps  []step `json:"remove_steps"`
 	Runs         []run  `json:"update_runs"`
-	UpdateActive bool   `json:"update_active"`
+	UpdateActive bool   `json:"update_active"`   // a rollback counts too
+	RollingBack  bool   `json:"rollback_active"` // the run itself keeps its status until it is done
+	Running      string `json:"action_running"`  // start, shutdown, stop or reboot, else ""
 }
 
 // spec is what was asked for.
@@ -145,6 +148,11 @@ func (p *single) Render(c *live.Ctx) (templ.Component, error) {
 	if !p.read(c, path("/api/deployments/%s", p.ID), nil, &p.d) {
 		return unreachable(&p.page), nil
 	}
+	working := p.d.Running != "" || p.d.RollingBack
+	if p.Working && !working {
+		c.Dispatch(statusEvent, nil) // it is done: ask Proxmox again
+	}
+	p.Working = working
 	p.lines = []logLine{}
 	if !p.Opened {
 		if first := p.readLog(c); first != nil {
@@ -171,7 +179,7 @@ func (p *single) shown() string { return domainOf(p.link) }
 
 // polls while something happens, also while Core takes down host and monitors after the container.
 func (p *single) polls() bool {
-	return p.d.Active || p.d.UpdateActive || p.link != nil && !p.gone() && p.d.Status == "removed"
+	return p.d.Active || p.d.UpdateActive || p.Working || p.link != nil && !p.gone() && p.d.Status == "removed"
 }
 
 // removal are the steps of taking the container away: those of ProxApps, then Core's own.
@@ -229,12 +237,11 @@ func (p *single) refreshLive(c *live.Ctx, _ live.Args) error {
 }
 
 // ask sends something about this deployment; what it changes in the log comes along.
-func (p *single) ask(c *live.Ctx, what, done string, body any) (bool, error) {
-	res, err := p.Send(c, modules.Request{Method: http.MethodPost, Path: path("/api/deployments/%s/", p.ID) + what, Body: body, Done: done, Limit: proxmox})
-	if err != nil {
-		return false, err
+func (p *single) ask(c *live.Ctx, what, done string, body any) error {
+	if _, err := p.Send(c, modules.Request{Method: http.MethodPost, Path: path("/api/deployments/%s/", p.ID) + what, Body: body, Done: done, Limit: proxmox}); err != nil {
+		return err
 	}
-	return res != nil, p.refreshLive(c, nil)
+	return p.refreshLive(c, nil)
 }
 
 func (p *single) cancel(c *live.Ctx, _ live.Args) error {
@@ -256,6 +263,9 @@ func (p *single) cancel(c *live.Ctx, _ live.Args) error {
 	return p.refreshLive(c, nil)
 }
 
+// What a press does, in words: once it is done and while Proxmox still works on it.
+var actionsRunning = map[string]string{"start": "wird gestartet", "shutdown": "wird heruntergefahren", "stop": "wird gestoppt", "reboot": "wird neu gestartet"}
+
 var actionsDone = map[string]string{"start": "gestartet", "shutdown": "wird heruntergefahren", "stop": "gestoppt", "reboot": "neu gestartet"}
 
 func (p *single) action(c *live.Ctx, args live.Args) error {
@@ -268,9 +278,17 @@ func (p *single) action(c *live.Ctx, args live.Args) error {
 	if !p.known(c) {
 		return nil
 	}
-	_, err := p.ask(c, "action", fmt.Sprintf("Container %d %s.", p.d.VMID, done), map[string]string{"action": name})
+	res, err := p.Send(c, modules.Request{Method: http.MethodPost, Path: path("/api/deployments/%s/action", p.ID), Body: map[string]string{"action": name}, Limit: proxmox})
+	if err != nil {
+		return err
+	}
+	if res != nil && res.Status == http.StatusAccepted { // takes longer: the page follows it, the log tells the end
+		c.Notice("success", fmt.Sprintf("Container %d %s …", p.d.VMID, actionsRunning[name]))
+	} else if res != nil {
+		c.Notice("success", fmt.Sprintf("Container %d %s.", p.d.VMID, done))
+	}
 	c.Dispatch(statusEvent, nil)
-	return err
+	return p.refreshLive(c, nil)
 }
 
 // known reads the deployment for the words of a message.
@@ -286,8 +304,7 @@ func (p *single) destroyContainer(c *live.Ctx, _ live.Args) error {
 	if !p.known(c) {
 		return nil
 	}
-	_, err := p.ask(c, "remove", fmt.Sprintf("Container %d wird entfernt …", p.d.VMID), nil)
-	return err
+	return p.ask(c, "remove", fmt.Sprintf("Container %d wird entfernt …", p.d.VMID), nil)
 }
 
 func (p *single) deleteEntry(c *live.Ctx, _ live.Args) error {
@@ -309,13 +326,11 @@ func (p *single) toggleReveal(*live.Ctx, live.Args) error {
 }
 
 func (p *single) checkUpdates(c *live.Ctx, _ live.Args) error {
-	_, err := p.ask(c, "check", "Prüfung gestartet – das Ergebnis erscheint gleich.", nil)
-	return err
+	return p.ask(c, "check", "Prüfung gestartet – das Ergebnis erscheint gleich.", nil)
 }
 
 func (p *single) startUpdate(c *live.Ctx, _ live.Args) error {
-	_, err := p.ask(c, "update", "Update eingeplant.", nil)
-	return err
+	return p.ask(c, "update", "Update eingeplant.", nil)
 }
 
 func (p *single) rollback(c *live.Ctx, args live.Args) error {
@@ -329,8 +344,7 @@ func (p *single) rollback(c *live.Ctx, args live.Args) error {
 			done = "Rollback auf " + r.Snapshot + " eingeplant."
 		}
 	}
-	_, err := p.ask(c, "rollback", done, map[string]int64{"run_id": id})
-	return err
+	return p.ask(c, "rollback", done, map[string]int64{"run_id": id})
 }
 
 // ---- live state --------------------------------------------------------------------------------

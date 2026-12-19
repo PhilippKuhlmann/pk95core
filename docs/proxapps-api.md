@@ -42,7 +42,7 @@ ProxApps 2.0 needs Core 2.0 and the other way round. Core 1.x never installs 2.0
 
 ## Catalog
 
-`GET /api/apps` → `{"apps": [App], "errors": [{"file": "…", "error": "…"}]}`
+`GET /api/apps` → `{"apps": [App], "errors": [{"file": "<folder>/app.yaml", "error": "…"}]}`
 
 App: `id, name, summary, category, version, website, tags[], has_icon, resources {cores, memory, swap, disk},
 deployed` (number of deployments with state `success`), `template` (package of the container template). Searching is up to the page.
@@ -131,7 +131,9 @@ updates_checked_at, update_check_error, created_at, finished_at`.
 - `secrets`: `{"root_password": true, "password": false}`: which ones there are to show
 - `can_manage`: start, stop and remove are possible
 - `steps`, `remove_steps`: `[{"key", "label", "state": "done|active|error|pending"}]`
-- `update_runs`: the last 10, newest first; `update_active`
+- `update_runs`: the last 10, newest first; `update_active`: an update or a rollback waits or runs
+- `rollback_active`: a rollback waits or runs. The run keeps its status until it is done (`rolled_back`)
+- `action_running`: `start|shutdown|stop|reboot` while Proxmox still works on it, else `""`
 - `last_log_id`
 
 UpdateRun: `id, deployment_id, status, status_label, trigger (manual|schedule), step, step_label, snapshot,
@@ -140,15 +142,15 @@ snapshot_exists, from_version, to_version, os_packages, error, active, created_a
 | Call | |
 |---|---|
 | `GET /api/deployments/{id}/logs?after=&limit=` | `{"lines": [{id, level, step, message, at, update_run_id}], "last_id": 9}`, oldest first. Without `after` the last 5000, with it at most 2000 |
-| `GET /api/deployments/{id}/status` | live: `{"status": "running", uptime, mem, maxmem, cpu, cpus}`; `{"status": null}` while there is no container to ask; on an error `{"status": "unbekannt", "error": "…"}` with 200 |
+| `GET /api/deployments/{id}/status` | live: `{"status": "running", uptime, mem, maxmem, cpu, cpus}`; `{"status": null}` while there is no container to ask, also when none was ever created or it has been taken away again; on an error `{"status": "unbekannt", "error": "…"}` with 200 |
 | `GET /api/deployments/{id}/secrets` | `{"root_password": "…", "password": "…"}` |
 | `POST /api/deployments/{id}/cancel` | `{"cancelled": true}` = it had not started yet, `false` = asked to stop. 409 with the text of 1.x |
-| `POST /api/deployments/{id}/action` | `{"action": "start\|shutdown\|stop\|reboot"}` → 204 |
+| `POST /api/deployments/{id}/action` | `{"action": "start\|shutdown\|stop\|reboot"}` → 204 when it is done within 20 s, else 202 `{"running": true}`: the app goes on waiting (`action_running`) and writes the end into the log. 502 with the text of 1.x when it fails within that time; 409 while another action, an update or a rollback runs |
 | `POST /api/deployments/{id}/remove` | removes the container → 202 |
 | `DELETE /api/deployments/{id}` | only the entry → 204 |
-| `POST /api/deployments/{id}/check` | looks for updates → 202 |
+| `POST /api/deployments/{id}/check` | looks for updates → 202; 409 for a container that is not managed |
 | `POST /api/deployments/{id}/update` | → 202 `{"run_id": 5}` |
-| `POST /api/deployments/{id}/rollback` | `{"run_id": 5}` → 202 `{"run_id": 6}`; a run of another deployment is 404 |
+| `POST /api/deployments/{id}/rollback` | `{"run_id": 5}` → 202 `{"run_id": 5}`, the same run: a rollback has none of its own, its lines in the log belong to this one. A run of another deployment is 404 |
 
 ## Updates
 

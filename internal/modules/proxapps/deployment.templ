@@ -102,7 +102,9 @@ templ singleActions(p *single) {
 			}
 		}
 	} else {
-		if d.CanManage {
+		if d.Running != "" {
+			<span class="text-sm text-cerulean-600 dark:text-cerulean-400" role="status">Container { actionsRunning[d.Running] } …</span>
+		} else if d.CanManage {
 			<div class="flex items-center gap-1.5">
 				@ui.IconButton(press("Starten", "play", "start"))
 				@ui.IconButton(press("Herunterfahren", "power", "shutdown"))
@@ -118,7 +120,7 @@ templ singleActions(p *single) {
 				Erneut ausrollen
 			}
 		}
-		if d.CanManage {
+		if d.CanManage && d.Running == "" {
 			@ui.Button(ui.B{Type: "button", Color: "red", Attrs: ui.Ask(ui.Q{Title: fmt.Sprintf("Container %d (%s) entfernen?", d.VMID, d.Hostname), Text: "Der Container wird auf Proxmox gestoppt und samt Disks unwiderruflich gelöscht. PK95 ProxApps prüft vorher Tag und Hostname.",
 				Button: "Container entfernen", OK: "$wire.destroyContainer()"})}) {
 				@ui.Icon(ui.I{Name: "trash", Class: "h-4 w-4"})
@@ -312,7 +314,9 @@ templ singleUpdates(p *single) {
 			<div class={ heading }>Updates</div>
 			<div class="flex items-center gap-2">
 				@ui.IconButton(ui.IB{Title: "Auf Updates prüfen", Icon: "refresh", Big: true, Attrs: ui.A{"wire:click": "checkUpdates"}})
-				if !d.UpdateActive {
+				if d.RollingBack {
+					<span class="text-xs text-cerulean-600 dark:text-cerulean-400" role="status">wird zurückgerollt …</span>
+				} else if !d.UpdateActive {
 					@ui.Button(ui.B{Type: "button", Size: "sm", Color: ui.When(d.HasUpdates, "", "gray"), Label: "Aktualisieren", Attrs: updateOne(d.Hostname, "startUpdate()")})
 				}
 			</div>

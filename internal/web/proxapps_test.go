@@ -246,6 +246,17 @@ func TestProxAppsDeploymentActions(t *testing.T) {
 	if raw, _ := json.Marshal(p.effects["dispatches"]); !strings.Contains(string(raw), `"ct-status-refresh"`) {
 		t.Errorf("der Live-Status erfährt nichts: %s", raw)
 	}
+	b.answer("proxapps", step{"POST /api/deployments/6/action": refusal{202, step{"running": true}}, "/api/deployments/6": lxcDetail("success", step{"action_running": "shutdown"})})
+	p.call("action", "shutdown").notice("success", "Container 100056 wird heruntergefahren …")
+	p.has("wire:poll", "Container wird heruntergefahren …")
+	p.lacks("$wire.action('stop')", "$wire.destroyContainer()")
+	b.answer("proxapps", step{"/api/deployments/6": lxcDetail("success", nil)})
+	p.call("refreshLive")
+	if raw, _ := json.Marshal(p.effects["dispatches"]); !strings.Contains(string(raw), `"ct-status-refresh"`) {
+		t.Errorf("nach dem Herunterfahren fragt niemand Proxmox: %s", raw)
+	}
+	p.lacks("wire:poll", "wird heruntergefahren")
+	p.has("$wire.action('stop')")
 	p.call("action", "format").notice("error", "Aktion nicht möglich.")
 	b.answer("proxapps", step{"POST /api/deployments/6/action": refusal{502, step{"error": "Proxmox antwortet nicht."}}})
 	p.call("action", "stop").notice("error", "Proxmox antwortet nicht.")
@@ -318,7 +329,7 @@ func TestProxAppsUpdatesOfADeployment(t *testing.T) {
 	if n := strings.Count(p.html, "$wire.rollback("); n != 1 {
 		t.Errorf("%d Wege zurück", n)
 	}
-	b.answer("proxapps", step{"POST /api/deployments/6/rollback": step{"run_id": 10}})
+	b.answer("proxapps", step{"POST /api/deployments/6/rollback": refusal{202, step{"run_id": 9}}})
 	p.call("rollback", 9).notice("success", "Rollback auf pk95-vorher eingeplant.")
 	same(t, b.apps.last("proxapps POST /api/deployments/6/rollback"), step{"run_id": 9})
 
@@ -328,6 +339,9 @@ func TestProxAppsUpdatesOfADeployment(t *testing.T) {
 	p.call("$refresh").shows("Pakete installieren …")
 	p.lacks("$wire.startUpdate()", "$wire.rollback(")
 	p.has("wire:poll.1500ms")
+	b.answer("proxapps", step{"/api/deployments/6": lxcDetail("success", step{"update_active": true, "rollback_active": true, "update_runs": list{run}})})
+	p.call("$refresh").shows("wird zurückgerollt …")
+	p.lacks("$wire.startUpdate()", "$wire.rollback(")
 }
 
 func TestProxAppsLiveStateOfAContainer(t *testing.T) {
