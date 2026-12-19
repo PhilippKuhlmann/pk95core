@@ -97,8 +97,8 @@ type WAFStatus struct {
 	} `json:"hosts"`
 }
 
-// known says whether this Proxy has a web firewall at all: a Caddy without the module reports so.
-func (w *WAFStatus) known() bool {
+// Known says whether this Proxy has a web firewall at all: a Caddy without the module reports so.
+func (w *WAFStatus) Known() bool {
 	if w.Module != nil {
 		return *w.Module
 	}
@@ -176,7 +176,7 @@ func (s *Service) proxy(ctx context.Context, src *source) (*Figures, error) {
 	wait.Go(func() { certs = bonus[certificates](ctx, src, "/api/certificates", nil) })
 	wait.Go(func() { update = bonus[updates](ctx, src, "/api/updates", nil) })
 	wait.Go(func() {
-		if status = bonus[WAFStatus](ctx, src, "/api/waf/status", nil); status == nil || !status.known() {
+		if status = bonus[WAFStatus](ctx, src, "/api/waf/status", nil); status == nil || !status.Known() {
 			status = nil
 			return
 		}
