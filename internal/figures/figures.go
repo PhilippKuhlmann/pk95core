@@ -82,7 +82,7 @@ func (s *Service) For(ctx context.Context, a *apps.App) *Figures {
 	if read == nil {
 		return &Figures{}
 	}
-	hidden, err := s.hiddenClients(ctx, a)
+	hidden, err := HiddenClients(ctx, s.store, a)
 	if err != nil {
 		slog.Error("Einstellung nicht lesbar", "err", err)
 	}
@@ -116,14 +116,14 @@ func (s *Service) For(ctx context.Context, a *apps.App) *Figures {
 	return f
 }
 
-// hiddenClients are left out on Proxy → Zugriffe and so in the figures of the Proxy too. An older Proxy
-// does not know the filter and would count everything.
-func (s *Service) hiddenClients(ctx context.Context, a *apps.App) ([]string, error) {
+// HiddenClients are left out on Proxy → Zugriffe and so in all figures of the Proxy too. An older Proxy does
+// not know the filter and would count everything.
+func HiddenClients(ctx context.Context, st *store.Store, a *apps.App) ([]string, error) {
 	if a.AppID != "proxy" || a.Version == "" || version.Compare(a.Version, "1.3.0") < 0 {
 		return nil, nil
 	}
 	var all []string
-	_, err := s.store.State(ctx, "proxy_log_hidden_clients", &all)
+	_, err := st.State(ctx, "proxy_log_hidden_clients", &all)
 	return slices.DeleteFunc(all, func(c string) bool { return c == "" }), err
 }
 
