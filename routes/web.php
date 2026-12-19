@@ -24,7 +24,12 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [LoginController::class, 'store'])->name('login.store');
 });
 
+// the browser's own sign-out after some time without use; also answers once the session is gone
+Route::post('/logout/idle', [LoginController::class, 'idle'])->name('logout.idle');
+
 Route::middleware('auth')->group(function () {
+    // clicks and key presses in the browser, at most once a minute (Http\Middleware\EndIdleSession)
+    Route::post('/activity', fn () => response()->noContent())->name('activity');
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

@@ -18,6 +18,19 @@
                 </x-field>
             </div>
 
+            <div class="mt-8 text-lg font-CoconPro text-gray-900 dark:text-gray-100">Anmeldung</div>
+            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                Core meldet dich ab, wenn du es eine Weile nicht bedienst, auch bei offener Seite. Das automatische Nachladen zählt nicht als Bedienung.
+                Geräte, auf denen du dich mit „Angemeldet bleiben“ angemeldet hast, bleiben angemeldet.
+            </p>
+            <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <x-field label="Ohne Bedienung abmelden" for="s-idle" feld="idleMinutes">
+                    <x-input.select id="s-idle" feld="idleMinutes" wire:model="idleMinutes" class="mt-1 w-full">
+                        @foreach ($idleChoices as $minutes => $label)<option value="{{ $minutes }}">{{ $label }}</option>@endforeach
+                    </x-input.select>
+                </x-field>
+            </div>
+
             <div class="mt-8 text-lg font-CoconPro text-gray-900 dark:text-gray-100">Zertifikate für andere Anwendungen</div>
             <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                 PK95 Proxy legt sie auf dem LXC unter /srv/pk95/certs ab, lesbar für die Gruppe pk95-certs (etwa den Benutzer certsync).

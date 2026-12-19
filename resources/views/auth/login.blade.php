@@ -6,6 +6,12 @@
 
             <x-input.fehler feld="username" art="banner" />
 
+            @if ($idle)
+                <p role="status" class="mb-5 rounded-md bg-cerulean-50 px-3 py-2 text-sm text-cerulean-800 dark:bg-cerulean-950 dark:text-cerulean-200">
+                    Du wurdest abgemeldet, weil Core länger nicht bedient wurde.
+                </p>
+            @endif
+
             @if (config('pk95.demo'))
                 <p class="mb-5 rounded-md bg-cerulean-50 px-3 py-2 text-sm text-cerulean-800 dark:bg-cerulean-950 dark:text-cerulean-200">
                     Demo-Modus: Benutzer <strong>{{ \Database\Seeders\DemoSeeder::USERNAME }}</strong>,
