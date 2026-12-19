@@ -430,6 +430,16 @@ func (s *Service) envValue(ctx context.Context, v string) string {
 	return text
 }
 
+// Publishes says whether the container of an app has a port open on the host. known is false without a
+// container, or when Docker does not answer.
+func (s *Service) Publishes(ctx context.Context, appID string, port int) (open, known bool) {
+	c, err := s.docker.InspectContainer(ctx, catalog.Prefix+appID)
+	if err != nil || c == nil {
+		return false, false
+	}
+	return len(c.HostConfig.PortBindings[strconv.Itoa(port)+"/tcp"]) > 0, true
+}
+
 func (s *Service) containerRef(a *App) string {
 	if a.ContainerID != "" {
 		return a.ContainerID

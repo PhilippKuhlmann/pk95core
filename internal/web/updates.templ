@@ -2,6 +2,7 @@ package web
 
 import (
 	"pk95core/internal/apps"
+	"pk95core/internal/modules"
 	"pk95core/internal/ui"
 )
 
@@ -100,7 +101,7 @@ templ updatesView(p *updatesPage) {
 							for _, a := range p.list {
 								<tr wire:key={ "pol-" + a.AppID } data-app={ a.AppID }>
 									<td class="px-4 py-3 align-top">
-										<a href={ templ.URL(appPage(a.AppID, "")) } wire:navigate class="font-medium text-gray-900 hover:text-cerulean-700 dark:text-gray-100 dark:hover:text-cerulean-300">{ p.server.Apps.Name(a) }</a>
+										<a href={ templ.URL(modules.Link(a.AppID, "")) } wire:navigate class="font-medium text-gray-900 hover:text-cerulean-700 dark:text-gray-100 dark:hover:text-cerulean-300">{ p.server.Apps.Name(a) }</a>
 										<div class="text-xs text-gray-500 sm:hidden dark:text-gray-400">{ versionOf(a) } · { p.available(a) }</div>
 										if row, ok := p.plan[a.AppID]; ok {
 											<div class={ "mt-0.5 text-xs", ui.When(row.Reason == "", "text-green-700 dark:text-green-300", "text-amber-800 dark:text-amber-300") } data-plan-state>

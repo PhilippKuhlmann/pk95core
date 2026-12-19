@@ -76,15 +76,6 @@ func blankChannel() channelForm {
 
 var severities = []ui.Option{{Value: events.Info, Label: "Alles (ab Info)"}, {Value: events.Warning, Label: "ab Warnung"}, {Value: events.Critical, Label: "nur Kritisch"}}
 
-func label(list []ui.Option, value string) string {
-	for _, o := range list {
-		if o.Value == value {
-			return o.Label
-		}
-	}
-	return value
-}
-
 func typeName(kind string) string {
 	for _, t := range notify.Types {
 		if t.Key == kind {
@@ -241,7 +232,7 @@ func (p *notifications) check(e live.Errors, config notify.Config) {
 		}
 	}
 	required("name", "Name", p.Form.Name, 100)
-	wrong(label(severities, p.Form.MinSeverity) == p.Form.MinSeverity, "min_severity", "Bitte eine Stufe wählen.")
+	wrong(ui.LabelOf(severities, p.Form.MinSeverity) == p.Form.MinSeverity, "min_severity", "Bitte eine Stufe wählen.")
 	wrong(utf8.RuneCountInString(p.Form.Types) > 500, "types", "Höchstens 500 Zeichen.")
 	switch p.Form.Type {
 	case "telegram":
@@ -319,9 +310,9 @@ func (p *notifications) secretHelp(key, text string) string {
 func (p *notifications) filter(ch *notify.Channel) string {
 	names := make([]string, 0, len(ch.Apps))
 	for _, a := range ch.Apps {
-		names = append(names, label(p.names, a))
+		names = append(names, ui.LabelOf(p.names, a))
 	}
-	text := label(severities, ch.MinSeverity) + " · " + cmp.Or(strings.Join(names, ", "), "alle Apps")
+	text := ui.LabelOf(severities, ch.MinSeverity) + " · " + cmp.Or(strings.Join(names, ", "), "alle Apps")
 	if len(ch.Types) > 0 {
 		text += " · " + strings.Join(ch.Types, ", ")
 	}

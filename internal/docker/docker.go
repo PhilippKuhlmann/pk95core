@@ -66,6 +66,9 @@ type Container struct {
 		Image  string // as it was named when the container was created
 		Labels map[string]string
 	}
+	HostConfig struct {
+		PortBindings map[string][]struct{ HostPort string } // "3002/tcp"
+	}
 }
 
 // Image is what Core needs of "docker image inspect".

@@ -67,3 +67,12 @@ func TestFiguresOfTheTiles(t *testing.T) {
 		}
 	}
 }
+
+func TestSpan(t *testing.T) {
+	at := time.Date(2026, 11, 8, 12, 0, 0, 0, Zone)
+	for d, want := range map[time.Duration]string{90 * time.Second: "1 Minute", 3 * time.Hour: "3 Stunden", 3 * 24 * time.Hour: "3 Tage", 70 * 24 * time.Hour: "2 Monate"} {
+		if got := Span(at, at.Add(d)); got != want {
+			t.Errorf("%q statt %q", got, want)
+		}
+	}
+}

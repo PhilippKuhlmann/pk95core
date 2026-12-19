@@ -8,6 +8,7 @@ import (
 
 	"pk95core/internal/apps"
 	"pk95core/internal/live"
+	"pk95core/internal/modules"
 )
 
 // menu is the app part of the sidebar. It is a component of its own, so it follows at once when an app
@@ -52,30 +53,27 @@ func (s *Server) menu(ctx context.Context, app, page string) ([]menuGroup, error
 	for _, a := range list {
 		g := menuGroup{id: a.AppID, label: s.Apps.Name(a), open: a.AppID == app}
 		for _, m := range s.pagesOf(a) {
-			g.items = append(g.items, menuItem{m.Label, m.Icon, appPage(a.AppID, m.Key), a.AppID == app && m.Key == page})
+			g.items = append(g.items, menuItem{m.Label, m.Icon, modules.Link(a.AppID, m.Key), a.AppID == app && m.Key == page})
 		}
-		g.items = append(g.items, menuItem{"App-Details", "info", appPage(a.AppID, ""), a.AppID == app && page == ""})
+		g.items = append(g.items, menuItem{"App-Details", "info", modules.Link(a.AppID, ""), a.AppID == app && page == ""})
 		out = append(out, g)
 	}
 	return out, nil
 }
 
-// appPage is the address of a page of an app, "" = Core's details.
-func appPage(app, page string) string {
-	if page == "" {
-		return "/apps/" + app
-	}
-	return "/apps/" + app + "/" + page
+// shows says whether the pages of an app can be opened now.
+func (s *Server) shows(a *apps.App) bool {
+	return (a.Status == apps.Running || a.Status == apps.Unhealthy) && s.Apps.Locked(a) == ""
 }
 
 // pagesOf returns the entries of an app's menu this Core can show now.
 func (s *Server) pagesOf(a *apps.App) []apps.Menu {
-	if a.Status != apps.Running && a.Status != apps.Unhealthy || s.Apps.Locked(a) != "" {
+	if !s.shows(a) {
 		return nil
 	}
 	var out []apps.Menu
 	for _, m := range a.Manifest.Menu {
-		if s.pages[a.AppID][m.Key] != "" {
+		if s.modules.Pages[a.AppID][m.Key] != "" {
 			out = append(out, m)
 		}
 	}
@@ -85,7 +83,7 @@ func (s *Server) pagesOf(a *apps.App) []apps.Menu {
 // openURL is the first page of an app, "" when it has none right now.
 func (s *Server) openURL(a *apps.App) string {
 	for _, m := range s.pagesOf(a) {
-		return appPage(a.AppID, m.Key)
+		return modules.Link(a.AppID, m.Key)
 	}
 	return ""
 }

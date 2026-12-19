@@ -4,6 +4,7 @@ import (
 	"pk95core/internal/apps"
 	"pk95core/internal/catalog"
 	"pk95core/internal/format"
+	"pk95core/internal/modules"
 	"pk95core/internal/ui"
 	"strconv"
 	"strings"
@@ -127,7 +128,7 @@ templ appView(p *appPageView) {
 									<div class="flex items-center gap-1.5">
 										@ui.Icon(ui.I{Name: e.Icon, Class: "h-4 w-4 text-gray-400"})
 										if p.has(e.Key) {
-											<a href={ templ.URL(appPage(a.AppID, e.Key)) } class="text-cerulean-600 hover:underline dark:text-cerulean-400">{ e.Label }</a>
+											<a href={ templ.URL(modules.Link(a.AppID, e.Key)) } class="text-cerulean-600 hover:underline dark:text-cerulean-400">{ e.Label }</a>
 										} else {
 											<span class="text-gray-500 dark:text-gray-400">{ e.Label }</span>
 										}

@@ -89,3 +89,78 @@ templ SkCard(title, height string) {
 		</div>
 	</div>
 }
+
+// SkPanels are sections side by side.
+templ SkPanels(n int, height, grid string) {
+	<div class={ "grid grid-cols-1", grid } aria-hidden="true">
+		for range n {
+			@SkPanel(height)
+		}
+	</div>
+}
+
+// SkFilters is a bar with a search field and n-1 dropdowns.
+templ SkFilters(n int) {
+	<div class="mx-3 mt-2 flex flex-wrap items-center gap-2" aria-hidden="true">
+		for i := range n {
+			<span class={ surface, "h-[38px] w-full rounded-lg", when(i == 0, "sm:w-64", "sm:w-48") }></span>
+		}
+	</div>
+}
+
+// SkTabs are n tabs.
+templ SkTabs(n int) {
+	<div class="mx-3 mt-2 max-w-full overflow-x-hidden" aria-hidden="true">
+		<div class="inline-flex min-w-full gap-1 rounded-lg bg-gray-100 p-1 sm:min-w-0 dark:bg-gray-900/60">
+			for i := range n {
+				<span class={ when(i == 0, "bg-white shadow-xs dark:bg-gray-700", ""), "flex min-h-9 flex-1 items-center justify-center rounded-md px-4 max-sm:min-h-11 sm:w-28 sm:flex-none" }>
+					<span class="skeleton-bar h-3 w-14"></span>
+				</span>
+			}
+		</div>
+	</div>
+}
+
+// SkTable is a table; like in the real ones the middle columns only show from md on.
+templ SkTable(rows, cols, lines int) {
+	{{
+	cell := func(c int) string { return when(c >= 2 && c < cols-1, "hidden md:flex", "flex") }
+	last := func(c int, yes, no string) string { return when(c == cols-1, yes, no) }
+	}}
+	<div class={ surface, "m-3 overflow-hidden" } aria-hidden="true">
+		<div class="flex gap-6 border-b border-gray-200 px-4 py-3 dark:border-gray-700">
+			for c := range cols {
+				<span class={ cell(c), "h-4 flex-1 items-center", last(c, "justify-end", "") }><span class="skeleton-bar h-2.5 w-16"></span></span>
+			}
+		</div>
+		<div class="divide-y divide-gray-100 dark:divide-gray-700">
+			for r := range rows {
+				<div class="flex gap-6 px-4 py-3">
+					for c := range cols {
+						<span class={ cell(c), "min-w-0 flex-1 flex-col justify-center gap-1.5", last(c, "items-end", ""), when(lines > 1, "min-h-[2.375rem]", "min-h-5") }>
+							<span class={ "skeleton-bar h-3.5", last(c, "w-16", barWidths[(r+c)%len(barWidths)]) }></span>
+							if lines > 1 && c == 0 {
+								<span class="skeleton-bar h-2.5 w-1/3"></span>
+							}
+						</span>
+					}
+				</div>
+			}
+		</div>
+	</div>
+}
+
+// SkForm is a form with n fields in two columns.
+templ SkForm(n int) {
+	<div class={ surface, "m-3 p-5" } aria-hidden="true">
+		<span class="skeleton-bar block h-4 w-40"></span>
+		<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+			for range n {
+				<div class="flex flex-col gap-2">
+					<span class="skeleton-bar h-3 w-28"></span>
+					<span class="h-10 rounded-lg border border-gray-200 dark:border-gray-700"></span>
+				</div>
+			}
+		</div>
+	</div>
+}

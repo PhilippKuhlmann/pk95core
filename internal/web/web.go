@@ -26,6 +26,9 @@ import (
 	"pk95core/internal/figures"
 	"pk95core/internal/laravel"
 	"pk95core/internal/live"
+	"pk95core/internal/modules"
+	"pk95core/internal/modules/timeserver"
+	"pk95core/internal/modules/uptime"
 	"pk95core/internal/notify"
 	"pk95core/internal/passkeys"
 	"pk95core/internal/store"
@@ -49,7 +52,7 @@ type Server struct {
 	reports  *limiter // events per app
 	asks     *limiter // passkey requests per client
 
-	pages map[string]map[string]string // app → page → live component that shows it
+	modules *modules.Host // the pages of the apps
 }
 
 // Services are what the pages and the API work with.
@@ -78,6 +81,10 @@ func New(cfg *config.Config, st *store.Store, public fs.FS, services Services) (
 		s.figures = figures.New(s.Apps, st, s.Events, func() time.Time { return s.now() })
 		s.registerDashboard()
 	}
+	s.modules = &modules.Host{Live: s.live, Env: env, Store: st, Apps: s.Apps, Automation: s.Automation, Now: func() time.Time { return s.now() },
+		Pages: map[string]map[string]string{}, Subs: map[string]map[string]modules.Sub{}}
+	uptime.Register(s.modules)
+	timeserver.Register(s.modules)
 	s.registerSettings()
 	s.registerProfile()
 	s.registerEvents()

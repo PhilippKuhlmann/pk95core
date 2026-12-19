@@ -234,13 +234,25 @@ func (s *Server) showAppPage(w http.ResponseWriter, r *http.Request) {
 		s.failWith(w, r, notFound(err))
 		return
 	}
-	for _, m := range s.pagesOf(a) {
-		if m.Key == page {
-			s.component(s.pages[id][page], m.Label+" · "+s.Apps.Name(a), "", func(*http.Request) live.Params { return live.Params{"app": id} })(w, r)
-			return
-		}
+	name, title := s.modulePage(a, page)
+	if name != "" {
+		s.component(name, title+" · "+s.Apps.Name(a), "", func(*http.Request) live.Params { return live.Params{"app": id} })(w, r)
+		return
 	}
 	s.fail(w, r, http.StatusNotFound, "")
+}
+
+// modulePage is the live component of a page and its title, "" when there is none now.
+func (s *Server) modulePage(a *apps.App, page string) (name, title string) {
+	for _, m := range s.pagesOf(a) {
+		if m.Key == page {
+			return s.modules.Pages[a.AppID][page], m.Label
+		}
+	}
+	if sub, ok := s.modules.Subs[a.AppID][page]; ok && s.shows(a) {
+		return sub.Component, sub.Title
+	}
+	return "", ""
 }
 
 // failWith answers with the status of an error and logs what is Core's own fault.

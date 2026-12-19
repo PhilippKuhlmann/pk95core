@@ -1,5 +1,11 @@
 package ui
 
+import (
+	"pk95core/internal/format"
+	"pk95core/internal/live"
+	"time"
+)
+
 // Pill is the state of an app, a deployment or an update.
 templ Pill(status, class string) {
 	{{ p := pillOf(status) }}
@@ -245,4 +251,131 @@ templ Combobox(c C) {
 		</div>
 		<span class="loading-spinner pointer-events-none absolute right-3 top-[calc(50%-0.5rem)] hidden h-4 w-4 text-cerulean-600 group-aria-busy/combobox:block dark:text-cerulean-400" aria-hidden="true"></span>
 	</div>
+}
+
+// TextField is an input with its label; the model names the field for errors too.
+templ TextField(t T) {
+	@Field(F{Label: t.Label, For: t.ID, Field: t.Model, Help: t.Help, Required: t.Required, Class: t.Class, Badge: t.Badge, Below: t.Below}) {
+		@Input(In{Field: t.Model, Class: cls("mt-1 w-full", when(t.Mono, "font-mono", "")), Attrs: With(A{"id": t.ID, "type": when(t.Type == "", "text", t.Type), t.model(): t.Model}, t.Attrs)})
+	}
+}
+
+// Choice is a dropdown with its label.
+templ Choice(t T, options []Option) {
+	@Field(F{Label: t.Label, For: t.ID, Field: t.Model, Help: t.Help, Required: t.Required, Class: t.Class}) {
+		@Select(In{Field: t.Model, Class: "mt-1", Attrs: With(A{"id": t.ID, t.model(): t.Model}, t.Attrs)}) {
+			for _, o := range options {
+				<option value={ o.Value }>{ o.Label }</option>
+			}
+		}
+	}
+}
+
+// CopyButton copies what the script expr gives. The element around it holds "copied" (x-data).
+templ CopyButton(title, expr string) {
+	<button type="button" data-tip={ title } aria-label={ title } class={ IB{}.class() } x-on:click={ "$kopieren(" + expr + ")" }>
+		@Icon(I{Name: "copy", Class: "h-4 w-4", Attrs: A{"x-show": "! copied"}})
+		@Icon(I{Name: "check", Class: "h-4 w-4 text-green-600", Attrs: A{"x-show": "copied", "x-cloak": true}})
+	</button>
+}
+
+// Copy is a value with a small button to copy it. With an expr text and copy follow that script; the value
+// shows until it runs.
+templ Copy(value, expr, class string) {
+	if value == "" && expr == "" {
+		@Dash()
+	} else {
+		<span x-data="{ copied: false }" class={ cls("inline-flex items-center gap-1.5 min-w-0", class) }>
+			<span
+				class="min-w-0 wrap-anywhere"
+				if expr != "" {
+					x-text={ expr }
+				}
+			>{ value }</span>
+			@copyIcon(when(expr == "", js(value), expr))
+		</span>
+	}
+}
+
+// copyIcon copies what expr gives; the element around it has "copied".
+templ copyIcon(expr string) {
+	<button type="button" data-tip="Kopieren" aria-label="Kopieren" x-on:click={ "$kopieren(" + expr + ")" } class="shrink-0 text-gray-400 hover:text-cerulean-600 dark:text-gray-500 dark:hover:text-gray-300 focus:outline-hidden">
+		@Icon(I{Name: "copy", Class: "w-4 h-4", Attrs: A{"x-show": "!copied"}})
+		@Icon(I{Name: "check", Class: "w-4 h-4 text-green-600 dark:text-green-400", Stroke: "1.8", Attrs: A{"x-show": "copied", "x-cloak": true}})
+	</button>
+}
+
+// Command is a command or the content of a file to copy, "" = without a caption.
+templ Command(text, caption string) {
+	<div class="mt-2">
+		if caption != "" {
+			<div class="text-xs text-gray-500 dark:text-gray-400">{ caption }</div>
+		}
+		<div class="mt-1 flex items-start gap-2 rounded-lg bg-gray-900 px-3 py-2">
+			<pre class="min-w-0 flex-1 overflow-x-auto font-mono text-xs leading-relaxed whitespace-pre text-gray-100" data-command>{ text }</pre>
+			<span x-data="{ copied: false }" class="inline-flex items-center gap-1.5 min-w-0 mt-0.5">
+				@copyIcon(js(text))
+			</span>
+		</div>
+	</div>
+}
+
+// TextArea is a text of several lines with its label, in a monospaced font: there a wrong character shows.
+templ TextArea(t T, rows int) {
+	@Field(F{Label: t.Label, For: t.ID, Field: t.Model, Help: t.Help, Required: t.Required, Class: t.Class, Badge: t.Badge, Below: t.Below}) {
+		<textarea
+			rows={ px(rows) }
+			spellcheck="false"
+			if live.ErrorsFrom(ctx).Has(t.Model) {
+				aria-invalid="true"
+			}
+			class={ "mt-1 w-full min-w-0 resize-y font-mono text-xs leading-relaxed rounded-lg shadow-xs dark:bg-gray-700 dark:text-gray-100", when(live.ErrorsFrom(ctx).Has(t.Model), inputWrong, inputOK) }
+			{ With(A{"id": t.ID, t.model(): t.Model}, t.Attrs)... }
+		></textarea>
+	}
+}
+
+// Segments are buttons of which one is chosen. The clicked one looks chosen at once (data-segments in app.css).
+templ Segments(s S) {
+	<div
+		class={ cls(when(s.Chips, "flex flex-wrap gap-1", "flex rounded-lg border border-gray-200 bg-white p-0.5 dark:border-gray-700 dark:bg-gray-800"), s.Class) }
+		role="group"
+		aria-label={ s.Label }
+		data-segments={ when(s.Chips, "chips", "joined") }
+		wire:loading.delay.short.attr="aria-busy"
+		wire:target={ when(s.Action != "", s.Action, s.Model) }
+	>
+		for _, o := range s.Options {
+			<button type="button" wire:click={ s.call(o.Value) } aria-pressed={ when(o.Value == s.Active, "true", "false") } class={ s.button(o.Value == s.Active) }>{ o.Label }</button>
+		}
+	</div>
+}
+
+// Switch turns something in a list on or off; its action comes with the attributes.
+templ Switch(on bool, label, class string, attrs A) {
+	<button type="button" role="switch" aria-checked={ when(on, "true", "false") } aria-label={ label } wire:loading.attr="disabled" class={ cls("relative inline-flex h-6 w-11 shrink-0 items-center rounded-md p-[3px] transition-colors focus:outline-hidden focus:ring-2 focus:ring-cerulean-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800", when(on, "bg-cerulean-600", "bg-gray-300 dark:bg-gray-600"), class) } { attrs... }>
+		<span class={ "inline-block size-4.5 rounded-sm bg-white transition-transform", when(on, "translate-x-5", "translate-x-0") }></span>
+	</button>
+}
+
+// Search is the search field of a list; Esc empties it. While it loads a spinner stands there.
+templ Search(model, placeholder, class string) {
+	<label class={ "relative block", when(class == "", "w-full sm:w-72", class) } data-search>
+		<span class="sr-only">{ placeholder }</span>
+		<span wire:loading.remove.delay.short wire:target={ model }>
+			@Icon(I{Name: "search", Class: "pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400", Stroke: "2"})
+		</span>
+		<span wire:loading.delay.short wire:target={ model } class="loading-spinner pointer-events-none absolute left-2.5 top-[calc(50%-0.5rem)] h-4 w-4 text-cerulean-600 dark:text-cerulean-400" aria-hidden="true" data-search-spinner></span>
+		<input type="search" autocomplete="off" spellcheck="false" x-on:keydown.escape.prevent="if ($el.value !== '') { $el.value = ''; $el.dispatchEvent(new Event('input', { bubbles: true })) } else { $el.blur() }" wire:model.live.debounce.300ms={ model } placeholder={ placeholder } class="w-full rounded-lg border border-gray-300 bg-white py-2 pl-8 pr-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-cerulean-500 focus:ring-cerulean-500 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"/>
+	</label>
+}
+
+// Tag is a short word on a colored ground: green, blue, amber, rose, gray or violet.
+templ Tag(text, tone string, attrs A) {
+	<span class={ "inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium", tones[tone] } { attrs... }>{ text }</span>
+}
+
+// Clock is a clock that goes on in the browser, without asking again.
+templ Clock(now time.Time, class string) {
+	<time class={ cls(class, "tabular-nums") } data-ad-clock x-data={ ticking(now) } x-text="t">{ format.Clock(now) }</time>
 }

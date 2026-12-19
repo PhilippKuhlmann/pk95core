@@ -7,6 +7,8 @@ import (
 	"pk95core/internal/figures"
 	"pk95core/internal/format"
 	"pk95core/internal/live"
+	"pk95core/internal/modules"
+	"pk95core/internal/modules/timeserver"
 	"pk95core/internal/ui"
 	"pk95core/internal/version"
 	"strconv"
@@ -327,7 +329,7 @@ templ proxyPanel(f *figures.Proxy) {
 	</div>
 	if w := f.WAF; w != nil {
 		<div class="mt-3 rounded-lg bg-gray-50 px-3 py-2 text-sm dark:bg-gray-900/40" data-waf-tile>
-			<a href={ templ.URL(appPage("proxy", "waf")) } wire:navigate class="font-medium text-gray-900 hover:underline dark:text-gray-100">Web-Firewall heute</a>
+			<a href={ templ.URL(modules.Link("proxy", "waf")) } wire:navigate class="font-medium text-gray-900 hover:underline dark:text-gray-100">Web-Firewall heute</a>
 			<span class="text-gray-600 dark:text-gray-300">
 				if w.Known {
 					· { format.Count(w.Hits) } Treffer · <span class={ alarm(w.Blocks > 0) }>{ format.Count(w.Blocks) } blockiert</span>
@@ -451,7 +453,7 @@ func checkDot(c figures.Check) string {
 // adClock is the clock of PK95 AD, ticking in the browser.
 templ adClock(s *Server, c *figures.ADClock, class string) {
 	{{ now := s.now().Add(c.Skew) }}
-	<time class={ class, "tabular-nums" } data-ad-clock x-data={ tickingClock(now) } x-text="t">{ format.Clock(now) }</time>
+	@ui.Clock(now, class)
 }
 
 templ filePanel(p panel) {
@@ -553,13 +555,13 @@ templ timePanel(p panel) {
 	if f := p.Time; f.Unconfigured {
 		@panelWarning("Der Zeitserver hat noch keine eigene Adresse im LAN.", p.href(), "Zur Einrichtung")
 	} else {
-		{{ label, class := syncState(f.Sync) }}
+		{{ label, tone := timeserver.SyncState(f.Sync) }}
 		<div class={ figureGrid }>
 			<div>
 				<div class={ figureLabel }>Status</div>
-				<div class="mt-1"><span class={ "inline-flex rounded px-2 py-0.5 text-xs font-medium", class }>{ label }</span></div>
+				<div class="mt-1"><span class={ "inline-flex rounded px-2 py-0.5 text-xs font-medium", ui.Tone(tone) }>{ label }</span></div>
 			</div>
-			@number("Abweichung", drift(f.OffsetMS), "whitespace-nowrap")
+			@number("Abweichung", format.Drift(f.OffsetMS), "whitespace-nowrap")
 			@numberOf("Quellen erreichbar", f.Reachable, f.Sources, alarm(f.Sources > 0 && f.Reachable == 0))
 			@number("Clients (24 h)", strconv.Itoa(f.Clients), "")
 		</div>
@@ -567,7 +569,7 @@ templ timePanel(p panel) {
 			if f.Reference != "" {
 				Referenz <span class="font-mono text-gray-800 dark:text-gray-200">{ f.Reference }</span> (Stratum { strconv.Itoa(f.Stratum) }) ·
 			}
-			{ millions(f.Requests) } Anfragen in 24 h{ ui.When(f.Dropped > 0, ", "+millions(f.Dropped)+" verworfen", "") }
+			{ format.Millions(f.Requests) } Anfragen in 24 h{ ui.When(f.Dropped > 0, ", "+format.Millions(f.Dropped)+" verworfen", "") }
 		</p>
 	}
 }
@@ -634,7 +636,7 @@ templ countriesView(dns *figures.DNS) {
 							· Geblockte Länder ab PK95 DNS 1.3.0
 						}
 					</span>
-					<a href={ templ.URL(appPage("dns", "countries")) } wire:navigate class="font-medium text-cerulean-700 hover:underline dark:text-cerulean-300">Alle Länder</a>
+					<a href={ templ.URL(modules.Link("dns", "countries")) } wire:navigate class="font-medium text-cerulean-700 hover:underline dark:text-cerulean-300">Alle Länder</a>
 				</div>
 			}
 		}

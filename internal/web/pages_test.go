@@ -24,6 +24,8 @@ type engine struct {
 	down  bool
 	log   string
 	calls []string
+
+	containers map[string]string // name → answer to "inspect"
 }
 
 func (e *engine) RoundTrip(r *http.Request) (*http.Response, error) {
@@ -33,11 +35,15 @@ func (e *engine) RoundTrip(r *http.Request) (*http.Response, error) {
 		return noNetwork{}.RoundTrip(r)
 	}
 	status, body, path := http.StatusNotFound, `{"message":"No such object"}`, r.URL.Path
+	_, name, _ := strings.Cut(path, "/containers/")
+	container := e.containers[strings.TrimSuffix(name, "/json")]
 	switch {
 	case strings.HasSuffix(path, "/_ping"):
 		status, body = 200, "OK"
 	case strings.HasSuffix(path, "/logs"):
 		status, body = 200, "\x02\x00\x00\x00"+string(binary.BigEndian.AppendUint32(nil, uint32(len(e.log))))+e.log
+	case r.Method == http.MethodGet && container != "":
+		status, body = 200, container
 	case r.Method != http.MethodGet:
 		status, body = 204, ""
 		e.calls = append(e.calls, r.Method+" "+path)

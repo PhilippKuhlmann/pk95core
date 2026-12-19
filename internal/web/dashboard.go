@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"math"
 	"regexp"
 	"slices"
 	"strings"
@@ -18,6 +17,7 @@ import (
 	"pk95core/internal/figures"
 	"pk95core/internal/format"
 	"pk95core/internal/live"
+	"pk95core/internal/modules"
 	"pk95core/internal/store"
 	"pk95core/internal/ui"
 )
@@ -188,7 +188,7 @@ func (p panel) href() string {
 	}
 	for _, o := range panelOrder {
 		if o.app == p.id {
-			return appPage(p.id, o.page)
+			return modules.Link(p.id, o.page)
 		}
 	}
 	return "/apps/" + p.id
@@ -244,52 +244,6 @@ func availability(v *float64) string {
 	return format.Number(*v, 2) + " %"
 }
 
-// drift writes how far a clock is off: "+0,412 ms", "−1,20 ms".
-func drift(ms *float64) string {
-	if ms == nil {
-		return "–"
-	}
-	sign, abs := "+", math.Abs(*ms)
-	if *ms < 0 {
-		sign = "−"
-	}
-	switch {
-	case abs < 1:
-		return sign + format.Number(abs, 3) + " ms"
-	case abs < 10:
-		return sign + format.Number(abs, 2) + " ms"
-	case abs < 1000:
-		return sign + format.Number(abs, 1) + " ms"
-	case abs < 60000:
-		return sign + format.Number(abs/1000, 2) + " s"
-	}
-	s := int(math.Round(abs / 1000))
-	return fmt.Sprintf("%s%d min %d s", sign, s/60, s%60)
-}
-
-// millions writes numbers in full up to a million, as the pages of PK95 Time do.
-func millions(n int64) string {
-	if n >= 1e6 {
-		return format.Number(float64(n)/1e6, 1) + " Mio."
-	}
-	return format.Count(n)
-}
-
-// syncState is the state of the time server with its colors.
-func syncState(state string) (label, class string) {
-	switch state {
-	case "starting":
-		return "Startet", "bg-cerulean-100 text-cerulean-800 dark:bg-cerulean-900/60 dark:text-cerulean-100"
-	case "synced":
-		return "Synchron", "bg-green-100 text-green-800 dark:bg-green-900/60 dark:text-green-100"
-	case "local":
-		return "Lokale Uhr", "bg-amber-100 text-amber-900 dark:bg-amber-900/60 dark:text-amber-100"
-	case "unsynced":
-		return "Nicht synchron", "bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-100"
-	}
-	return cmp.Or(state, "–"), "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200"
-}
-
 // textTone colors a text: "warn" and "bad" stand out, the others look like other.
 func textTone(tone, other string) string {
 	switch tone {
@@ -303,19 +257,6 @@ func textTone(tone, other string) string {
 
 // alarm colors a figure that should be 0.
 func alarm(on bool) string { return ui.When(on, "text-rose-700 dark:text-rose-300", "") }
-
-// tickingClock is the script of a clock of an app that ticks in the browser without asking again. The
-// difference to the clock of the browser is taken once, when it starts.
-func tickingClock(now time.Time) string {
-	return fmt.Sprintf(`{
-        d: %d - Date.now(),
-        t: '%s',
-        timer: null,
-        tick() { this.t = new Date(Date.now() + this.d).toLocaleTimeString('de-DE', { timeZone: '%s', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) },
-        init() { this.tick(); this.timer = setInterval(() => this.tick(), 1000) },
-        destroy() { clearInterval(this.timer) },
-    }`, now.UnixMilli(), format.Clock(now), format.Zone)
-}
 
 // ---- countries ---------------------------------------------------------------------------------
 

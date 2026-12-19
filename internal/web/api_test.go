@@ -30,13 +30,30 @@ func (noNetwork) RoundTrip(*http.Request) (*http.Response, error) {
 	return nil, errors.New("kein Netz")
 }
 
-// appNet are the apps on the network: answers by "dns /api/stats", as JSON or the code of an error. An
-// app without any answer does not react at all.
+// appNet are the apps on the network: answers by "dns /api/stats" or, for changes, "dns PUT /api/settings",
+// as JSON, as the code of an error, a refusal or a function of what was sent. An app without any answer does not react at all.
 type appNet struct {
 	mu      sync.Mutex
 	list    *catalog.Catalog
 	answers map[string]any
 	asked   []string
+	auth    string // of the latest request
+	sent    []sent // the changes, in order
+}
+
+// sent is a change an app was asked for.
+type sent struct {
+	what string // "uptime POST /api/monitors"
+	body map[string]any
+}
+
+// nothing is an answer without content.
+var nothing = refusal{status: 204}
+
+// refusal is an error of an app with its text and the fields it names.
+type refusal struct {
+	status int
+	body   map[string]any
 }
 
 func (n *appNet) RoundTrip(r *http.Request) (*http.Response, error) {
@@ -53,15 +70,46 @@ func (n *appNet) RoundTrip(r *http.Request) (*http.Response, error) {
 		if !there {
 			break
 		}
-		n.asked = append(n.asked, a.ID+" "+r.URL.RequestURI())
+		n.asked, n.auth = append(n.asked, a.ID+" "+r.URL.RequestURI()), r.Header.Get("Authorization")
 		status, answer := 200, n.answers[a.ID+" "+r.URL.Path]
-		if code, failed := answer.(int); failed || answer == nil {
-			status, answer = max(code, 404), map[string]any{"error": "unbekannt"}
+		if r.Method != http.MethodGet {
+			what := a.ID + " " + r.Method + " " + r.URL.Path
+			if v, ok := n.answers[what]; ok {
+				answer = v
+			}
+			body := map[string]any{}
+			if r.Body != nil {
+				json.NewDecoder(r.Body).Decode(&body)
+			}
+			n.sent = append(n.sent, sent{what, body})
+			if reply, ok := answer.(func(map[string]any) any); ok {
+				answer = reply(body)
+			}
+		}
+		switch v := answer.(type) {
+		case nil:
+			status, answer = 404, map[string]any{"error": "unbekannt"}
+		case int:
+			status, answer = v, map[string]any{"error": "unbekannt"}
+		case refusal:
+			status, answer = v.status, v.body
 		}
 		raw, err := json.Marshal(answer)
 		return &http.Response{StatusCode: status, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(bytes.NewReader(raw)), Request: r}, err
 	}
 	return noNetwork{}.RoundTrip(r)
+}
+
+// last is the latest change of that kind an app was asked for, nil without one.
+func (n *appNet) last(what string) map[string]any {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	for i := len(n.sent) - 1; i >= 0; i-- {
+		if n.sent[i].what == what {
+			return n.sent[i].body
+		}
+	}
+	return nil
 }
 
 // connect gives the server its services, with apps that do not answer until a test says so.

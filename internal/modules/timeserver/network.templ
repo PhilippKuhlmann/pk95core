@@ -1,0 +1,116 @@
+package timeserver
+
+import (
+	"pk95core/internal/ui"
+	"slices"
+	"strings"
+)
+
+var ipModes = []ui.Option{{Value: "managed", Label: "PK95 Time legt die Adresse selbst an (empfohlen)"}, {Value: existing, Label: "Adresse ist im LXC schon eingerichtet (z. B. net1)"}}
+
+// networkForm is the form of the wizard; cancel "" = nothing to go back to.
+templ networkForm(w *wizard, submit, label, cancel string) {
+	<form wire:submit={ submit } class="grid grid-cols-1 gap-4 sm:grid-cols-2" data-network-form>
+		@ui.Field(ui.F{Label: "Adresse", For: "tm-ipmode", Field: "net.ip_mode", Class: "sm:col-span-2"}) {
+			@ui.Select(ui.In{Field: "net.ip_mode", Class: "mt-1 sm:w-auto", Attrs: ui.A{"id": "tm-ipmode", "wire:model.live": "net.ip_mode"}}) {
+				for _, m := range ipModes {
+					<option value={ m.Value }>{ m.Label }</option>
+				}
+			}
+		}
+		@addressField(w, "ipv4", "IPv4-Adresse des Zeitservers", w.Net.IPv4)
+		@addressField(w, "ipv6", "IPv6-Adresse (optional)", w.Net.IPv6)
+		@ui.Field(ui.F{Label: "DNS-Name (optional)", For: "tm-dns", Field: "net.dns_name", Class: "sm:col-span-2",
+			Help: "Erscheint in den Anleitungen unter „Clients einrichten“, z. B. zeit.muster.internal. PK95 Time legt keinen DNS-Eintrag an; das geht dort mit PK95 DNS."}) {
+			@ui.Input(ui.In{Field: "net.dns_name", Class: "mt-1 w-full font-mono sm:w-96", Attrs: ui.A{"id": "tm-dns", "type": "text", "wire:model.blur": "net.dns_name",
+				"maxlength": "253", "autocomplete": "off", "spellcheck": "false", "placeholder": "zeit.muster.internal"}})
+		}
+		<div class="flex flex-wrap justify-end gap-2 sm:col-span-2">
+			if cancel != "" {
+				@ui.Button(ui.B{Type: "button", Label: "Abbrechen", Color: "gray", Attrs: ui.A{"wire:click": cancel}})
+			}
+			@ui.Button(ui.B{Label: label, Attrs: ui.A{"wire:loading.attr": "disabled", "wire:target": submit, "data-save-network": true}})
+		</div>
+	</form>
+}
+
+templ addressField(w *wizard, family, title, value string) {
+	{{ model := "net." + family }}
+	@ui.Field(ui.F{Label: title, For: "tm-" + family, Field: model, Required: family == "ipv4", Below: addressHelp(w, family)}) {
+		<div class="mt-1 flex flex-wrap gap-2">
+			if w.Net.IPMode == existing {
+				{{ ips := w.Defaults.hostIPs(family) }}
+				@ui.Select(ui.In{Field: model, Class: "w-full font-mono sm:w-64", Attrs: ui.A{"id": "tm-" + family, "wire:model.live": model, "wire:key": "select"}}) {
+					if family == "ipv6" {
+						<option value="">Ohne IPv6</option>
+					}
+					for _, ip := range ips {
+						<option value={ ip }>{ ip }</option>
+					}
+					if len(ips) == 0 && family == "ipv4" {
+						<option value="">Keine Adresse im LXC</option>
+					}
+					if value != "" && !slices.Contains(ips, value) {
+						<option value={ value }>{ value } (nicht im LXC)</option>
+					}
+				}
+			} else {
+				@ui.Input(ui.In{Field: model, Class: "w-full font-mono sm:w-64", Attrs: ui.A{"id": "tm-" + family, "type": "text", "wire:model.blur": model, "wire:key": "input",
+					"autocomplete": "off", "spellcheck": "false", "placeholder": ui.When(family == "ipv4", "192.168.1.123", "2001:db8:5:1::123")}})
+			}
+			@ui.Button(ui.B{Type: "button", Label: "Prüfen", Size: "feld", Color: "gray", Attrs: ui.A{"wire:click": "checkIp(" + ui.JS(family) + ")",
+				"wire:loading.attr": "disabled", "wire:target": "checkIp", "data-ip-check": family}})
+		</div>
+	}
+}
+
+// look is the color, the icon and the text of a result.
+func (r check) look() (tone, icon, text string) {
+	text = r.Message
+	switch {
+	case !r.OK:
+		return "text-rose-700 dark:text-rose-300", "x", ui.When(text == "", "Die Adresse "+r.IP+" ist nicht frei.", text)
+	case r.PortInUse:
+		return "text-amber-800 dark:text-amber-300", "warn", ui.When(text == "", "Die Adresse "+r.IP+" ist frei.", text) +
+			" Speichern geht trotzdem; der Zeitserver antwortet erst, wenn der Port frei ist (siehe unten)."
+	}
+	return "text-green-700 dark:text-green-300", "check", ui.When(text == "", "Die Adresse "+r.IP+" ist frei.", text)
+}
+
+// hint says where an address comes from.
+func (w *wizard) hint(family string) string {
+	d, chosen := w.Defaults, w.Net.IPMode == existing
+	if family == "ipv6" {
+		switch {
+		case chosen:
+			return "Leer lassen für nur IPv4."
+		case len(d.Prefixes6) > 0:
+			return "Eine freie Adresse in " + strings.Join(d.Prefixes6, ", ") + ". Leer lassen für nur IPv4."
+		}
+		return "Die Schnittstelle hat kein IPv6-Präfix. Leer lassen für nur IPv4."
+	}
+	text := "Keine freie Adresse gefunden. Trage eine Adresse außerhalb des DHCP-Bereichs ein."
+	switch {
+	case chosen:
+		text = "Eine Adresse, die in Proxmox schon am LXC eingerichtet ist (etwa auf net1)."
+	case d.Source == "env":
+		text = "Vorschlag aus der Einstellung PK95TIME_DEFAULT_IP von PK95 Core."
+	case d.Source == "probe":
+		text = "Vorschlag: die erste freie Adresse nach der des LXC. Sie muss außerhalb des DHCP-Bereichs des Routers liegen."
+	}
+	if d.Subnet4 != "" {
+		text += " Netz " + d.Subnet4 + ui.When(d.Interface != "", " auf "+d.Interface, "") + "."
+	}
+	return text
+}
+
+templ addressHelp(w *wizard, family string) {
+	if r, ok := w.Checks[family]; ok {
+		{{ tone, icon, text := r.look() }}
+		<p class={ "mt-1 flex items-start gap-1.5 text-sm", tone } data-ip-result={ ui.When(!r.OK, "taken", ui.When(r.PortInUse, "port", "ok")) }>
+			@ui.Icon(ui.I{Name: icon, Class: "mt-0.5 h-4 w-4 shrink-0", Stroke: "2"})
+			<span>{ text }</span>
+		</p>
+	}
+	<p class="mt-1 text-xs text-gray-500 dark:text-gray-400" data-ip-source?={ family == "ipv4" }>{ w.hint(family) }</p>
+}

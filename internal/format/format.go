@@ -98,10 +98,16 @@ func DayMinute(t time.Time) string { return show(t, "02.01. 15:04", "") }
 
 // Ago writes how long ago a time was, or how soon it will be: "vor 3 Stunden", "in 1 Tag".
 func Ago(t, now time.Time) string {
-	from, to, form := t, now, "vor %s"
 	if t.After(now) {
-		from, to, form = now, t, "in %s"
+		return "in " + span(now, t, true)
 	}
+	return "vor " + span(t, now, true)
+}
+
+// Span writes the time between two moments: "3 Tage".
+func Span(from, to time.Time) string { return span(from, to, false) }
+
+func span(from, to time.Time, dative bool) string {
 	from, to = from.In(Zone), to.In(Zone)
 	months := (to.Year()-from.Year())*12 + int(to.Month()) - int(from.Month())
 	for months > 0 && from.AddDate(0, months, 0).After(to) {
@@ -112,16 +118,16 @@ func Ago(t, now time.Time) string {
 	for days < 31 && !from.AddDate(0, 0, days+1).After(to) {
 		days++
 	}
-	n, one, many := 0, "", ""
+	n, one, many := 0, "", "" // "vor 3 Tagen", but "3 Tage"
 	switch {
 	case months >= 12:
-		n, one, many = months/12, "Jahr", "Jahren"
+		n, one, many = months/12, "Jahr", "Jahre"
 	case months >= 1:
-		n, one, many = months, "Monat", "Monaten"
+		n, one, many = months, "Monat", "Monate"
 	case days >= 7:
 		n, one, many = days/7, "Woche", "Wochen"
 	case days >= 1:
-		n, one, many = days, "Tag", "Tagen"
+		n, one, many = days, "Tag", "Tage"
 	case d >= time.Hour:
 		n, one, many = int(d/time.Hour), "Stunde", "Stunden"
 	case d >= time.Minute:
@@ -129,10 +135,13 @@ func Ago(t, now time.Time) string {
 	default:
 		n, one, many = max(1, int(d/time.Second)), "Sekunde", "Sekunden"
 	}
-	if n == 1 {
+	switch {
+	case n == 1:
 		many = one
+	case dative && !strings.HasSuffix(many, "n"):
+		many += "n"
 	}
-	return fmt.Sprintf(form, fmt.Sprintf("%d %s", n, many))
+	return fmt.Sprintf("%d %s", n, many)
 }
 
 // Millis is a time as the apps send it: milliseconds since 1970.
@@ -198,4 +207,40 @@ func Traffic(n float64) string {
 		decimals = 1
 	}
 	return Trim(n, decimals) + " " + units[i]
+}
+
+// Milliseconds writes a small difference without its sign: "0,412 ms", "12,3 ms", "1,52 s".
+func Milliseconds(ms float64) string {
+	ms = math.Abs(ms)
+	switch {
+	case ms < 1:
+		return Number(ms, 3) + " ms"
+	case ms < 10:
+		return Number(ms, 2) + " ms"
+	case ms < 1000:
+		return Number(ms, 1) + " ms"
+	case ms < 60000:
+		return Number(ms/1000, 2) + " s"
+	}
+	s := int64(math.Round(ms / 1000))
+	return fmt.Sprintf("%d min %d s", s/60, s%60)
+}
+
+// Drift writes how far a clock is off: "+0,412 ms", "−1,20 ms", "–" when nobody knows.
+func Drift(ms *float64) string {
+	switch {
+	case ms == nil:
+		return "–"
+	case *ms < 0:
+		return "−" + Milliseconds(*ms)
+	}
+	return "+" + Milliseconds(*ms)
+}
+
+// Millions writes numbers in full up to a million: "41.230", "1,2 Mio.".
+func Millions(n int64) string {
+	if n >= 1e6 {
+		return Number(float64(n)/1e6, 1) + " Mio."
+	}
+	return Count(n)
 }

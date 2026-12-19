@@ -52,7 +52,7 @@ func start(t *testing.T, env map[string]string) *browser {
 	st, err := store.Open(cfg.Database, crypt, map[string]any{
 		"maintenance_time": "03:30", "backup_keep": 7, "idle_logout_minutes": 60, "proxy_certs_gid": 2001, "maintenance_last_run": "",
 		"automation_base_domain": "", "automation_proxy": true, "automation_uptime": true, "automation_dns": true,
-		"automation_public_ip": "", "automation_lan_ip": "192.0.2.10", "app_update_policy": "notify", "core_update_policy": "notify",
+		"automation_public_ip": "", "automation_lan_ip": "192.0.2.10", "app_update_policy": "notify", "core_update_policy": "notify", "uptime_public_url": "",
 	})
 	if err != nil {
 		t.Fatal(err)

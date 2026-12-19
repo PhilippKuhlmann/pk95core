@@ -450,7 +450,7 @@ func (s *Service) LinkStatusPages(ctx context.Context) (*Link, error) {
 		return l, err
 	}
 	if ip != "" {
-		l.Target = "http://" + net.JoinHostPort(ip, strconv.Itoa(s.statusPort()))
+		l.Target = "http://" + net.JoinHostPort(ip, strconv.Itoa(s.StatusPort()))
 	}
 	enabled, waiting := false, false
 	proxy, err := s.app(ctx, "proxy", "automation_proxy")
@@ -477,8 +477,8 @@ func (s *Service) LinkStatusPages(ctx context.Context) (*Link, error) {
 		} else if err == nil {
 			enabled, _ = host["enabled"].(bool)
 			waiting = !enabled
-			if fmt.Sprint(host["upstream_host"]) != ip || fmt.Sprint(host["upstream_port"]) != strconv.Itoa(s.statusPort()) {
-				err = changeHost(ctx, proxy, l.HostID, host, map[string]any{"scheme": "http", "upstream_host": ip, "upstream_port": s.statusPort()})
+			if fmt.Sprint(host["upstream_host"]) != ip || fmt.Sprint(host["upstream_port"]) != strconv.Itoa(s.StatusPort()) {
+				err = changeHost(ctx, proxy, l.HostID, host, map[string]any{"scheme": "http", "upstream_host": ip, "upstream_port": s.StatusPort()})
 			}
 		}
 		if err != nil {
@@ -555,8 +555,8 @@ func (s *Service) whyNoProxy(ctx context.Context) (string, error) {
 	return "Ohne PK95 Proxy (oder mit abgeschalteter Automatik) gibt es keinen Proxy-Host.", nil
 }
 
-// statusPort is the port Uptime publishes for its status pages.
-func (s *Service) statusPort() int {
+// StatusPort is the port Uptime publishes for its status pages.
+func (s *Service) StatusPort() int {
 	if app := s.apps.Catalog().Find("uptime"); app != nil {
 		if port, _ := strconv.Atoi(app.Env["PUBLIC_PORT"]); port > 0 {
 			return port

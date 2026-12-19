@@ -4,10 +4,14 @@ import (
 	"context"
 	"crypto/md5"
 	"encoding/hex"
+	"fmt"
 	"io"
 	"maps"
+	"time"
 
 	"github.com/a-h/templ"
+
+	"pk95core/internal/format"
 )
 
 // When, With and Text are for the pages.
@@ -121,6 +125,36 @@ type Option struct {
 	Group string `json:"group,omitempty"`
 }
 
+// LabelOf is the label of a value, the value itself when it is not in the list.
+func LabelOf(list []Option, value string) string {
+	for _, o := range list {
+		if o.Value == value {
+			return o.Label
+		}
+	}
+	return value
+}
+
+// Plain are options that are their own labels.
+func Plain(values ...string) []Option {
+	out := make([]Option, len(values))
+	for i, v := range values {
+		out[i] = Option{Value: v, Label: v}
+	}
+	return out
+}
+
+// T is a field of a form with label and help.
+type T struct {
+	Model, ID, Label, Help, Type, Class string
+	Required, Mono                      bool
+	Live                                bool // the page follows each change at once
+	Badge, Below                        templ.Component
+	Attrs                               A
+}
+
+func (t T) model() string { return when(t.Live, "wire:model.live", "wire:model") }
+
 // C is a dropdown with a search field.
 type C struct {
 	Model, Label, Placeholder, Class string
@@ -188,4 +222,70 @@ func pillOf(status string) pill {
 		return p
 	}
 	return pill{label: status, class: pillGray}
+}
+
+// S are buttons of which one is chosen: a period, a kind.
+type S struct {
+	Label   string // for screen readers
+	Action  string // called with the value, or
+	Model   string // the field that gets the value
+	Active  string
+	Options []Option
+	Plain   bool // the values are numbers or true and false
+	Chips   bool // single buttons instead of one bar
+	Small   bool
+	Button  string // more classes of every button
+	Class   string
+}
+
+func (s S) call(value string) string {
+	if !s.Plain {
+		value = js(value)
+	}
+	if s.Action != "" {
+		return s.Action + "(" + value + ")"
+	}
+	return "$set(" + js(s.Model) + ", " + value + ")"
+}
+
+func (s S) button(on bool) string {
+	size, look, color := "px-3 py-1 text-sm", "rounded-md", "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
+	if s.Small {
+		size = "px-2.5 py-1 text-xs max-sm:min-h-9"
+	}
+	if s.Chips {
+		size, look = "px-3 py-1.5 text-sm", "rounded-lg border transition-colors"
+		color = "border-gray-200 bg-white text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+		if s.Small {
+			size = "px-2.5 py-1 text-xs"
+		}
+	}
+	if on {
+		color = when(s.Chips, "border-cerulean-600 ", "") + "bg-cerulean-600 text-white"
+	}
+	return cls(look, size, s.Button, color)
+}
+
+// tones are the colors of a Tag.
+var tones = map[string]string{
+	"green":  "bg-green-100 text-green-800 dark:bg-green-900/60 dark:text-green-100",
+	"blue":   "bg-cerulean-100 text-cerulean-800 dark:bg-cerulean-900/60 dark:text-cerulean-100",
+	"amber":  "bg-amber-100 text-amber-900 dark:bg-amber-900/60 dark:text-amber-100",
+	"rose":   "bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-100",
+	"gray":   "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200",
+	"violet": "bg-violet-100 text-violet-800 dark:bg-violet-900/70 dark:text-violet-100",
+}
+
+func Tone(name string) string { return tones[name] }
+
+// ticking is the script of a clock that started at now.
+func ticking(now time.Time) string {
+	return fmt.Sprintf(`{
+        d: %d - Date.now(),
+        t: '%s',
+        timer: null,
+        tick() { this.t = new Date(Date.now() + this.d).toLocaleTimeString('de-DE', { timeZone: '%s', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) },
+        init() { this.tick(); this.timer = setInterval(() => this.tick(), 1000) },
+        destroy() { clearInterval(this.timer) },
+    }`, now.UnixMilli(), format.Clock(now), format.Zone)
 }

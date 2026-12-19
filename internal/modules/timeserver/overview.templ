@@ -1,0 +1,213 @@
+package timeserver
+
+import (
+	"pk95core/internal/chart"
+	"pk95core/internal/format"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+	"slices"
+	"time"
+)
+
+const (
+	cardTitle = "font-DINPro-bold text-gray-900 dark:text-gray-100"
+	caption   = "text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400"
+	small     = "mt-2 space-y-0.5 text-xs text-gray-500 dark:text-gray-400"
+)
+
+// warningList shows what PK95 Time noticed, with a link to the page that deals with it. only = these
+// codes, nil = all.
+templ warningList(p *modules.Page, list []warning, only []string, here string) {
+	{{
+	shown := slices.DeleteFunc(slices.Clone(list), func(w warning) bool { return only != nil && !slices.Contains(only, w.Code) })
+	}}
+	if len(shown) > 0 {
+		@ui.Panel(ui.P{Flat: true, Class: "m-3 p-4", Attrs: ui.A{"data-warnings": true, "wire:key": "warnings"}}) {
+			<ul class="space-y-2">
+				for _, w := range shown {
+					{{ page, link := w.page() }}
+					<li class="flex flex-wrap items-start gap-x-2 gap-y-1 text-sm" data-warning={ w.Code }>
+						@ui.Icon(ui.I{Name: "warn", Class: "mt-0.5 h-4 w-4 shrink-0 " + ui.When(w.Level == "critical", "text-rose-600 dark:text-rose-400", "text-amber-600 dark:text-amber-400"), Stroke: "2"})
+						<span class="min-w-0 flex-1 basis-56 text-gray-800 dark:text-gray-200">{ ui.When(w.Message == "", w.Code, w.Message) }</span>
+						if page != "" && page != here {
+							<a href={ templ.URL(p.Link(page)) } wire:navigate class="ml-6 shrink-0 text-sm font-medium text-cerulean-700 hover:underline sm:ml-0 dark:text-cerulean-300">{ link }</a>
+						}
+					</li>
+				}
+			</ul>
+		}
+	}
+}
+
+templ overviewView(p *overview) {
+	<div
+		if !p.unconfigured() {
+			wire:poll.30s
+		}
+	>
+		@ui.Header(p.Env, ui.H{Title: "Übersicht", Logo: p.App, Sub: ui.Text("Zeitserver (NTP) für das LAN: wie gut die Uhr abgeglichen ist und ob der Server antwortet.")})
+		@modules.Silent(app, p.failed)
+		if st := p.status; st != nil {
+			@warningList(&p.Page, st.Warnings, nil, "overview")
+			if p.unconfigured() {
+				@ui.Panel(ui.P{Class: "m-3 max-w-3xl", Attrs: ui.A{"data-setup": true, "wire:key": "setup"}}) {
+					<div class="text-lg font-CoconPro text-gray-900 dark:text-gray-100">Zeitserver einrichten</div>
+					<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+						PK95 Time beantwortet NTP-Anfragen auf einer eigenen IP-Adresse im LAN, nicht auf der des LXC: Port 123 des LXC
+						kann schon belegt sein (etwa vom chrony in PK95 AD). Bis die Adresse steht, gleicht PK95 Time nur die Uhr ab.
+					</p>
+					if p.netFailed != nil {
+						@ui.Callout(ui.Note{Title: "Die Netzwerkdaten fehlen", Warn: true, Class: "mt-4"}) {
+							{ p.netFailed.Text }
+						}
+					} else {
+						<div class="mt-4">
+							@networkForm(&p.wizard, "setup", "Zeitserver einrichten", "")
+						</div>
+					}
+				}
+			}
+			<div class="m-3 grid grid-cols-1 gap-3 md:grid-cols-3" wire:key="state">
+				@syncCard(p)
+				@clockCard(p)
+				@serverCard(p)
+			</div>
+			@modules.Info("mx-3", ui.A{"data-clock-note": true, "wire:key": "clock-note"}) {
+				PK95 Time stellt die Uhr nicht (chronyd läuft mit <span class="font-mono">-x</span>, ein LXC darf die Uhr nicht setzen): Die Uhr stellt der
+				Proxmox-Host. PK95 Time misst sie gegen die Zeitquellen und gibt die korrigierte Zeit weiter. Die Abweichung zeigt also, wie gut der Proxmox-Host
+				seine Uhr hält.
+			}
+			@offsetCard(p)
+		}
+	</div>
+}
+
+templ syncCard(p *overview) {
+	{{
+	s, chronyd := p.status.Sync, p.status.Chronyd
+	state := syncStates.of(s.State)
+	}}
+	@ui.Panel(ui.P{Attrs: ui.A{"data-sync": true}}) {
+		<div class="flex items-start justify-between gap-2">
+			<span class={ caption }>Synchronisation</span>
+			@ui.Tag(state.label, state.tone, ui.A{"data-sync-state": s.State})
+		</div>
+		<p class="mt-2 text-lg font-medium break-all text-gray-900 dark:text-gray-100" data-reference>{ ui.When(s.Reference == "", "Keine Referenz", s.Reference) }</p>
+		if s.ReferenceIP != "" && s.ReferenceIP != s.Reference {
+			<p class="font-mono text-xs text-gray-500 dark:text-gray-400">{ s.ReferenceIP }</p>
+		}
+		<dl class={ small }>
+			<div>Stratum { stratum(s.Stratum) } · Schaltsekunde: { ui.LabelOf(leaps, s.Leap) }</div>
+			if s.LastSync != 0 {
+				<div data-tip={ when(s.LastSync) }>Letzter Abgleich: { ago(s.LastSync, p.Now()) }</div>
+			} else {
+				<div>Letzter Abgleich: noch keiner</div>
+			}
+			if s.Since != 0 {
+				<div data-tip={ when(s.Since) }>In diesem Zustand seit { ago(s.Since, p.Now()) }</div>
+			}
+			<div>chronyd { ui.LabelOf(chronydStates, chronyd.State) }{ ui.When(chronyd.Version != "", " · Version "+chronyd.Version, "") }</div>
+		</dl>
+		if chronyd.LastExit != "" && chronyd.State != "running" {
+			<p class="mt-2 text-xs text-rose-700 dark:text-rose-300">Zuletzt beendet: { chronyd.LastExit }</p>
+		}
+	}
+}
+
+templ clockCard(p *overview) {
+	{{ s := p.status.Sync }}
+	@ui.Panel(ui.P{Attrs: ui.A{"data-clock": true}}) {
+		<div class="flex items-start justify-between gap-2">
+			<span class={ caption }>Uhr des Proxmox-Hosts</span>
+			if p.skew != nil {
+				@ui.Clock(p.Now().Add(time.Duration(*p.skew)*time.Millisecond), "text-sm font-DINPro-bold text-gray-900 dark:text-gray-100")
+			}
+		</div>
+		<p class="mt-2 text-lg font-DINPro-bold text-gray-900 tabular-nums dark:text-gray-100" data-offset>
+			{ format.Drift(s.Offset) }
+			<span class="text-sm font-normal text-gray-500 dark:text-gray-400">Abweichung</span>
+		</p>
+		<dl class={ small }>
+			<div>Schwankung (RMS) { format.Milliseconds(s.RMS) }</div>
+			<div>Frequenz { ppm(s.Frequency) }</div>
+			if p.skew != nil {
+				<div data-skew>Uhr der App gegenüber PK95 Core: { format.Drift(p.skew) }</div>
+			}
+		</dl>
+	}
+}
+
+templ serverCard(p *overview) {
+	{{
+	s := p.status.Server
+	state := serverStates.of(s.State)
+	}}
+	@ui.Panel(ui.P{Attrs: ui.A{"data-server": true}}) {
+		<div class="flex items-start justify-between gap-2">
+			<span class={ caption }>Zeitserver</span>
+			@ui.Tag(state.label, state.tone, ui.A{"data-server-state": s.State})
+		</div>
+		<ul class="mt-2 space-y-1.5 text-sm">
+			@serverAddress("IPv4", s.IPv4)
+			@serverAddress("IPv6", s.IPv6)
+		</ul>
+		if s.Message != "" {
+			<p class="mt-2 text-xs text-gray-600 dark:text-gray-300" data-server-message>{ s.Message }</p>
+		}
+		<dl class={ small }>
+			if s.IPMode != "" && !p.unconfigured() {
+				<div>{ ui.When(s.IPMode == existing, "Adresse aus Proxmox", "Adresse von PK95 Time angelegt") }{ ui.When(s.Interface != "", " · "+s.Interface, "") }</div>
+			}
+		</dl>
+		if s.State == "port_in_use" {
+			<p class="mt-2 text-xs text-amber-800 dark:text-amber-300" data-port-hint>
+				Meist hält ein anderes chrony Port 123 auf allen Adressen (0.0.0.0:123), etwa das von PK95 AD. Es darf nur die Adresse des
+				Domänencontrollers binden oder gar keinen Server-Port (<span class="font-mono">port 0</span>).
+			</p>
+		}
+	}
+}
+
+templ serverAddress(name string, a *address) {
+	if a != nil && a.Address != "" {
+		<li data-address={ name }>
+			<span class="inline-flex items-center gap-1.5">
+				<span class={ "h-2 w-2 shrink-0 rounded-full", ui.When(a.Listening, "bg-green-500", "bg-rose-500") } data-tip={ a.state() }></span>
+				<span class="text-xs text-gray-500 dark:text-gray-400">{ name }</span>
+			</span>
+			@ui.Copy(a.Address, "", "font-mono break-all text-gray-900 dark:text-gray-100")
+			if a.Error != "" {
+				<p class="text-xs text-rose-700 dark:text-rose-300" data-address-error>{ a.Error }</p>
+			}
+		</li>
+	}
+}
+
+templ offsetCard(p *overview) {
+	@ui.Panel(ui.P{Class: "m-3", Attrs: ui.A{"data-offset-history": true, "wire:key": "history"}}) {
+		<div class="flex flex-wrap items-center justify-between gap-2">
+			<div class={ cardTitle }>Abweichung im Zeitverlauf</div>
+			@ui.Segments(ui.S{Label: "Zeitraum", Action: "setRange", Active: p.Range, Options: periods})
+		</div>
+		if p.statFailed != nil {
+			<p class="mt-2 text-sm text-amber-800 dark:text-amber-300">{ p.statFailed.Text }</p>
+		} else if len(p.offsets) == 0 {
+			<p class="mt-2 text-sm text-gray-500 dark:text-gray-400">Noch keine Messwerte.</p>
+		} else {
+			{{ c := p.chart() }}
+			<svg viewBox={ "0 0 " + chart.N(c.Width) + " " + chart.N(c.Height) } class="mt-3 w-full text-gray-400" role="img" aria-label="Abweichung der Uhr im Zeitverlauf" data-offset-chart>
+				@modules.Axes(&c.Chart, signed)
+				<path d={ c.Path } fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" class="stroke-cerulean-500"></path>
+				for i, o := range p.offsets {
+					<g class="group" data-tip={ o.tip(p.Range) }>
+						@modules.Slot(&c.Chart, c.Bars[i])
+						if o.own() {
+							<circle cx={ chart.N(c.Points[i].X) } cy={ chart.N(c.Points[i].Y) } r="3" class="fill-amber-500" pointer-events="none"></circle>
+						}
+					</g>
+				}
+			</svg>
+			<p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Positiv: die Uhr des Proxmox-Hosts geht vor. Orange Punkte: ohne Zeitquelle (lokale Uhr oder nicht synchron).</p>
+		}
+	}
+}

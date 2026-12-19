@@ -1,0 +1,309 @@
+package timeserver
+
+import (
+	"fmt"
+	"pk95core/internal/automation"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+	"strings"
+)
+
+templ setupView(p *setup) {
+	<div>
+		@ui.Header(p.Env, ui.H{Title: "Clients einrichten", Logo: p.App, Sub: ui.Text("So holen sich Rechner, Server und Router die Zeit von PK95 Time.")})
+		@modules.Silent(app, p.failed)
+		if i := p.info; i != nil {
+			if !i.Ready {
+				@ui.Callout(ui.Note{Title: "Der Zeitserver antwortet noch nicht", Warn: true, Class: "m-3", Actions: toOverview(p), Attrs: ui.A{"data-not-ready": true}}) {
+					{ ui.When(i.Message == "", "Der Zeitserver beantwortet noch keine Anfragen.", i.Message) }
+				}
+			} else {
+				@addressPanel(p, i)
+				@hostNote()
+				@containerNote(p)
+				<div class="grid grid-cols-1 xl:grid-cols-2">
+					@instructions(p, i, i.address())
+				</div>
+			}
+		}
+	</div>
+}
+
+templ toOverview(p *setup) {
+	@ui.LinkButton(p.Link("overview"), ui.B{Size: "sm", Attrs: ui.A{"wire:navigate": true}}) {
+		Zur Übersicht
+	}
+}
+
+templ addressPanel(p *setup, i *setupInfo) {
+	@ui.Panel(ui.P{Class: "m-3", Attrs: ui.A{"data-server-address": true}}) {
+		<div class={ cardTitle }>Adresse des Zeitservers</div>
+		<dl class="mt-2 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
+			if i.DNSName != "" {
+				@entry("DNS-Name") {
+					@ui.Copy(i.DNSName, "", "font-mono")
+				}
+			}
+			@entry("IPv4") {
+				@ui.Copy(i.IPv4, "", "font-mono")
+			}
+			if i.IPv6 != "" {
+				@entry("IPv6") {
+					@ui.Copy(i.IPv6, "", "font-mono")
+				}
+			}
+			<dt class="text-gray-500 dark:text-gray-400">Port</dt>
+			<dd class="font-mono">{ fmt.Sprintf("%d/udp", i.Port) }</dd>
+			<dt class="text-gray-500 dark:text-gray-400">Erlaubte Netze</dt>
+			<dd class="font-mono text-xs" data-allow>{ ui.When(len(i.Allow) == 0, "–", strings.Join(i.Allow, ", ")) }</dd>
+		</dl>
+		<p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+			Nur Clients aus den erlaubten Netzen bekommen eine Antwort (<a href={ templ.URL(p.Link("settings")) } wire:navigate class={ modules.Inline }>Einstellungen</a>).
+			In den Anleitungen steht { ui.When(i.DNSName != "", "der DNS-Name", "die IPv4-Adresse") }
+			if i.IPv6 != "" {
+				; statt dessen geht auch die IPv6-Adresse <span class="font-mono">{ i.IPv6 }</span>
+			}
+			.
+			if i.DNSName == "" {
+				Mit einem DNS-Namen (Einstellungen → Netzwerk) lassen sich die Clients später leichter umziehen.
+			}
+		</p>
+		if i.Synchronized != nil && !*i.Synchronized {
+			<p class="mt-2 text-sm text-amber-800 dark:text-amber-300" data-not-synced>
+				PK95 Time ist gerade nicht mit einer Zeitquelle synchron (Stratum { fmt.Sprint(i.Stratum) }). Clients bekommen trotzdem eine Antwort, aber keine verlässliche.
+			</p>
+		}
+		if p.dns != nil {
+			@dnsPanel(i, p.dns)
+		}
+	}
+}
+
+templ entry(label string) {
+	<dt class="text-gray-500 dark:text-gray-400">{ label }</dt>
+	<dd>
+		{ children... }
+	</dd>
+}
+
+// look is how a record is told apart (data-dns-state), with the tag that says who looks after it.
+func look(r automation.TimeRecord) (state, text, tone, tip string) {
+	switch {
+	case r.State == "ok" && !r.Adoptable:
+		return "ok", "von Core gepflegt", "green", ""
+	case r.State == "ok":
+		return "foreign", "vorhanden, nicht von Core", "gray", "Der Eintrag stimmt, wurde aber nicht von Core angelegt: Ändert sich die Adresse, passt Core ihn nicht an"
+	case r.State == "other":
+		return r.State, "anderer Eintrag: " + r.Found, "amber", ""
+	case r.Found != "":
+		return r.State, "zeigt noch auf " + r.Found, "gray", ""
+	}
+	return r.State, "fehlt", "gray", ""
+}
+
+func tip(text string) ui.A {
+	if text == "" {
+		return nil
+	}
+	return ui.A{"data-tip": text}
+}
+
+// dnsPanel shows the records of the name in PK95 DNS.
+templ dnsPanel(i *setupInfo, r *automation.TimeDNS) {
+	<div class="mt-4 rounded-lg border border-gray-200 p-3 text-sm dark:border-gray-700" data-dns data-dns-sync={ r.State }>
+		<div class="flex flex-wrap items-center gap-2 font-medium text-gray-900 dark:text-gray-100">
+			DNS-Eintrag in PK95 DNS
+			if r.State == automation.TimeOK && !foreign(r) {
+				@ui.Tag("automatisch", "violet", tip("Core legt den Eintrag an und passt ihn an, wenn sich Adresse oder Name von PK95 Time ändern"))
+			}
+		</div>
+		switch r.State {
+			case automation.TimeOff:
+				<p class="mt-1 text-gray-600 dark:text-gray-300">
+					Lokale DNS-Einträge sind unter
+					<a href={ templ.URL("/automation") } wire:navigate class={ modules.Inline }>Automatik</a> ausgeschaltet. Core legt für { i.DNSName } keinen Eintrag an.
+				</p>
+			case automation.TimeDNSStopped, automation.TimeNoDNS:
+				<p class="mt-1 text-gray-600 dark:text-gray-300">PK95 DNS läuft gerade nicht. Core legt den Eintrag an, sobald DNS wieder läuft.</p>
+			case automation.TimeError:
+				<p class="mt-1 text-amber-800 dark:text-amber-300">{ r.Message }</p>
+			default:
+				if len(r.Records) > 0 {
+					@dnsRecords(i, r)
+				}
+		}
+	</div>
+}
+
+templ dnsRecords(i *setupInfo, r *automation.TimeDNS) {
+	<ul class="mt-1 space-y-0.5">
+		for _, rec := range r.Records {
+			{{ state, text, tone, hint := look(rec) }}
+			<li class="flex flex-wrap items-center gap-2" data-dns-record={ rec.Type } data-dns-state={ state }>
+				<span class="font-mono">{ rec.Type } { i.DNSName } → { rec.Value }</span>
+				@ui.Tag(text, tone, tip(hint))
+			</li>
+		}
+	</ul>
+	if r.State == automation.TimeMissing {
+		@ui.Button(ui.B{Type: "button", Size: "sm", Class: "mt-2", Label: "Jetzt abgleichen", Attrs: ui.A{"wire:click": "syncDns", "wire:loading.attr": "disabled", "wire:target": "syncDns", "data-sync-dns": true}})
+	}
+	if foreign(r) {
+		<p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+			Diesen Eintrag hat nicht Core angelegt. Übernimmt Core ihn, zeigt er auf { i.IPv4 }{ ui.When(i.IPv6 != "", " bzw. "+i.IPv6, "") } und folgt künftig der Adresse von PK95 Time.
+		</p>
+		@ui.Button(ui.B{Type: "button", Size: "sm", Class: "mt-2", Label: "Von Core pflegen lassen", Attrs: ui.A{"wire:click": "adoptDns", "wire:loading.attr": "disabled", "wire:target": "adoptDns", "data-adopt-dns": true}})
+	} else if r.State == automation.TimeConflict {
+		<p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+			Einen vorhandenen Eintrag ändert Core nicht; das geht unter <a href={ templ.URL(modules.Link("dns", "records")) } wire:navigate class={ modules.Inline }>PK95 DNS → DNS-Einträge</a>.
+		</p>
+	}
+}
+
+// hostNote: the Proxmox host that runs PK95 Time keeps its own sources, because it is the clock.
+templ hostNote() {
+	<div class="m-3 flex gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-100" data-proxmox-warning>
+		@ui.Icon(ui.I{Name: "warn", Class: "mt-0.5 h-5 w-5 shrink-0", Stroke: "2"})
+		<div>
+			<div class="font-DINPro-bold">Die eine Ausnahme: der Proxmox-Host, auf dem PK95 Time läuft</div>
+			<p class="mt-1">
+				Für alle anderen Geräte ist PK95 Time der Zeitserver. Dieser eine Host aber behält seine eigenen Quellen (PTB oder Pool), denn
+				<strong>er ist die Uhr</strong>: PK95 Time läuft als Container auf ihm und hat keine eigene Uhr. Es nimmt die Uhrzeit des Hosts,
+				prüft sie gegen die PTB und verteilt sie im Netz.
+			</p>
+			<ol class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs" data-time-chain>
+				<li class="rounded bg-white/70 px-2 py-0.5 dark:bg-gray-900/40">PTB / NTP-Pool</li>
+				<li aria-hidden="true">→</li>
+				<li class="rounded bg-white/70 px-2 py-0.5 font-medium dark:bg-gray-900/40">Proxmox-Host (stellt die Uhr)</li>
+				<li aria-hidden="true">→</li>
+				<li class="rounded bg-white/70 px-2 py-0.5 font-medium dark:bg-gray-900/40">PK95 Time (verteilt sie)</li>
+				<li aria-hidden="true">→</li>
+				<li class="rounded bg-white/70 px-2 py-0.5 dark:bg-gray-900/40">PCs, VMs, PK95 AD, Router …</li>
+			</ol>
+			<p class="mt-2">
+				Holte sich der Host seine Zeit bei PK95 Time, bekäme er nur seine eigene Uhrzeit zurück, und niemand würde sie mehr korrigieren.
+				Weitere Proxmox-Hosts, auf denen PK95 Time nicht läuft, dürfen PK95 Time ganz normal nutzen.
+			</p>
+		</div>
+	</div>
+}
+
+// containerNote: LXC containers share the clock of the host, so there is nothing to set up.
+templ containerNote(p *setup) {
+	<div class="m-3 flex gap-3 rounded-xl border border-cerulean-200 bg-cerulean-50 p-4 text-sm text-cerulean-900 dark:border-cerulean-800 dark:bg-cerulean-900/20 dark:text-cerulean-100" data-lxc-note>
+		@ui.Icon(ui.I{Name: "info", Class: "mt-0.5 h-5 w-5 shrink-0", Stroke: "2"})
+		<div>
+			<div class="font-DINPro-bold">LXC-Container auf Proxmox: nichts einrichten</div>
+			<p class="mt-1">
+				Container teilen sich die Uhr mit dem Proxmox-Host und dürfen sie nicht stellen. Sie haben die Zeit des Hosts automatisch.
+				chrony und systemd-timesyncd starten in einem Container deshalb gar nicht
+				(<span class="font-mono">ConditionCapability=CAP_SYS_TIME was not met</span> bzw. <span class="font-mono">ConditionVirtualization=!container</span>) – das ist kein Fehler.
+				Wie genau die Uhr ist, hängt allein am Host; seine Abweichung zeigt die <a href={ templ.URL(p.Link("overview")) } wire:navigate class="font-medium underline">Übersicht</a>.
+			</p>
+			<p class="mt-1">Einrichten lohnt sich bei Geräten mit eigener Uhr: virtuelle Maschinen, PCs, Server, NAS, Router, Drucker.</p>
+		</div>
+	</div>
+}
+
+const (
+	intro    = "mt-1 text-sm text-gray-600 dark:text-gray-300"
+	footnote = "mt-2 text-xs text-gray-500 dark:text-gray-400"
+	aside    = "mt-1 text-xs text-gray-500 dark:text-gray-400"
+	strong   = "font-medium text-cerulean-700 hover:underline dark:text-cerulean-300"
+)
+
+templ system(id, title string) {
+	@ui.Panel(ui.P{Class: "m-3", Attrs: ui.A{"data-setup-os": id}}) {
+		<div class={ cardTitle }>{ title }</div>
+		{ children... }
+	}
+}
+
+templ instructions(p *setup, i *setupInfo, addr string) {
+	@system("windows", "Windows (einzelner Rechner)") {
+		<p class={ intro }>In einer Eingabeaufforderung als Administrator:</p>
+		@ui.Command(`w32tm /config /manualpeerlist:"`+addr+`,0x8" /syncfromflags:manual /reliable:no /update`+"\nw32tm /resync", "")
+		@ui.Command("w32tm /query /status", "Prüfen (Quelle muss "+addr+" sein):")
+		<p class={ footnote }>Der Dienst „Windows-Zeitgeber“ (w32time) muss laufen; sonst vorher <span class="font-mono">net start w32time</span>.</p>
+	}
+	@system("windows-domain", "Windows in einer Domäne") {
+		<p class={ intro }>
+			Domänenmitglieder holen ihre Zeit vom Domänencontroller, nicht von einem eigenen Server: An ihnen nichts ändern. Den Domänencontroller
+			mit der Rolle PDC-Emulator auf PK95 Time stellen, die anderen DCs und alle Mitglieder folgen ihm.
+		</p>
+		if p.ad {
+			<p class="mt-2 text-sm text-gray-700 dark:text-gray-200" data-ad-hint>
+				Mit PK95 AD: unter
+				<a href={ templ.URL(modules.Link("ad", "domain")) } wire:navigate class={ modules.Inline }>PK95 AD → Domäne → Uhrzeit</a> auf „PK95 Time übernehmen“ klicken (oder <span class="font-mono">{ i.IPv4 }</span> von Hand eintragen). Der DC gibt die Zeit signiert an die Domänenmitglieder weiter.
+			</p>
+		}
+		@ui.Command(`w32tm /config /manualpeerlist:"`+addr+`,0x8" /syncfromflags:manual /reliable:yes /update`+"\nw32tm /resync /rediscover", "Auf einem Windows-PDC-Emulator:")
+		<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
+			Oder per Gruppenrichtlinie, nur für den PDC-Emulator (etwa mit einem WMI-Filter): „Computerkonfiguration → Administrative Vorlagen → System →
+			Windows-Zeitdienst → Zeitanbieter → Windows-NTP-Client konfigurieren“ mit NtpServer <span class="font-mono">{ addr },0x8</span> und Type NTP.
+		</p>
+	}
+	@system("chrony", "Linux mit chrony") {
+		<p class={ intro }>Eine eigene Quellen-Datei anlegen, dann die Quellen neu laden:</p>
+		@ui.Command("server "+addr+" iburst", "/etc/chrony/sources.d/pk95.sources")
+		@ui.Command("chronyc reload sources\nchronyc sources", "")
+		<p class={ footnote }>
+			Soll nur PK95 Time gelten, die <span class="font-mono">pool</span>-Zeilen in <span class="font-mono">/etc/chrony/chrony.conf</span> auskommentieren. Auf Red Hat und Fedora steht die Zeile in <span class="font-mono">/etc/chrony.conf</span>.
+		</p>
+	}
+	@system("timesyncd", "Linux mit systemd-timesyncd") {
+		@timesyncd(p, addr)
+	}
+	@system("macos", "macOS") {
+		<p class={ intro }>Im Terminal (oder Systemeinstellungen → Allgemein → Datum & Uhrzeit → Quelle):</p>
+		@ui.Command("sudo systemsetup -setnetworktimeserver "+addr+"\nsudo systemsetup -setusingnetworktime on", "")
+	}
+	@system("fritzbox", "FRITZ!Box") {
+		<p class={ intro }>
+			Heimnetz → Netzwerk → Netzwerkeinstellungen → Zeitsynchronisation: als Zeitserver
+			@ui.Copy(i.IPv4, "", "font-mono")
+			eintragen (die IPv4-Adresse, die FRITZ!Box kennt interne Namen meist nicht). Optional „FRITZ!Box als Zeitserver im Heimnetz bereitstellen“
+			ausschalten, damit die Geräte PK95 Time direkt fragen.
+		</p>
+	}
+	@system("dhcp", "DHCP-Option 42 (NTP-Server)") {
+		<p class={ intro }>
+			Der DHCP-Server kann die Adresse an alle Geräte verteilen. Option 42 enthält nur IP-Adressen:
+			@ui.Copy(i.IPv4, "", "font-mono")
+			{ ". " }
+			Windows wertet die Option nicht aus, Linux (NetworkManager, systemd-networkd) und viele Geräte schon.
+		</p>
+		@ui.Command("dhcp-option=42,"+i.IPv4, "dnsmasq (z. B. Pi-hole):")
+	}
+}
+
+// timesyncd: the time service of Debian, Ubuntu, Raspberry Pi OS and Arch.
+templ timesyncd(p *setup, addr string) {
+	<p class={ intro }>Der Zeitdienst vieler Debian-, Ubuntu- und Raspberry-Pi-Systeme. Die Einstellung kommt in eine eigene Datei, damit ein Paket-Update sie nicht überschreibt.</p>
+	<ol class="mt-3 space-y-3 text-sm text-gray-700 dark:text-gray-200">
+		<li data-step="1">
+			<span class="font-medium">1. Einstellung anlegen</span>
+			@ui.Command("sudo mkdir -p /etc/systemd/timesyncd.conf.d\nprintf '[Time]\\nNTP="+addr+"\\nFallbackNTP=de.pool.ntp.org\\n' | sudo tee /etc/systemd/timesyncd.conf.d/pk95.conf", "")
+			<p class={ aside }><span class="font-mono">FallbackNTP</span> greift nur, wenn PK95 Time nicht erreichbar ist. Soll ausschließlich PK95 Time gelten, die Zeile weglassen.</p>
+		</li>
+		<li data-step="2">
+			<span class="font-medium">2. Einschalten und neu starten</span>
+			@ui.Command("sudo timedatectl set-ntp true\nsudo systemctl restart systemd-timesyncd", "")
+		</li>
+		<li data-step="3">
+			<span class="font-medium">3. Prüfen</span>
+			@ui.Command("timedatectl timesync-status", "")
+			<p class={ aside }>
+				Bei <span class="font-mono">Server:</span> steht { addr }, <span class="font-mono">Packet count</span> ist größer als 0. Nach ein, zwei Minuten erscheint der Rechner unter <a href={ templ.URL(p.Link("clients")) } wire:navigate class={ strong }>Clients</a>.
+			</p>
+		</li>
+	</ol>
+	<div class="mt-4 border-t border-gray-100 pt-3 dark:border-gray-700" data-timesyncd-help>
+		<div class="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Wenn es nicht klappt</div>
+		<ul class="mt-1 list-disc space-y-1 pl-5 text-xs text-gray-600 dark:text-gray-300">
+			<li><strong>Kein Paket kommt an:</strong> Das Netz des Rechners muss unter <a href={ templ.URL(p.Link("settings")) } wire:navigate class={ strong }>Einstellungen</a> erlaubt sein, und keine Firewall darf UDP-Port 123 zu { addr } sperren.</li>
+			<li><strong>Auf dem Rechner läuft chrony oder ntpd:</strong> Dann ist timesyncd meist aus. Den Server dort eintragen (Abschnitt „Linux mit chrony“).</li>
+			<li><strong>Proxmox-Host:</strong> nicht umstellen, siehe Hinweis oben.</li>
+		</ul>
+	</div>
+}

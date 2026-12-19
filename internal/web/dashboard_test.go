@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"pk95core/internal/apps"
+	"pk95core/internal/format"
 	"pk95core/internal/store"
 )
 
@@ -470,9 +471,9 @@ func TestNextMaintenanceIsLocal(t *testing.T) {
 func TestNumbersOnTheTiles(t *testing.T) {
 	ms := func(v float64) *float64 { return &v }
 	for got, want := range map[string]string{
-		drift(nil): "–", drift(ms(-1.2)): "−1,20 ms", drift(ms(250)): "+250,0 ms", drift(ms(1500)): "+1,50 s", drift(ms(-125000)): "−2 min 5 s",
+		format.Drift(nil): "–", format.Drift(ms(-1.2)): "−1,20 ms", format.Drift(ms(250)): "+250,0 ms", format.Drift(ms(1500)): "+1,50 s", format.Drift(ms(-125000)): "−2 min 5 s",
 		availability(ms(100)): "100 %", availability(ms(99.99)): "99,99 %", availability(nil): "–",
-		millions(1234567): "1,2 Mio.", millions(48211): "48.211", shorten("abcdef", 3): "abc...", reached(20): "Mindestens 20 Länder erreicht", reached(1): "1 Land erreicht",
+		format.Millions(1234567): "1,2 Mio.", format.Millions(48211): "48.211", shorten("abcdef", 3): "abc...", reached(20): "Mindestens 20 Länder erreicht", reached(1): "1 Land erreicht",
 	} {
 		if got != want {
 			t.Errorf("%q statt %q", got, want)

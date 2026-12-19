@@ -1,0 +1,145 @@
+package timeserver
+
+import (
+	"pk95core/internal/automation"
+	"pk95core/internal/ui"
+)
+
+const explain = "mt-1 text-sm text-gray-500 dark:text-gray-400"
+
+templ settingsView(p *settings) {
+	<div>
+		@ui.Header(p.Env, ui.H{Title: "Einstellungen", Logo: p.App})
+		if p.Failed != "" {
+			@ui.Callout(ui.Note{Title: app + " antwortet nicht", Warn: true, Class: "m-3", Actions: again()}) {
+				{ p.Failed }
+			}
+		}
+		if p.Loaded {
+			@networkPanel(p)
+			<div class="grid grid-cols-1 xl:grid-cols-2" wire:key="sections">
+				@section("access", "Zeitserver und Zugriff", "Welche Netze die Zeit bekommen. Gesperrte Netze gehen vor erlaubten. Gilt sofort, ohne Neustart.", "saveServer('access')") {
+					@ui.Checkbox("Zeitserver eingeschaltet", "Aus: PK95 Time gleicht nur die eigene Uhr ab und beantwortet keine Anfragen (startet chronyd neu).", ui.A{"wire:model": "server.enabled"})
+					<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+						@ui.TextArea(ui.T{Model: "server.allow", ID: "tm-allow", Label: "Erlaubte Netze", Help: "Ein Netz pro Zeile (CIDR), höchstens 50. Eine einzelne Adresse gilt als /32 bzw. /128."}, 6)
+						@ui.TextArea(ui.T{Model: "server.deny", ID: "tm-deny", Label: "Gesperrte Netze", Help: "Ein Netz pro Zeile, höchstens 50."}, 6)
+					</div>
+				}
+				@section("ratelimit", "Ratenlimit", "Schützt vor Clients, die zu oft fragen. Abgewiesene Anfragen stehen unter „Clients“. Speichern startet chronyd neu.", "saveServer('ratelimit')") {
+					@ui.Checkbox("Ratenlimit eingeschaltet", "", ui.A{"wire:model": "server.ratelimit.enabled"})
+					<div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+						@number("server.ratelimit.interval", "tm-rl-int", "Abstand", "Mindestabstand im Mittel als Zweierpotenz in Sekunden, −4 bis 12 (3 = 8 s)", -4, 12, "w-32")
+						@number("server.ratelimit.burst", "tm-rl-burst", "Spitze", "Anfragen, die kurz hintereinander erlaubt sind, 1 bis 255", 1, 255, "w-32")
+						@number("server.ratelimit.leak", "tm-rl-leak", "Durchlass", "Jede 2^n-te Anfrage wird trotzdem beantwortet, 0 bis 4", 0, 4, "w-32")
+					</div>
+				}
+				@section("local", "Rückfallebene ohne Zeitquelle", "Ist keine Zeitquelle erreichbar, antwortet PK95 Time aus der eigenen Uhr, damit die Clients sich nicht auseinanderlaufen. Speichern startet chronyd neu.", "saveServer('local')") {
+					@ui.Checkbox("Aus der eigenen Uhr antworten", "Aus: ohne Zeitquelle bekommen die Clients keine Zeit.", ui.A{"wire:model": "server.local.enabled"})
+					@number("server.local.stratum", "tm-local-stratum", "Stratum", "1 bis 15, Standard 10: Clients bevorzugen jede echte Quelle.", 1, 15, "w-32")
+					@ui.Checkbox("Orphan-Modus", "Mehrere Server mit Rückfallebene einigen sich auf eine gemeinsame Zeit.", ui.A{"wire:model": "server.local.orphan"})
+				}
+				@section("settings", "Meldungen und Statistik", "Wann PK95 Time Ereignisse meldet und wie lange es Zahlen aufhebt.", "saveSettings") {
+					<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+						@number("s.min_sources", "tm-min_sources", "Mindestens erreichbare Quellen", "chrony stellt erst, wenn so viele Quellen übereinstimmen (minsources), 1 bis 5.", 1, 5, "w-32")
+						@number("s.offset_warn_ms", "tm-offset_warn_ms", "Warnung ab Abweichung", "Millisekunden, 1 bis 60000. Gilt für die Uhr des Proxmox-Hosts.", 1, 60000, "w-32")
+						@number("s.unsync_grace_minutes", "tm-unsync_grace_minutes", "„Nicht synchron“ melden nach", "Minuten ohne Zeitquelle, 1 bis 1440", 1, 1440, "w-32")
+						@number("s.source_unreachable_minutes", "tm-source_unreachable_minutes", "„Quelle nicht erreichbar“ melden nach", "Minuten ohne Antwort, 5 bis 1440", 5, 1440, "w-32")
+						@number("s.stats_days", "tm-stats_days", "Statistik aufbewahren", "Tage, 7 bis 365", 7, 365, "w-32")
+					</div>
+					@ui.Checkbox("Namen der Clients auflösen", "Rückwärtsauflösung (DNS) der Client-Adressen, eine Stunde zwischengespeichert.", ui.A{"wire:model": "s.resolve_client_names"})
+				}
+			</div>
+		}
+	</div>
+}
+
+templ again() {
+	@ui.Button(ui.B{Type: "button", Color: "gray", Attrs: ui.A{"wire:click": "retry"}}) {
+		@ui.Icon(ui.I{Name: "refresh", Class: "h-4 w-4"})
+		Erneut versuchen
+	}
+}
+
+// section is a form of its own.
+templ section(key, title, text, submit string) {
+	@ui.Panel(ui.P{Class: "m-3", Attrs: ui.A{"data-section": key}}) {
+		<div class={ cardTitle }>{ title }</div>
+		<p class={ explain }>{ text }</p>
+		<form wire:submit={ submit } class="mt-3 flex flex-col gap-4">
+			{ children... }
+			<div>
+				@ui.Button(ui.B{Label: "Speichern"})
+			</div>
+		</form>
+	}
+}
+
+templ networkPanel(p *settings) {
+	{{
+	state := serverStates.of(p.state)
+	configured := p.saved != nil && p.saved.IPv4 != ""
+	}}
+	@ui.Panel(ui.P{Class: "m-3", Attrs: ui.A{"data-section": "network", "wire:key": "network"}}) {
+		<div class="flex flex-wrap items-start justify-between gap-2">
+			<div>
+				<div class={ cardTitle }>Netzwerk</div>
+				<p class={ explain }>Die eigene Adresse, auf der PK95 Time NTP beantwortet. Ändern startet chronyd neu: ein paar Sekunden ohne Antworten.</p>
+			</div>
+			if p.state != "" {
+				@ui.Tag(state.label, state.tone, ui.A{"data-server-state": p.state})
+			}
+		</div>
+		if p.Open {
+			<div class="mt-4" wire:key="wizard">
+				@networkForm(&p.wizard, "saveAddress", "Adresse speichern", "closeWizard")
+			</div>
+		} else {
+			if configured {
+				<dl class="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-[auto_1fr]" data-network>
+					<dt class="text-gray-500 dark:text-gray-400">IPv4</dt>
+					<dd class="font-mono">{ p.saved.IPv4 }</dd>
+					<dt class="text-gray-500 dark:text-gray-400">IPv6</dt>
+					<dd class="font-mono">{ ui.When(p.saved.IPv6 == "", "–", p.saved.IPv6) }</dd>
+					<dt class="text-gray-500 dark:text-gray-400">Art</dt>
+					<dd>{ ui.When(p.saved.IPMode == existing, "In Proxmox eingerichtet", "Von PK95 Time angelegt") }{ ui.When(p.around.Interface != "", " (Schnittstelle "+p.around.Interface+")", "") }</dd>
+				</dl>
+			} else {
+				<p class="mt-3 text-sm text-amber-800 dark:text-amber-300" data-network-unconfigured>Noch keine Adresse: PK95 Time gleicht nur die Uhr ab und beantwortet keine Anfragen.</p>
+			}
+			<div class="mt-3 flex flex-wrap gap-2" wire:key="buttons">
+				@ui.Button(ui.B{Type: "button", Color: "gray", Label: ui.When(configured, "Adresse ändern", "Adresse einrichten"), Attrs: ui.A{"wire:click": "openWizard", "data-open-wizard": true}})
+				if configured {
+					@ui.Button(ui.B{Type: "button", Color: "gray", Label: "Adresse entfernen", Attrs: ui.With(ui.A{"data-remove-network": true}, ui.Ask(ui.Q{Title: "Adresse entfernen?",
+						Text: "PK95 Time beantwortet dann keine Anfragen mehr" + ui.When(p.saved.IPMode == "managed", " und nimmt "+p.saved.IPv4+" wieder von der Schnittstelle", "") + ". Die Uhr wird weiter abgeglichen.",
+						Button: "Entfernen", OK: "$wire.removeNetwork()"}))})
+				}
+			</div>
+			if configured {
+				<form wire:submit="saveDnsName" class="mt-4 flex flex-wrap items-end gap-2" data-dns-name wire:key="dns-name">
+					@ui.Field(ui.F{Label: "DNS-Name", For: "tm-dnsname", Field: "dns_name", Help: "Für die Anleitungen unter „Clients einrichten“. Leer: die IPv4-Adresse."}) {
+						@ui.Input(ui.In{Field: "dns_name", Class: "mt-1 w-full font-mono sm:w-80", Attrs: ui.A{"id": "tm-dnsname", "type": "text", "wire:model": "dnsName", "maxlength": "253",
+							"autocomplete": "off", "spellcheck": "false", "placeholder": "zeit.muster.internal"}})
+					}
+					@ui.Button(ui.B{Class: "mb-6", Label: "Speichern"})
+					if p.dns != nil && p.DNSName == p.saved.DNSName {
+						{{ text, tone, hint := badge(p.dns) }}
+						<span class={ "mb-8 inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium", ui.Tone(tone) } data-tip={ hint } data-dns-badge={ p.dns.State }>{ text }</span>
+					}
+				</form>
+			}
+		}
+	}
+}
+
+// badge says what PK95 DNS knows of the name.
+func badge(r *automation.TimeDNS) (text, tone, hint string) {
+	switch {
+	case r.State == automation.TimeOK && !foreign(r):
+		return "in PK95 DNS", "violet", "Core legt den DNS-Eintrag an und passt ihn an, wenn sich Adresse oder Name ändern"
+	case r.State == automation.TimeOK, r.State == automation.TimeConflict:
+		return "DNS: Eintrag nicht von Core", "amber", "Unter „Clients einrichten“ lässt er sich von Core übernehmen"
+	case r.State == automation.TimeOff:
+		return "DNS: Automatik aus", "gray", "Lokale DNS-Einträge sind unter Automatik ausgeschaltet"
+	}
+	return "DNS: noch nicht eingetragen", "gray", ui.When(r.Message == "", "Core trägt den Namen beim nächsten Abgleich in PK95 DNS ein", r.Message)
+}

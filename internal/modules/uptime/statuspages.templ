@@ -1,0 +1,166 @@
+package uptime
+
+import (
+	"net/url"
+	"pk95core/internal/automation"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+	"strconv"
+)
+
+templ statusPagesHead(p *statusPages) {
+	if p.Editing == "" {
+		@modules.New("Statusseite anlegen", "create")
+	}
+}
+
+templ statusPagesView(p *statusPages) {
+	<div>
+		@ui.Header(p.Env, ui.H{Title: "Statusseiten", Logo: p.App, Actions: statusPagesHead(p),
+			Sub: ui.Text("Öffentliche Seiten von PK95 Uptime unter " + p.base + "/status/<adresse>. Sie zeigen nur die Anzeigenamen, nie die Ziele.")})
+		@modules.Silent(app, p.failed)
+		if p.Editing == "" {
+			@publicAddress(p)
+		} else {
+			@statusPageModal(p)
+		}
+		if p.failed == nil && len(p.list) == 0 && p.Editing == "" {
+			<div wire:key="pages-none">
+				@ui.Empty("Noch keine Statusseite.")
+			</div>
+		}
+		if len(p.list) > 0 {
+			@ui.Panel(ui.P{Flat: true, Class: "m-3 divide-y divide-gray-100 dark:divide-gray-700", Attrs: ui.A{"wire:key": "pages"}}) {
+				for _, page := range p.list {
+					@statusPageRow(p, page)
+				}
+			}
+		}
+	</div>
+}
+
+func linkTone(state string) string {
+	switch state {
+	case automation.Active:
+		return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100"
+	case automation.PendingDNS:
+		return "bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-100"
+	}
+	return "bg-rose-100 text-rose-800 dark:bg-rose-900 dark:text-rose-100"
+}
+
+const tag = "rounded px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide"
+
+// publicAddress is the address for the links, with the state of its proxy host and DNS record.
+templ publicAddress(p *statusPages) {
+	@ui.Panel(ui.P{Class: "m-3", Attrs: ui.A{"data-public-address": true, "wire:key": "public-address"}}) {
+		<form wire:submit="savePublicUrl" class="flex flex-wrap items-start gap-3">
+			@ui.TextField(ui.T{Model: "publicUrl", ID: "sp-public", Label: "Öffentliche Adresse der Statusseiten", Class: "min-w-60 flex-1", Mono: true,
+				Help: "Seiten liegen unter <Adresse>/status/<adresse-der-seite>. Leer lassen, wenn sie nur intern sein sollen.", Attrs: ui.A{"placeholder": "https://status.example.de"}})
+			<div class="flex gap-2 sm:mt-6">
+				@ui.Button(ui.B{Label: "Speichern", Size: "feld"})
+				if p.base != "" {
+					@ui.Button(ui.B{Type: "button", Label: "Einrichten", Color: "gray", Size: "feld", Attrs: ui.A{"wire:click": "setupPublic", "wire:loading.attr": "disabled", "wire:target": "setupPublic",
+						"data-tip": "Proxy-Host und lokalen DNS-Eintrag anlegen bzw. prüfen"}})
+				}
+			</div>
+		</form>
+		if p.portClosed {
+			<p class="mt-3 flex items-start gap-1.5 text-sm text-amber-800 dark:text-amber-200" data-port-missing wire:key="port-missing">
+				@ui.Icon(ui.I{Name: "warn", Class: "mt-0.5 h-4 w-4 shrink-0", Stroke: "2"})
+				<span>
+					PK95 Uptime öffnet den Port für die Statusseiten noch nicht. Erstelle Uptime einmal neu (<a href={ templ.URL(p.Link("")) } wire:navigate class="underline">App-Details</a> → „Neu erstellen“), dann sind die Seiten über den Proxy erreichbar.
+				</span>
+			</p>
+		}
+		if p.base != "" {
+			<div class="mt-3 flex flex-wrap items-center gap-2 text-sm" wire:key="link-state">
+				if p.link != nil {
+					<span class={ tag, linkTone(p.link.State) }>{ automation.StateNames[p.link.State] }</span>
+					<span class="font-mono text-xs text-gray-600 dark:text-gray-300">{ p.link.Domain } → { p.link.Target }</span>
+				} else {
+					<span class="text-gray-600 dark:text-gray-300">Noch nicht eingerichtet: „Einrichten“ legt den Proxy-Host und den lokalen DNS-Eintrag an.</span>
+				}
+			</div>
+		}
+		if p.link != nil {
+			for _, note := range []string{p.link.Message, p.link.DNSMessage} {
+				if note != "" {
+					<p class="mt-1 text-xs text-amber-800 dark:text-amber-200">{ note }</p>
+				}
+			}
+		}
+	}
+}
+
+templ statusPageRow(p *statusPages, page statusPage) {
+	{{
+	call := "(" + ui.JS(page.ID) + ")"
+	address := p.base + "/status/" + url.PathEscape(page.Slug)
+	}}
+	<div class="flex flex-wrap items-center gap-3 px-4 py-3" wire:key={ "sp-" + page.ID }>
+		// min-w-48: on phones the buttons move to a line of their own instead of squeezing the title
+		<div class="min-w-48 flex-1">
+			<div class="flex items-center gap-2">
+				<span class="font-DINPro-bold text-gray-900 dark:text-gray-100">{ page.Title }</span>
+				if page.Enabled {
+					<span class={ tag, "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100" }>Öffentlich</span>
+				} else {
+					<span class={ tag, "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300" }>Aus</span>
+				}
+			</div>
+			<div class="font-mono text-xs text-gray-500 dark:text-gray-400">/status/{ page.Slug } · { strconv.Itoa(len(page.Monitors)) } Monitore · { ui.LabelOf(ranges, page.Range) }</div>
+			if !page.Enabled {
+				<div class="mt-1 text-xs text-gray-600 dark:text-gray-300" data-public-hint>Nicht öffentlich: In der Seite „Öffentlich erreichbar“ einschalten.</div>
+			} else if p.base == "" {
+				<div class="mt-1 text-xs text-amber-800 dark:text-amber-200" data-public-hint>Keine öffentliche Adresse eingerichtet: oben eintragen, dann gibt es hier den Link.</div>
+			}
+		</div>
+		if page.Enabled && p.base != "" {
+			<span class="flex items-center gap-1" x-data="{ copied: false }" wire:key="public">
+				@ui.LinkButton(address, ui.B{Color: "gray", Size: "sm", Attrs: ui.A{"target": "_blank", "rel": "noopener", "data-tip": address}}) {
+					@ui.Icon(ui.I{Name: "external", Class: "h-4 w-4"})
+					Öffnen
+				}
+				@ui.CopyButton("Link kopieren", ui.JS(address))
+			</span>
+		}
+		<span class="flex gap-1" wire:key="actions">
+			@ui.IconButton(ui.IB{Title: "Bearbeiten", Icon: "pencil", Attrs: ui.A{"wire:click": "edit" + call}})
+			@ui.IconButton(ui.IB{Title: "Löschen", Icon: "trash", Attrs: ui.Ask(ui.Q{Title: "Statusseite „" + page.Title + "“ löschen?",
+				Text: "Die öffentliche Adresse ist danach nicht mehr erreichbar.", Button: "Löschen", OK: "$wire.delete" + call})})
+		</span>
+	</div>
+}
+
+templ statusPageModal(p *statusPages) {
+	@ui.Modal(ui.M{Key: "page-form", Title: ui.When(p.Editing == "new", "Neue Statusseite", "Statusseite bearbeiten"), Submit: "save"}) {
+		<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+			@ui.TextField(ui.T{Model: "form.title", ID: "p-title", Label: "Titel", Required: true})
+			@ui.TextField(ui.T{Model: "form.slug", ID: "p-slug", Label: "Adresse", Help: "/status/… – Kleinbuchstaben, Ziffern, Bindestriche", Required: true, Mono: true})
+			@ui.Choice(ui.T{Model: "form.range", ID: "p-range", Label: "Zeitraum der Balken"}, ranges)
+			@ui.TextField(ui.T{Model: "form.description", ID: "p-desc", Label: "Beschreibung", Class: "md:col-span-3"})
+			<div class="md:col-span-3">
+				@ui.Checkbox("Öffentlich erreichbar", "", ui.A{"wire:model": "form.enabled"})
+			</div>
+		</div>
+		@ui.Section("Monitore auf der Seite", false)
+		@ui.FieldError("form.monitors", "mt-2", false)
+		if len(p.monitors) == 0 {
+			<div class="mt-3 text-sm text-gray-500 dark:text-gray-400">Noch keine Monitore vorhanden.</div>
+		} else {
+			<div class="mt-3 divide-y divide-gray-100 rounded-lg border border-gray-200 dark:divide-gray-700 dark:border-gray-700">
+				for _, m := range p.monitors {
+					{{ model := "form.monitors." + m.ID }}
+					<div class="grid grid-cols-1 items-center gap-2 px-3 py-2 md:grid-cols-[1fr_1fr_1fr]" wire:key={ "pm-" + m.ID }>
+						@ui.Checkbox(m.Name, "", ui.A{"wire:model.live": model + ".selected"})
+						if p.Form.Monitors[m.ID].Selected {
+							@ui.Input(ui.In{Class: "w-full text-sm", Attrs: ui.A{"type": "text", "wire:model": model + ".publicName", "placeholder": "Anzeigename"}})
+							@ui.Input(ui.In{Class: "w-full text-sm", Attrs: ui.A{"type": "text", "wire:model": model + ".group", "placeholder": "Gruppe (optional)"}})
+						}
+					</div>
+				}
+			</div>
+		}
+	}
+}

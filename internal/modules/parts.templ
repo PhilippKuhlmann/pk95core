@@ -1,0 +1,68 @@
+package modules
+
+import (
+	"pk95core/internal/chart"
+	"pk95core/internal/ui"
+)
+
+templ skeleton(p *Page) {
+	@ui.Skeleton("") {
+		@ui.SkHeader(p.Env, p.App, p.head.Title, p.head.Lines, p.head.Buttons)
+		for _, part := range p.parts {
+			@part
+		}
+	}
+}
+
+// Silent says that the app gave no data.
+templ Silent(app string, f *Failure) {
+	if f != nil {
+		@ui.Callout(ui.Note{Title: app + " antwortet nicht", Warn: true, Class: "m-3", Attrs: ui.A{"wire:key": "silent"}}) {
+			{ f.Text }
+		}
+	}
+}
+
+// New is the button of a page that adds something.
+templ New(label, call string) {
+	@ui.Button(ui.B{Type: "button", Attrs: ui.A{"wire:click": call}}) {
+		@ui.Icon(ui.I{Name: "plus", Class: "h-4 w-4", Stroke: "2.2"})
+		{ label }
+	}
+}
+
+// KV is a row with a text, a dash when there is none.
+templ KV(label, value string, mono bool) {
+	@ui.KV(label, value, mono) {
+		@ui.Dash()
+	}
+}
+
+// Axes draws the grid and the times of a chart. label writes a value of the grid.
+templ Axes(c *chart.Chart, label func(float64) string) {
+	for _, g := range c.Grid {
+		<line x1={ chart.N(c.Left) } x2={ chart.N(c.Width - 4) } y1={ chart.N(g.Y) } y2={ chart.N(g.Y) } class={ ui.When(g.Value == 0, "stroke-gray-300 dark:stroke-gray-600", "stroke-gray-100 dark:stroke-gray-700") }></line>
+		<text x={ chart.N(c.Left - 8) } y={ chart.N(g.Y + 4) } text-anchor="end" class="fill-current text-[11px]">{ label(g.Value) }</text>
+	}
+	for _, l := range c.Labels {
+		<text x={ chart.N(l.X) } y={ chart.N(c.Height - 6) } text-anchor="middle" class="fill-current text-[11px]">{ l.Text }</text>
+	}
+}
+
+// Slot is the area of a bar that reacts to the mouse.
+templ Slot(c *chart.Chart, b chart.Bar) {
+	<rect x={ chart.N(b.SlotX) } y={ chart.N(c.Top) } width={ chart.N(b.SlotWidth) } height={ chart.N(c.PlotHeight + 1) } class="fill-transparent group-hover:fill-gray-100 dark:group-hover:fill-gray-700/50"></rect>
+}
+
+// Info is a remark in small print.
+templ Info(class string, attrs ui.A) {
+	<p class={ "flex gap-2 text-xs text-gray-500 dark:text-gray-400", class } { attrs... }>
+		@ui.Icon(ui.I{Name: "info", Class: "mt-0.5 h-3.5 w-3.5 shrink-0"})
+		<span>
+			{ children... }
+		</span>
+	</p>
+}
+
+// Inline is the look of a link within a text.
+const Inline = "text-cerulean-700 hover:underline dark:text-cerulean-300"
