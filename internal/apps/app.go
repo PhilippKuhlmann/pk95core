@@ -4,6 +4,7 @@ package apps
 
 import (
 	"context"
+	"crypto/subtle"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -213,6 +214,15 @@ func (s *Service) Name(a *App) string {
 	return a.AppID
 }
 
+// NameOf is Name by id; an app that is gone keeps its id.
+func (s *Service) NameOf(ctx context.Context, appID string) string {
+	a, err := s.App(ctx, appID)
+	if err != nil {
+		return appID
+	}
+	return s.Name(a)
+}
+
 // ---- table installed_apps --------------------------------------------------------------------------
 
 // fields are the columns Core writes, with their value in an App.
@@ -303,6 +313,24 @@ func (s *Service) App(ctx context.Context, appID string) (*App, error) {
 		return nil, store.ErrNotFound
 	}
 	return found[0], nil
+}
+
+// ByToken returns the app a token belongs to, nil for an unknown one. The tokens are stored encrypted,
+// and there are only a handful of apps.
+func (s *Service) ByToken(ctx context.Context, token string) (*App, error) {
+	if len(token) < 32 {
+		return nil, nil
+	}
+	list, err := s.All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, a := range list {
+		if subtle.ConstantTimeCompare([]byte(a.Token), []byte(token)) == 1 {
+			return a, nil
+		}
+	}
+	return nil, nil
 }
 
 // save writes the named columns.

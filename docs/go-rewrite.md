@@ -30,7 +30,8 @@ No release tag before the owner has seen every page and agreed: a tag installs i
   and what is in the catalog
 - `internal/tasks` work in the background, kept in the database (table `tasks`); `internal/events` the event log
 - `internal/apps` install, control, back up, restore and update apps, the maintenance window and Core's own update
-- `internal/automation`, `internal/notify` links between apps and notifications
+- `internal/automation`, `internal/notify` links between apps and notifications; `internal/certsync` the keys
+  of the SFTP user for certificates
 - `internal/modules/<app>` the pages of one app (from `app/Modules/<App>` and `resources/views/modules/<app>`)
 - `internal/demo` sample data
 
@@ -50,6 +51,11 @@ No release tag before the owner has seen every page and agreed: a tag installs i
 - Stopping an app or backing it up is never reported as "außerhalb von Core gestoppt".
 - After a restart in the middle of a backup the app is started again and the backup counts as failed.
 - Core's own update also waits for the backups of the maintenance window.
+- A removed deployment whose proxy host or monitors could not be deleted, because the app does not run, says
+  so; 1.x forgot them silently.
+- Status pages that get a new domain wait seven days for its DNS again; 1.x counted from the first domain.
+- A link keeps its state when PK95 Proxy does not answer once; 1.x showed it as waiting for DNS.
+- With the encryption "tls" a mail password is never sent to a server that offers no TLS.
 
 ## Rules for moving a page
 

@@ -16,12 +16,14 @@ import (
 	"time"
 
 	"pk95core/internal/apps"
+	"pk95core/internal/automation"
 	"pk95core/internal/catalog"
 	"pk95core/internal/config"
 	"pk95core/internal/docker"
 	"pk95core/internal/events"
 	"pk95core/internal/format"
 	"pk95core/internal/laravel"
+	"pk95core/internal/notify"
 	"pk95core/internal/registry"
 	"pk95core/internal/store"
 	"pk95core/internal/tasks"
@@ -97,10 +99,6 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	server, err := web.New(cfg, st, public)
-	if err != nil {
-		return err
-	}
 	go every(ctx, time.Hour, func() {
 		if err := st.PruneSessions(ctx); err != nil {
 			slog.Warn("Abgelaufene Sitzungen nicht gelöscht", "err", err)
@@ -108,18 +106,23 @@ func run() error {
 	})
 
 	queue := tasks.New(st)
+	var services web.Services
 	if !cfg.Demo { // the demo must not touch the Docker it runs in
-		service, err := newService(cfg, st, queue)
-		if err != nil {
+		if services, err = newServices(cfg, st, queue); err != nil {
 			return err
 		}
-		if err := service.Recover(ctx); err != nil {
+		if err := services.Apps.Recover(ctx); err != nil {
 			return err
 		}
 		queue.Start(ctx)
-		schedule(ctx, time.Minute, "Abgleich mit Docker", service.Sync)
-		schedule(ctx, time.Minute, "Wartungsfenster", func(ctx context.Context) error { return service.Maintain(ctx, false) })
-		schedule(ctx, 6*time.Hour, "Suche nach Updates", service.CheckAll)
+		schedule(ctx, time.Minute, "Abgleich mit Docker", services.Apps.Sync)
+		schedule(ctx, time.Minute, "Wartungsfenster", func(ctx context.Context) error { return services.Apps.Maintain(ctx, false) })
+		schedule(ctx, 10*time.Minute, "Automatik", services.Automation.Run)
+		schedule(ctx, 6*time.Hour, "Suche nach Updates", services.Apps.CheckAll)
+	}
+	server, err := web.New(cfg, st, public, services)
+	if err != nil {
+		return err
 	}
 
 	srv := &http.Server{
@@ -145,22 +148,33 @@ func run() error {
 	return nil
 }
 
-func newService(cfg *config.Config, st *store.Store, queue *tasks.Queue) (*apps.Service, error) {
+func newServices(cfg *config.Config, st *store.Store, queue *tasks.Queue) (s web.Services, err error) {
 	files, err := fs.Sub(catalogFiles, "catalog")
 	if err != nil {
-		return nil, err
+		return s, err
 	}
 	if cfg.CatalogDir != "" {
 		files = os.DirFS(cfg.CatalogDir)
 	}
 	list, err := catalog.Load(files, catalog.Options{BindRoot: cfg.BindRoot, HostAddress: cfg.HostAddress})
 	if err != nil {
-		return nil, fmt.Errorf("Katalog: %w", err)
+		return s, fmt.Errorf("Katalog: %w", err)
 	}
-	return apps.New(apps.Options{
-		Config: cfg, Store: st, Catalog: list, Events: events.New(st), Tasks: queue, Modules: apps.Modules,
-		Docker: docker.New(cfg.DockerSocket, cfg.DockerAPI, cfg.PullTimeout, nil), Registry: registry.New(nil),
-	}), nil
+	engine := docker.New(cfg.DockerSocket, cfg.DockerAPI, cfg.PullTimeout, nil)
+	s.Events = events.New(st)
+	s.Apps = apps.New(apps.Options{
+		Config: cfg, Store: st, Catalog: list, Events: s.Events, Tasks: queue, Modules: apps.Modules,
+		Docker: engine, Registry: registry.New(nil),
+	})
+	s.Notify = notify.New(st, s.Events, queue, s.Apps.NameOf, nil)
+	s.Automation = automation.New(automation.Options{
+		Store: st, Apps: s.Apps, Events: s.Events, Tasks: queue, Docker: engine, HelperImage: cfg.HelperImage,
+	})
+	s.Apps.LinkStatusPages = func(ctx context.Context) error {
+		_, err := s.Automation.LinkStatusPages(ctx)
+		return err
+	}
+	return s, nil
 }
 
 // schedule runs fn at every full minute, hour and so on (UTC), never twice at the same time. The same

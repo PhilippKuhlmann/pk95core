@@ -18,9 +18,13 @@ import (
 
 	"github.com/a-h/templ"
 
+	"pk95core/internal/apps"
+	"pk95core/internal/automation"
 	"pk95core/internal/config"
+	"pk95core/internal/events"
 	"pk95core/internal/laravel"
 	"pk95core/internal/live"
+	"pk95core/internal/notify"
 	"pk95core/internal/store"
 	"pk95core/internal/ui"
 )
@@ -35,15 +39,27 @@ type Server struct {
 	public fs.FS
 	logins *limiter
 	now    func() time.Time
+
+	Services
+	reports *limiter // events per app
+}
+
+// Services are what the pages and the API work with.
+type Services struct {
+	Apps       *apps.Service
+	Events     *events.Log
+	Notify     *notify.Service
+	Automation *automation.Service
 }
 
 // New puts the server together. public is the folder with the built files, images and fonts.
-func New(cfg *config.Config, st *store.Store, public fs.FS) (*Server, error) {
+func New(cfg *config.Config, st *store.Store, public fs.FS, services Services) (*Server, error) {
 	env, err := ui.NewEnv(public)
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{cfg: cfg, store: st, env: env, public: public, now: time.Now, logins: newLimiter(8, 10*time.Minute)}
+	s := &Server{cfg: cfg, store: st, env: env, public: public, now: time.Now, logins: newLimiter(8, 10*time.Minute),
+		Services: services, reports: newLimiter(120, time.Minute)}
 	s.live = live.New(st.Crypt.Derive("live"))
 	s.live.CheckToken = func(r *http.Request, token string) bool { return validToken(r, token) }
 	env.LivePrefix, env.Version, env.Demo = s.live.Prefix, cfg.VersionLabel(), cfg.Demo
@@ -62,6 +78,14 @@ func (s *Server) Handler() http.Handler {
 		mux.Handle("GET "+dir, static(files))
 	}
 	mux.HandleFunc("GET "+s.live.Prefix+"/livewire.min.js", live.ServeScript)
+
+	if s.Apps != nil {
+		mux.HandleFunc("POST /api/v1/events", s.api(s.receiveEvent))
+		mux.HandleFunc("GET /api/v1/context", s.api(s.appContext))
+	}
+	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+		reply(w, http.StatusNotFound, map[string]any{"error": "Nicht gefunden"})
+	})
 
 	page := func(pattern string, h http.HandlerFunc) { mux.Handle(pattern, s.session(h)) }
 	member := func(pattern string, h http.HandlerFunc) { page(pattern, s.signedIn(h)) }
