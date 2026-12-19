@@ -46,7 +46,7 @@ No release tag before the owner has seen every page and agreed: a tag installs i
 1. Foundation: database, encryption, live pages, sign-in, layout, settings page
 2. Services: Docker, catalog, install, updates, backups, maintenance window, events, notifications, automation
 3. Pages of Core: dashboard, apps, events, notifications, automation, updates, profile with passkeys
-4. Modules, small to large: Uptime, Time, DynDNS, File, DNS (done), then ProxApps, AD, Proxy
+4. Modules, small to large: Uptime, Time, DynDNS, File, DNS, AD, Proxy (done), then ProxApps
    - PK95 ProxApps is rewritten in Go after Core. Its ten pages come from the PHP app today (`/api/bridge`);
      here they are built for the API of the new ProxApps, which is agreed on first.
    - PK95 AD and PK95 File stay Python because of Samba.
@@ -77,6 +77,14 @@ No release tag before the owner has seen every page and agreed: a tag installs i
 - "Adresse ändern" of PK95 Time says so when the network of the app cannot be read, instead of an empty form.
 - On a phone the pages with wide tables (PK95 DNS, automation) no longer move sideways, only the table does.
 - "Testen" of the upstreams first forgets the errors of an earlier test.
+- The fields for a password, also that of the setup of PK95 AD, have an eye to show what was typed. After an
+  error the text stays in the field.
+- Numbers of the password policy of PK95 AD go to the app as typed, which refuses them; 1.x made a 0 of them.
+- When the list of policy settings cannot be read while saving, nothing is dropped: the window stays open.
+- Settings, security, error pages and web firewall of PK95 Proxy save nothing before they have read what the
+  panel has.
+- The private key of an own certificate and the passwords of an access list never travel in the state of a page.
+- The certificates page says so when Core cannot read the files of certsync.
 
 ## Rules for moving a page
 
@@ -86,6 +94,8 @@ No release tag before the owner has seen every page and agreed: a tag installs i
 - Arguments from the browser are input: check them, also ids.
 - Conditional elements next to each other need a `wire:key` (Blade marked them for the script, templ does not).
 - A typed secret is never a field: the script sends it as the argument of `save` (`modules.Secrets`).
+- A field and an action of a page never share a name: in the browser both are `$wire.name`. Core does not
+  start with such a page.
 - Look at a page after changing to it with a link, too (`wire:navigate`), not only after loading it.
 - Texts are taken over word by word. A page is done when its PHP tests exist in Go and its picture
   matches the old one in light, dark and at 390 px.
