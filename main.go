@@ -18,6 +18,7 @@ import (
 	"pk95core/internal/apps"
 	"pk95core/internal/automation"
 	"pk95core/internal/catalog"
+	"pk95core/internal/certsync"
 	"pk95core/internal/config"
 	"pk95core/internal/docker"
 	"pk95core/internal/events"
@@ -166,6 +167,7 @@ func newServices(cfg *config.Config, st *store.Store, queue *tasks.Queue) (s web
 		Config: cfg, Store: st, Catalog: list, Events: s.Events, Tasks: queue, Modules: apps.Modules,
 		Docker: engine, Registry: registry.New(nil),
 	})
+	s.Certsync = certsync.New(cfg.DataDir, engine, cfg.HelperImage)
 	s.Notify = notify.New(st, s.Events, queue, s.Apps.NameOf, nil)
 	s.Automation = automation.New(automation.Options{
 		Store: st, Apps: s.Apps, Events: s.Events, Tasks: queue, Docker: engine, HelperImage: cfg.HelperImage,

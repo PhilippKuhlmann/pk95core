@@ -39,12 +39,9 @@ func (s *Service) ask(ctx context.Context, address, accept string) ([]byte, bool
 // PublicAddress is the public IPv4 of the internet connection: the setting, else what the outside sees
 // (asked every ten minutes at most). "" = unknown.
 func (s *Service) PublicAddress(ctx context.Context) (string, error) {
-	fixed := ""
-	if err := s.store.Setting(ctx, "automation_public_ip", &fixed); err != nil {
-		return "", err
-	}
-	if fixed = strings.TrimSpace(fixed); fixed != "" {
-		return fixed, nil
+	fixed, err := s.fixedAddress(ctx)
+	if err != nil || fixed != "" {
+		return fixed, err
 	}
 	a := &s.address
 	a.Lock()
@@ -59,6 +56,23 @@ func (s *Service) PublicAddress(ctx context.Context) (string, error) {
 		a.public, a.publicAt = string(m[1]), now
 	}
 	return a.public, nil
+}
+
+// KnownAddress is the public IPv4 as far as it is known already: nothing is asked for it.
+func (s *Service) KnownAddress(ctx context.Context) (string, error) {
+	fixed, err := s.fixedAddress(ctx)
+	if err != nil || fixed != "" {
+		return fixed, err
+	}
+	s.address.Lock()
+	defer s.address.Unlock()
+	return s.address.public, nil
+}
+
+func (s *Service) fixedAddress(ctx context.Context) (string, error) {
+	fixed := ""
+	err := s.store.Setting(ctx, "automation_public_ip", &fixed)
+	return strings.TrimSpace(fixed), err
 }
 
 // resolve returns the IPv4 addresses of a domain in public DNS; false = the lookup failed.

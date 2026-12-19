@@ -51,6 +51,47 @@ func (s *Store) UserByName(ctx context.Context, name string) (*User, error) {
 	return scanUser(s.DB.QueryRowContext(ctx, userColumns+`WHERE username = ?`, name))
 }
 
+type userKey struct{}
+
+// WithUser tells everything that handles a request who is signed in.
+func WithUser(ctx context.Context, u *User) context.Context {
+	return context.WithValue(ctx, userKey{}, u)
+}
+
+// UserFrom is the user who is signed in, nil without one.
+func UserFrom(ctx context.Context) *User {
+	u, _ := ctx.Value(userKey{}).(*User)
+	return u
+}
+
+// SetPreference saves a setting of one user; nil removes it.
+func (s *Store) SetPreference(ctx context.Context, userID int64, key string, value any) error {
+	return s.Tx(ctx, func(tx *sql.Tx) error {
+		u, err := scanUser(tx.QueryRowContext(ctx, userColumns+`WHERE id = ?`, userID))
+		if err != nil {
+			return err
+		}
+		if value == nil {
+			delete(u.Preferences, key)
+		} else {
+			if u.Preferences == nil {
+				u.Preferences = map[string]any{}
+			}
+			u.Preferences[key] = value
+		}
+		var stored any // NULL without any, as in 1.x
+		if len(u.Preferences) > 0 {
+			raw, err := json.Marshal(u.Preferences)
+			if err != nil {
+				return err
+			}
+			stored = string(raw)
+		}
+		_, err = tx.ExecContext(ctx, `UPDATE users SET preferences = ?, updated_at = ? WHERE id = ?`, stored, DBTime(s.now()), userID)
+		return err
+	})
+}
+
 // HasUsers says whether the first account exists.
 func (s *Store) HasUsers(ctx context.Context) (bool, error) {
 	var found bool

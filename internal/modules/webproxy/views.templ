@@ -1,0 +1,191 @@
+package webproxy
+
+import (
+	"fmt"
+	"pk95core/internal/format"
+	"pk95core/internal/ui"
+	"strconv"
+	"strings"
+)
+
+const (
+	sortButton = "inline-flex items-center gap-1 rounded hover:text-gray-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cerulean-500 dark:hover:text-white"
+	dayButton  = "inline-flex flex-col items-end rounded leading-tight hover:text-gray-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cerulean-500 dark:hover:text-white"
+	stickyCell = "sticky left-0 z-10 bg-white dark:bg-gray-800"
+	kindBadge  = "rounded bg-gray-100 px-1.5 py-0.5 text-[11px] text-gray-600 dark:bg-gray-700 dark:text-gray-300"
+)
+
+// metricLabel is what is counted.
+func (p *views) metricLabel() string { return ui.LabelOf(dailyMetrics, p.Metric) }
+
+// viewsView does not refresh itself while the dialog is open: the list would change under the reader.
+templ viewsView(p *views) {
+	<div
+		if p.VisitHost == nil {
+			wire:poll.60s
+		}
+	>
+		@ui.Header(p.Env, ui.H{Title: "Aufrufe", Logo: p.App, Sub: ui.Text("Echte Seitenaufrufe pro Host und Tag" + ui.When(p.data.At > 0, " · Stand "+clock(p.data.At), "")),
+			Actions: ui.Segments(ui.S{Label: "Zeitraum", Action: "setDays", Active: strconv.FormatInt(p.Days, 10), Options: dailyRanges, Plain: true})})
+		<div class="mx-3 mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+			@ui.Combobox(ui.C{Model: "host", Label: "Host", Options: p.hosts(), Placeholder: "Alle Hosts", Reset: "Alle Hosts", Find: true, Class: "w-full sm:w-72", Attrs: ui.A{"wire:model.live": "host"}})
+			@ui.Segments(ui.S{Label: "Kennzahl", Action: "setMetric", Active: p.Metric, Options: dailyMetrics, Class: "max-w-full overflow-x-auto", Button: "whitespace-nowrap"})
+		</div>
+		@leftOut(p)
+		// dims while the range, the metric, the host or the order loads, not on the poll
+		@ui.Loading("setDays, setMetric, host, sortBy, hideClient", "", false, nil) {
+			if p.data.Missing {
+				@ui.Callout(ui.Note{Title: "Braucht PK95 Proxy " + dailySince, Class: "m-3", Attrs: ui.A{"data-daily-missing": true}}) {
+					Die Aufrufe pro Host und Tag zählt PK95 Proxy ab Version { dailySince + "." } Aktualisiere PK95 Proxy unter App-Details.
+				}
+			} else if p.data.Failed != "" {
+				@ui.Callout(ui.Note{Title: "Aufrufe konnten nicht geladen werden", Warn: true, Class: "m-3"}) {
+					{ p.data.Failed }
+				}
+			} else if len(p.rows) == 0 {
+				@panel() {
+					<p class="text-center text-sm text-gray-500 dark:text-gray-400">{ ui.When(p.Host != "", "Für "+p.Host+" gibt es in diesem Zeitraum keine Aufrufe.", "In diesem Zeitraum gibt es keine Aufrufe.") }</p>
+				}
+			} else {
+				@heatMap(p)
+			}
+		}
+		if p.visit != nil {
+			@visitorsDialog(p, p.visit)
+		}
+	</div>
+}
+
+// leftOut says what does not count, so nobody takes the numbers for all requests.
+templ leftOut(p *views) {
+	<p class="mx-3 mt-2 text-xs text-gray-500 dark:text-gray-400" data-left-out>
+		if n := len(p.data.Hidden); n > 0 {
+			Ohne Bots und ohne { ui.When(n == 1, "den ausgeblendeten Client", strconv.Itoa(n)+" ausgeblendete Clients") }
+			<span class="text-gray-700 dark:text-gray-300">{ strings.Join(p.data.Hidden, ", ") }</span>
+			(<a href={ templ.URL(p.Link("log")) } wire:navigate class="text-cerulean-700 hover:underline dark:text-cerulean-300">ändern unter Zugriffe</a>).
+		} else {
+			Ohne Bots.
+		}
+		if p.data.Since != "" {
+			Seitenaufrufe werden seit { longDay(p.data.Since) } gezählt, frühere Tage sind geschätzt (<i>kursiv</i>).
+		}
+	</p>
+}
+
+// longDay is "14.11.2026".
+func longDay(day string) string { return dayLabel(day) + day[:4] }
+
+templ heatMap(p *views) {
+	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto"}) {
+		<table class="w-full border-separate border-spacing-0 text-right text-sm tabular-nums" data-views-table>
+			<caption class="sr-only">{ fmt.Sprintf("%s pro Host und Tag, letzte %d Tage", p.metricLabel(), p.Days) }</caption>
+			<thead class="text-xs text-gray-500 dark:text-gray-400">
+				<tr>
+					<th scope="col" aria-sort={ p.order("host") } class={ stickyCell, "border-b border-gray-200 px-3 py-2 text-left font-medium dark:border-gray-700" }>
+						<button type="button" wire:click={ `sortBy("host")` } class={ sortButton }>Host <span aria-hidden="true">{ p.arrow("host") }</span></button>
+					</th>
+					for _, day := range p.data.Days {
+						<th
+							scope="col"
+							aria-sort={ p.order(day) }
+							class={ "border-b border-gray-200 px-2 py-2 font-medium dark:border-gray-700", templ.KV("italic", p.estimated[day]) }
+							if p.estimated[day] {
+								data-tip={ "G" + estimated[1:] }
+							}
+						>
+							<button type="button" wire:click={ "sortBy(" + ui.JS(day) + ")" } class={ dayButton }>
+								<span>{ weekday(day) }</span><span class="whitespace-nowrap">{ dayLabel(day) }<span aria-hidden="true">{ p.arrow(day) }</span></span>
+								if p.estimated[day] {
+									<span class="sr-only">, { estimated }</span>
+								}
+							</button>
+						</th>
+					}
+					<th scope="col" aria-sort={ p.order("total") } class="border-b border-gray-200 px-3 py-2 font-medium dark:border-gray-700">
+						<button type="button" wire:click={ `sortBy("total")` } class={ sortButton }>Summe <span aria-hidden="true">{ p.arrow("total") }</span></button>
+					</th>
+				</tr>
+			</thead>
+			<tbody>
+				for i, r := range p.rows {
+					if r.Type != hostTypes[0] && (i == 0 || p.rows[i-1].Type == hostTypes[0]) {
+						<tr wire:key="views-other">
+							<th scope="colgroup" colspan={ strconv.Itoa(len(p.data.Days) + 2) } class="border-b border-gray-200 bg-gray-50 px-3 pb-1.5 pt-3 text-left text-xs font-medium text-gray-500 dark:border-gray-700 dark:bg-gray-900/40 dark:text-gray-400" data-other-hosts>
+								<span class="sticky left-3 inline-block max-w-[min(48rem,calc(100vw-3.5rem))] whitespace-normal">Ohne eingerichteten Host: direkt auf die IP, ohne Host-Header oder ein Name, für den kein Host eingerichtet ist</span>
+							</th>
+						</tr>
+					}
+					<tr wire:key={ "views-" + md5of(r.Host) }>
+						<th scope="row" class={ stickyCell, "max-w-40 truncate border-b border-gray-100 px-3 py-1.5 text-left font-medium sm:max-w-64 dark:border-gray-700/60" }>
+							@viewsHost(p, r)
+						</th>
+						for _, day := range p.data.Days {
+							@viewsDay(p, r, day)
+						}
+						<td class="border-b border-gray-100 px-3 py-1.5 font-semibold text-gray-900 dark:border-gray-700/60 dark:text-gray-100">{ format.Count(r.Total) }</td>
+					</tr>
+				}
+			</tbody>
+			<tfoot class="font-semibold text-gray-900 dark:text-gray-100">
+				<tr>
+					<th scope="row" class={ stickyCell, "px-3 py-2 text-left" }>Summe</th>
+					for _, day := range p.data.Days {
+						<td class={ "px-2 py-2", templ.KV("italic", p.estimated[day]) }>{ format.Count(p.totals[day]) }</td>
+					}
+					<td class="px-3 py-2">{ format.Count(p.total) }</td>
+				</tr>
+			</tfoot>
+		</table>
+	}
+	<div class="mx-3 mb-4 flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400" aria-hidden="true">
+		wenig
+		for _, step := range heatSteps[1:] {
+			<span class={ "h-3 w-5 rounded-sm border border-gray-200 dark:border-gray-700", step }></span>
+		}
+		viel { p.metricLabel() } pro Tag
+	</div>
+}
+
+// viewsHost links the requests of a host. The one without a name says so itself, the others get what they are.
+templ viewsHost(p *views, r viewsRow) {
+	if r.Host == "" {
+		<span class="italic text-gray-600 dark:text-gray-300">{ hostLabel("") }</span>
+	} else {
+		<a href={ templ.URL(p.log("host", r.Host)) } wire:navigate data-tip={ r.Host + ": Zugriffe ansehen" } class="text-cerulean-700 hover:underline dark:text-cerulean-300">{ r.Host }</a>
+		if kind := hostTypeNames[r.Type]; kind != "" {
+			<span class={ "ml-1 font-normal max-sm:ml-0 max-sm:mt-0.5 max-sm:block max-sm:w-fit", kindBadge } data-host-type={ r.Type }>{ kind }</span>
+		}
+	}
+}
+
+templ viewsDay(p *views, r viewsRow, day string) {
+	{{
+		f, there := r.Series[day]
+		n := f.metric(p.Metric)
+	}}
+	<td
+		class={ "border-b border-gray-100 p-0 dark:border-gray-700/60", heat(n, p.most), templ.KV("italic", f.Estimated) }
+		if !there {
+			data-tip={ dayLabel(day) + ": keine Aufrufe" }
+		}
+	>
+		if there {
+			<button
+				type="button"
+				wire:click={ "showVisitors(" + ui.JS(r.Host) + ", " + ui.JS(day) + ")" }
+				data-visitors-cell
+				data-tip={ f.tip(day) + "\nBesucher anzeigen" }
+				aria-label={ fmt.Sprintf("%s, %s: %s %s. Besucher anzeigen", r.Host, dayLabel(day), format.Count(n), p.metricLabel()) }
+				class="block w-full cursor-pointer px-2 py-1.5 text-right tabular-nums hover:underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cerulean-500"
+			>
+				if n > 0 {
+					{ format.Count(n) }
+				} else {
+					<span class="text-gray-400 dark:text-gray-500">–</span>
+				}
+			</button>
+		} else {
+			<span class="block px-2 py-1.5 text-gray-300 dark:text-gray-600">–</span>
+		}
+	</td>
+}

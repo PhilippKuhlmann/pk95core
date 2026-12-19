@@ -289,7 +289,7 @@ func (p *security) Render(c *live.Ctx) (templ.Component, error) {
 func (p *security) fill() {
 	d := p.data
 	p.Loaded, p.Mode = true, ui.When(d.Mode == "allow", "allow", "block")
-	p.Block, p.Allow = d.Blocked, d.Allowed
+	p.Block, p.Allow = append([]string{}, d.Blocked...), append([]string{}, d.Allowed...) // a list for the browser, never null
 	p.Saved = countryLaw{p.Mode, slices.Clone(d.Blocked), slices.Clone(d.Allowed)}
 	p.Guard, p.HideServer = d.Guard, d.HideServer
 }
