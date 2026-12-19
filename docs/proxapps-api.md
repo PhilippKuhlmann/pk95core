@@ -45,9 +45,9 @@ ProxApps 2.0 needs Core 2.0 and the other way round. Core 1.x never installs 2.0
 `GET /api/apps` → `{"apps": [App], "errors": [{"file": "…", "error": "…"}]}`
 
 App: `id, name, summary, category, version, website, tags[], has_icon, resources {cores, memory, swap, disk},
-deployed` (number of deployments with state `success`). Searching is up to the page.
+deployed` (number of deployments with state `success`), `template` (package of the container template). Searching is up to the page.
 
-`GET /api/apps/{id}` → App and `description, source, hostname, template, has_app_update, proxy` (bool: the app has
+`GET /api/apps/{id}` → App and `description, source, hostname, has_app_update, proxy` (bool: the app has
 a target for a reverse proxy), `parameters[]`:
 `key, label, type (text|password|number|boolean|select|…), required, help, generate, min_length, pattern, min, max,
 options [{value, label}]`.
@@ -102,8 +102,8 @@ Answer:
 
 `GET /api/apps/{id}/form/lists` → what the form needs once:
 `{"connections": [{id, name, url}], "profiles": [Profile], "public_key": "ssh-ed25519 …",
-"ports": [{"port": "8080", "proto": "tcp", "label": "…"}]}`. In `ports` the placeholders (`{{ KEY }}` as in the
-catalog) are left as they are.
+"ports": [{"port": "8080", "proto": "tcp", "label": "…"}]}`. In `ports` the placeholders (`{KEY}`, as in the
+catalog) are left as they are: the page fills in the parameters, `ip`, `hostname` and `vmid`.
 
 `POST /api/deployments` `{"app_id": "…", "values": {… , "root_password": "…", "params": {…, "SECRET": "…"}}}`
 → `201 {"id": 13}`. Errors of parameters have the field `param_<KEY>`. When Proxmox does not answer while checking:
@@ -111,8 +111,8 @@ catalog) are left as they are.
 
 ## Deployments
 
-Deployment: `id, app_id, app_name, has_icon, connection {id, name} | null, node, vmid, hostname, ip, status
-(queued|running|removing|success|failed|cancelled|removed), step, error, cancel_requested, active, managed,
+Deployment: `id, app_id, app_name, has_icon, connection {id, name} | null, node, vmid, hostname, net_mode
+(static|dhcp), ip, status (queued|running|removing|success|failed|cancelled|removed), step, error, cancel_requested, active, managed,
 app_version, latest_version, app_update` (a newer version of the app), `os_updates` (number or null), `has_updates,
 updates_checked_at, update_check_error, created_at, finished_at`.
 
