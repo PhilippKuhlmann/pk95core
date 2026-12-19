@@ -106,6 +106,10 @@ func Register[P Component](e *Engine, name string, create func() P, o Options[P]
 		actions: map[string]func(Component, *Ctx, Args) error{}, listeners: o.Listeners, deferred: o.Defer, lazy: o.Lazy,
 	}
 	for method, fn := range o.Actions {
+		// in the browser both are $wire.name, and the field wins: a click would call a text
+		if slices.ContainsFunc(d.fields, func(f field) bool { return f.name == method }) {
+			panic("live: " + name + " has a field and an action named " + method)
+		}
 		d.actions[method] = func(c Component, ctx *Ctx, a Args) error { return fn(c.(P), ctx, a) }
 	}
 	for event, method := range o.Listeners {

@@ -15,7 +15,7 @@ type errorPages struct {
 	Enabled   bool                 `live:"enabled"`
 	Pages     map[string]errorPage `live:"pages"`
 	Defaults  map[string]errorPage `live:"defaults,locked"`
-	Preview   string               `live:"preview,locked"` // the group that is shown, "" = none
+	Preview   string               `live:"previewOf,locked"` // the group that is shown, "" = none
 	HTML      string               `live:"previewHtml,locked"`
 	LoadError string               `live:"loadError,locked"`
 }

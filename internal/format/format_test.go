@@ -76,3 +76,17 @@ func TestSpan(t *testing.T) {
 		}
 	}
 }
+
+// The expected texts are what number_format of PHP 8.4 writes, as in 1.x.
+func TestNumberRoundsHalvesLikeBefore(t *testing.T) {
+	for _, c := range []struct {
+		v        float64
+		decimals int
+		want     string
+	}{{3.15, 1, "3,2"}, {1.005, 2, "1,01"}, {2.5, 0, "3"}, {0.5, 0, "1"}, {2.675, 2, "2,68"}, {1.45, 1, "1,5"}, {-3.15, 1, "-3,2"}, {99.95, 1, "100,0"},
+		{0.285, 2, "0,29"}, {5.85, 1, "5,9"}, {4.05, 1, "4,1"}, {2.25, 1, "2,3"}, {3.149, 1, "3,1"}, {0, 2, "0,00"}} {
+		if got := Number(c.v, c.decimals); got != c.want {
+			t.Errorf("Number(%v, %d) = %q, want %q", c.v, c.decimals, got, c.want)
+		}
+	}
+}

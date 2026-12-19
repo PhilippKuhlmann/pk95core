@@ -181,7 +181,7 @@ func TestProxyVisitors(t *testing.T) {
 	p.times(1, "data-paths-truncated")
 	p.times(3, "data-visitor-hint")
 	p.times(1, "eigene öffentliche IP")
-	p.has(`href="/apps/proxy/log?day=2026-11-14&host=app.example.de&ip=198.51.100.147"`, `wire:click="hideClient("curl/8.0")"`)
+	p.has(`href="/apps/proxy/log?day=2026-11-14&host=app.example.de&ip=198.51.100.147"`, `In Zugriffe öffnen</a>`, `wire:click="hideClient("curl/8.0")"`)
 	p.lacks("data-visitors-estimated", "wire:poll", "data-visit-host-type", "data-visitors-truncated")
 
 	// all requests are another question, asked once

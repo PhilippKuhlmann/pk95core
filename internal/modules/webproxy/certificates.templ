@@ -383,7 +383,7 @@ templ uploadForm(p *certificates) {
 			@ui.TextArea(ui.T{Model: "certPem", ID: "cert-pem", Label: "Zertifikat mit Zwischenzertifikaten (PEM)", Attrs: ui.A{"autocomplete": "off", "placeholder": "-----BEGIN CERTIFICATE-----"},
 				Below: pemFile("Zertifikat aus Datei laden", "$wire.set('certPem', text)")}, 5)
 			@ui.Field(ui.F{Label: "Privater Schlüssel (PEM, ohne Passwort)", For: "key-pem", Field: "keyPem"}) {
-				<div wire:ignore wire:key={ "key-pem-" + strconv.Itoa(p.Uploads) }>
+				<div class="flex flex-col" wire:ignore wire:key={ "key-pem-" + strconv.Itoa(p.Uploads) }>
 					<textarea id="key-pem" rows="5" spellcheck="false" autocomplete="off" data-secret="key" x-ref="key" placeholder="-----BEGIN PRIVATE KEY-----" class="mt-1 w-full min-w-0 resize-y rounded-lg border-gray-300 font-mono text-xs leading-relaxed shadow-xs focus:border-cerulean-500 focus:ring-cerulean-500 dark:border-gray-700 dark:bg-gray-700 dark:text-gray-100"></textarea>
 					@pemFile("Schlüssel aus Datei laden", "$refs.key.value = text")
 				</div>

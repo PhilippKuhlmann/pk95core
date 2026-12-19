@@ -20,18 +20,18 @@ func Register(h *modules.Host) {
 	pageViews := &dailies{} // shared by hosts and views
 	hits := &minute[hitsToday]{}
 	modules.Add(h, "proxy", "overview", func() *overview {
-		return &overview{Page: h.Page(modules.Head{Title: "Übersicht", Wide: "w-64", Lines: 1}, ui.SkFilters(2, "mt-2"), ui.SkPanel("h-28"), ui.SkTiles(6, "grid-cols-2 md:grid-cols-3 xl:grid-cols-6", "h-[6.5rem]"), ui.SkPanel("h-68"), ui.SkPanel("h-48"),
+		return &overview{Page: h.Page(modules.Head{Title: "Übersicht", Wide: "w-64", Lines: 1, Buttons: 1}, ui.SkFilters(2, ""), ui.SkPanel("h-28"), ui.SkTiles(6, "grid-cols-2 md:grid-cols-3 xl:grid-cols-6", "h-[6.5rem]"), ui.SkPanel("h-68"), ui.SkPanel("h-48"),
 			ui.SkPanels(2, "h-[22rem]", "lg:grid-cols-[2fr_1fr]"), ui.SkPanels(3, "h-64", "md:grid-cols-2 xl:grid-cols-3")), Range: "24h", hits: hits}
 	}, modules.Actions[*overview]{"setRange": (*overview).setRange, "retry": (*overview).retry})
 	clients, tops := &minute[clientList]{}, &minute[topLists]{}
 	modules.Add(h, "proxy", "log", func() *accessLog {
-		return &accessLog{Page: h.Page(modules.Head{Title: "Zugriffe", Buttons: 1}, ui.SkFilters(5, "mt-2"), ui.SkTable(12, 6, 1)), Live: true, Limit: logRows, answered: clients, tops: tops}
+		return &accessLog{Page: h.Page(modules.Head{Title: "Zugriffe", Buttons: 1}, ui.SkFilters(5, ""), ui.SkTable(12, 6, 1)), Live: true, Limit: logRows, answered: clients, tops: tops}
 	}, modules.Actions[*accessLog]{"setRange": (*accessLog).setRange, "setPathExact": (*accessLog).setPathExact, "clearFilter": (*accessLog).clearFilter, "clearAllFilters": (*accessLog).clearAllFilters,
 		"filterBy": (*accessLog).filterBy, "hideClient": (*accessLog).hideClient, "showClient": (*accessLog).showClient, "showAllClients": (*accessLog).showAllClients, "onlyClient": (*accessLog).onlyClient,
 		"toggleLive": (*accessLog).toggleLive, "older": (*accessLog).older, "toggle": (*accessLog).toggle, "toggleColumn": (*accessLog).toggleColumn, "resetColumns": (*accessLog).resetColumns})
 	who, names := &minute[visitorList]{}, &minute[map[string]string]{}
 	modules.Add(h, "proxy", "views", func() *views {
-		return &views{Page: h.Page(modules.Head{Title: "Aufrufe", Lines: 1, Buttons: 1}, ui.SkFilters(2, "mt-2"), ui.SkTable(10, 6, 1)), Days: 7, Metric: "pages", Sort: "total", Dir: "desc", shared: pageViews, who: who, names: names}
+		return &views{Page: h.Page(modules.Head{Title: "Aufrufe", Lines: 1, Buttons: 1}, ui.SkFilters(2, ""), ui.SkTable(10, 6, 1)), Days: 7, Metric: "pages", Sort: "total", Dir: "desc", shared: pageViews, who: who, names: names}
 	}, modules.Actions[*views]{"setDays": (*views).setDays, "setMetric": (*views).setMetric, "sortBy": (*views).sortBy, "showVisitors": (*views).showVisitors, "closeVisitors": (*views).closeVisitors,
 		"hideClient": (*views).hideClient})
 	modules.Add(h, "proxy", "health", func() *health {

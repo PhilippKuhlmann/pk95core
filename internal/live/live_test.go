@@ -264,3 +264,13 @@ func TestDeferred(t *testing.T) {
 		t.Fatal("ein zweites Laden ruft Mount noch einmal auf")
 	}
 }
+
+func TestFieldAndActionShareNoName(t *testing.T) {
+	defer func() {
+		if recover() == nil {
+			t.Error("a field and an action with the same name are accepted")
+		}
+	}()
+	Register(New([]byte("key")), "twice", func() *page { return &page{} }, Options[*page]{Actions: map[string]func(*page, *Ctx, Args) error{
+		"search": func(*page, *Ctx, Args) error { return nil }}})
+}

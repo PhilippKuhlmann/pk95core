@@ -41,9 +41,15 @@ func DateTime(t time.Time) string    { return show(t, "02.01.2006 15:04", "—")
 func DateSeconds(t time.Time) string { return show(t, "02.01.2006 15:04:05", "—") }
 func Clock(t time.Time) string       { return show(t, "15:04:05", "") }
 
-// Number writes 1234567.5 as "1.234.567,5".
+// Number writes 1234567.5 as "1.234.567,5". A half goes up as one reads it, like in 1.x: 3.15 is 3,2, also
+// though the computer holds a little less.
 func Number(v float64, decimals int) string {
-	whole, fraction, _ := strings.Cut(fmt.Sprintf("%.*f", decimals, math.Abs(v)), ".")
+	size, shift := math.Abs(v), math.Pow10(decimals)
+	rounded := math.Floor(size * shift)
+	if size >= (rounded+0.5)/shift {
+		rounded++
+	}
+	whole, fraction, _ := strings.Cut(fmt.Sprintf("%.*f", decimals, rounded/shift), ".")
 	var b strings.Builder
 	if v < 0 && strings.Trim(whole+fraction, "0") != "" {
 		b.WriteByte('-')

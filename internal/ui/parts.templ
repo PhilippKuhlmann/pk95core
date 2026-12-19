@@ -87,7 +87,11 @@ templ IconButton(b IB) {
 // LinkButton is a link that looks like a button.
 templ LinkButton(href string, b B) {
 	<a href={ templ.URL(href) } class={ b.class() } { b.Attrs... }>
-		{ children... }
+		if b.Label != "" {
+			{ b.Label }
+		} else {
+			{ children... }
+		}
 	</a>
 }
 
