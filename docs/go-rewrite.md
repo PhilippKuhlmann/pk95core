@@ -26,8 +26,11 @@ No release tag before the owner has seen every page and agreed: a tag installs i
 - `internal/live` interactive pages
 - `internal/ui` templ components (from `resources/views/components` and `layouts`)
 - `internal/web` routes, sign-in, pages of Core
-- `internal/docker`, `internal/catalog`, `internal/apps`, `internal/updates`, `internal/backups`,
-  `internal/automation`, `internal/notify` services (from `app/Services`)
+- `internal/docker`, `internal/registry`, `internal/catalog`, `internal/version` Docker, the image registry
+  and what is in the catalog
+- `internal/tasks` work in the background, kept in the database (table `tasks`); `internal/events` the event log
+- `internal/apps` install, control, back up, restore and update apps, the maintenance window and Core's own update
+- `internal/automation`, `internal/notify` links between apps and notifications
 - `internal/modules/<app>` the pages of one app (from `app/Modules/<App>` and `resources/views/modules/<app>`)
 - `internal/demo` sample data
 
@@ -39,6 +42,14 @@ No release tag before the owner has seen every page and agreed: a tag installs i
 4. Modules, small to large: Uptime, Time, DynDNS, File, ProxApps, DNS, AD, Proxy
 5. Demo mode and UI kit
 6. Comparison of old and new, update from 1.43 and back, image, release
+
+## What the services do differently from 1.x
+
+- A second task for an app waits until the first is done; 1.x dropped it.
+- Updates run strictly one after another; 1.x had two workers.
+- Stopping an app or backing it up is never reported as "außerhalb von Core gestoppt".
+- After a restart in the middle of a backup the app is started again and the backup counts as failed.
+- Core's own update also waits for the backups of the maintenance window.
 
 ## Rules for moving a page
 

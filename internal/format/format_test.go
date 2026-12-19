@@ -1,0 +1,35 @@
+package format
+
+import (
+	"testing"
+	"time"
+)
+
+func TestTimes(t *testing.T) {
+	winter := time.Date(2026, 11, 10, 8, 55, 7, 0, time.UTC)
+	for got, want := range map[string]string{
+		DateTime(winter):                       "10.11.2026 09:55",
+		DateSeconds(winter):                    "10.11.2026 09:55:07",
+		Clock(winter):                          "09:55:07",
+		Date(Parse("2026-07-01T23:30:00Z")):    "02.07.2026", // summer time, the next day here
+		DateTime(Parse("2026-07-01 10:00:00")): "01.07.2026 12:00",
+		Date(Parse("Unsinn")):                  "—",
+	} {
+		if got != want {
+			t.Errorf("%s statt %s", got, want)
+		}
+	}
+}
+
+func TestNumbers(t *testing.T) {
+	for got, want := range map[string]string{
+		Number(1234567.5, 1): "1.234.567,5", Number(-0.01, 1): "0,0", Number(-12, 0): "-12", Number(999, 0): "999",
+		Size(512): "512 B", Size(2048): "2,0 KB", Size(5 << 30): "5,0 GB",
+		Bytes(2048): "2 KB", Bytes(3.4 * (1 << 20)): "3,4 MB",
+		Uptime(90): "1 Min", Uptime(3*3600 + 300): "3 Std 5 Min", Uptime(2*86400 + 3600): "2 T 1 Std",
+	} {
+		if got != want {
+			t.Errorf("%s statt %s", got, want)
+		}
+	}
+}

@@ -15,9 +15,16 @@ import (
 	"syscall"
 	"time"
 
+	"pk95core/internal/apps"
+	"pk95core/internal/catalog"
 	"pk95core/internal/config"
+	"pk95core/internal/docker"
+	"pk95core/internal/events"
+	"pk95core/internal/format"
 	"pk95core/internal/laravel"
+	"pk95core/internal/registry"
 	"pk95core/internal/store"
+	"pk95core/internal/tasks"
 	"pk95core/internal/web"
 )
 
@@ -25,6 +32,11 @@ import (
 //
 //go:embed all:public
 var embedded embed.FS
+
+// The apps that can be installed.
+//
+//go:embed catalog/*.yaml
+var catalogFiles embed.FS
 
 // version is set when the image is built.
 var version = "dev"
@@ -48,6 +60,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	format.Zone = cfg.Location
 	crypt, err := laravel.NewCrypt(cfg.AppKey)
 	if err != nil {
 		return err
@@ -94,6 +107,21 @@ func run() error {
 		}
 	})
 
+	queue := tasks.New(st)
+	if !cfg.Demo { // the demo must not touch the Docker it runs in
+		service, err := newService(cfg, st, queue)
+		if err != nil {
+			return err
+		}
+		if err := service.Recover(ctx); err != nil {
+			return err
+		}
+		queue.Start(ctx)
+		schedule(ctx, time.Minute, "Abgleich mit Docker", service.Sync)
+		schedule(ctx, time.Minute, "Wartungsfenster", func(ctx context.Context) error { return service.Maintain(ctx, false) })
+		schedule(ctx, 6*time.Hour, "Suche nach Updates", service.CheckAll)
+	}
+
 	srv := &http.Server{
 		Addr: cfg.Listen, Handler: server.Handler(),
 		ReadHeaderTimeout: 10 * time.Second, ReadTimeout: time.Minute, WriteTimeout: 3 * time.Minute, IdleTimeout: 2 * time.Minute,
@@ -111,7 +139,54 @@ func run() error {
 	if err := srv.Shutdown(shutdown); err != nil && !errors.Is(err, context.DeadlineExceeded) {
 		return err
 	}
+	if !queue.Wait(5 * time.Second) {
+		slog.Warn("Ein Auftrag läuft noch und wird abgebrochen")
+	}
 	return nil
+}
+
+func newService(cfg *config.Config, st *store.Store, queue *tasks.Queue) (*apps.Service, error) {
+	files, err := fs.Sub(catalogFiles, "catalog")
+	if err != nil {
+		return nil, err
+	}
+	if cfg.CatalogDir != "" {
+		files = os.DirFS(cfg.CatalogDir)
+	}
+	list, err := catalog.Load(files, catalog.Options{BindRoot: cfg.BindRoot, HostAddress: cfg.HostAddress})
+	if err != nil {
+		return nil, fmt.Errorf("Katalog: %w", err)
+	}
+	return apps.New(apps.Options{
+		Config: cfg, Store: st, Catalog: list, Events: events.New(st), Tasks: queue, Modules: apps.Modules,
+		Docker: docker.New(cfg.DockerSocket, cfg.DockerAPI, cfg.PullTimeout, nil), Registry: registry.New(nil),
+	}), nil
+}
+
+// schedule runs fn at every full minute, hour and so on (UTC), never twice at the same time. The same
+// failure is logged once, not every minute.
+func schedule(ctx context.Context, d time.Duration, what string, fn func(context.Context) error) {
+	go func() {
+		last := ""
+		for {
+			now := time.Now()
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(now.Truncate(d).Add(d).Sub(now)):
+			}
+			problem := ""
+			if err := fn(ctx); err != nil && ctx.Err() == nil {
+				problem = err.Error()
+			}
+			if problem != "" && problem != last {
+				slog.Warn(what+" fehlgeschlagen", "err", problem)
+			} else if problem == "" && last != "" {
+				slog.Info(what + " geht wieder")
+			}
+			last = problem
+		}
+	}()
 }
 
 func every(ctx context.Context, d time.Duration, fn func()) {

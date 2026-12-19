@@ -62,6 +62,15 @@ CREATE TABLE IF NOT EXISTS web_sessions (
 	expires_at integer not null
 );
 CREATE INDEX IF NOT EXISTS web_sessions_expires_at on web_sessions (expires_at);
+CREATE TABLE IF NOT EXISTS tasks (
+	id integer primary key autoincrement,
+	lane text not null,
+	kind text not null,
+	app_id text not null,
+	options text not null,
+	created_at integer not null,
+	started_at integer                      -- set while it runs
+);
 `
 
 // ErrNotFound says that there is no such record.
@@ -92,6 +101,9 @@ func Open(path string, crypt *laravel.Crypt, defaults map[string]any) (*Store, e
 }
 
 func (s *Store) Close() error { return s.DB.Close() }
+
+// Now is the time all records get.
+func (s *Store) Now() time.Time { return s.now() }
 
 // SetClock replaces the clock in tests.
 func (s *Store) SetClock(now func() time.Time) { s.now = now }
@@ -211,6 +223,18 @@ func (s *Store) Setting(ctx context.Context, key string, dst any) error {
 		return nil
 	}
 	return fmt.Errorf("die Einstellung %q hat einen unerwarteten Wert", key)
+}
+
+// State reads a setting that has no default, such as a running update. false = there is none.
+func (s *Store) State(ctx context.Context, key string, dst any) (bool, error) {
+	raw, stored, err := s.rawSetting(ctx, key)
+	if err != nil || !stored || raw == "null" {
+		return false, err
+	}
+	if err := json.Unmarshal([]byte(raw), dst); err != nil {
+		return false, fmt.Errorf("die Einstellung %q hat einen unerwarteten Wert: %w", key, err)
+	}
+	return true, nil
 }
 
 func (s *Store) rawSetting(ctx context.Context, key string) (string, bool, error) {

@@ -32,7 +32,23 @@ type Config struct {
 	SecureCookies   bool // always; otherwise as the request came in
 	TrustedProxies  Proxies
 
-	DataDir string // /opt/pk95, the same path inside and outside the container
+	DataDir  string // /opt/pk95, the same path inside and outside the container
+	BindRoot string // host folders of the apps lie below it
+
+	DockerSocket  string
+	DockerAPI     string
+	PullTimeout   time.Duration // a large image can take a while on a slow line
+	Network       string        // shared by Core and the apps
+	CoreURL       string        // where the apps reach Core
+	HostCoreURL   string        // where apps on the host's network reach Core
+	HostAddress   string        // where Core reaches apps on the host's network
+	CoreContainer string        // Core's own container, when the hostname does not say it
+	UpdaterImage  string        // runs "docker compose" for Core's own update
+	HelperImage   string        // runs tar for backups
+	CatalogDir    string        // "" = the built-in catalog
+	HealthTimeout time.Duration // for a started app to answer
+	PollInterval  time.Duration
+	AppTimeout    time.Duration // for an answer of an app
 }
 
 // Load reads the environment; get is os.Getenv outside of tests.
@@ -49,11 +65,37 @@ func Load(get func(string) string) (*Config, error) {
 		Storage: or("PK95_STORAGE", "/app/storage"),
 		DataDir: or("PK95_DATA_DIR", "/opt/pk95"),
 
+		BindRoot:      or("PK95_BIND_ROOT", "/srv/pk95"),
+		DockerSocket:  or("PK95_DOCKER_SOCKET", "/var/run/docker.sock"),
+		DockerAPI:     or("PK95_DOCKER_API", "v1.44"),
+		Network:       or("PK95_NETWORK", "pk95"),
+		CoreURL:       or("PK95_CORE_URL", "http://pk95core:8080"),
+		HostCoreURL:   or("PK95_HOST_CORE_URL", "http://127.0.0.1:8080"),
+		HostAddress:   or("PK95_HOST_ADDRESS", "host.docker.internal"),
+		CoreContainer: or("PK95_CORE_CONTAINER", "pk95core"),
+		UpdaterImage:  or("PK95_UPDATER_IMAGE", "docker:28-cli"),
+		HelperImage:   or("PK95_HELPER_IMAGE", "alpine:3.21"),
+		CatalogDir:    or("PK95_CATALOG", ""),
+
 		Demo:          flag(get("PK95_DEMO")),
 		DemoWritable:  flag(get("PK95_DEMO_WRITABLE")),
 		SecureCookies: flag(get("SESSION_SECURE_COOKIE")),
 	}
 	c.Database = or("DB_DATABASE", filepath.Join(c.Storage, "database.sqlite"))
+
+	for _, t := range []struct {
+		key, def string
+		dst      *time.Duration
+	}{
+		{"PK95_PULL_TIMEOUT", "900", &c.PullTimeout}, {"PK95_HEALTH_TIMEOUT", "120", &c.HealthTimeout},
+		{"PK95_POLL_INTERVAL", "2", &c.PollInterval}, {"PK95_APP_TIMEOUT", "10", &c.AppTimeout},
+	} {
+		seconds, err := strconv.ParseFloat(or(t.key, t.def), 64)
+		if err != nil || seconds <= 0 {
+			return nil, fmt.Errorf("%s: keine Sekundenzahl", t.key)
+		}
+		*t.dst = time.Duration(seconds * float64(time.Second))
+	}
 
 	minutes, err := strconv.Atoi(or("SESSION_LIFETIME", "720"))
 	if err != nil || minutes < 1 {
