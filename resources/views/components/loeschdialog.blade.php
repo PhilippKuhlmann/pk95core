@@ -4,14 +4,13 @@
     Alpine.store('confirm'):  $store.confirm.ask({ title, text, button, ok: () => $wire.delete(1) })
 
     Cancel gets the focus, not the red button: whoever dismisses the dialog with the
-    keyboard must not delete anything. Escape and a click on the backdrop do the same.
+    keyboard must not delete anything. Escape and a click beside the dialog do nothing.
 --}}
 <div x-data x-show="$store.confirm.open" x-cloak
-    x-on:keydown.escape.window="$store.confirm.cancel()"
     class="fixed inset-0 z-[60] flex items-center justify-center p-4">
 
     <div x-show="$store.confirm.open" x-transition.opacity.duration.150ms
-        x-on:click="$store.confirm.cancel()" aria-hidden="true"
+        aria-hidden="true"
         class="absolute inset-0 bg-gray-900/60 dark:bg-black/70"></div>
 
     <div x-show="$store.confirm.open"
