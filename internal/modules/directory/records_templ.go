@@ -294,7 +294,7 @@ func recordModal(p *records) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = ui.TextField(ui.T{Model: "form.name", ID: "ar-name", Label: "Name", Mono: true, Attrs: ui.A{"placeholder": "nas." + p.Zone},
+			templ_7745c5c3_Err = ui.TextField(ui.T{Model: "form.name", ID: "ar-name", Label: "Name", Mono: true, Look: "text-sm", Attrs: ui.A{"placeholder": "nas." + p.Zone},
 				Help: "Voller Hostname in der Zone, etwa nas." + p.Zone + ". Der Zonenname selbst steht für die Domäne."}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -398,7 +398,7 @@ func recordModal(p *records) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			} else {
-				templ_7745c5c3_Err = ui.TextField(ui.T{Model: "form.value", ID: "ar-value", Label: ui.When(kind == "A" || kind == "AAAA", "Adresse", "Ziel"), Help: aboutValue[kind], Mono: true}).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = ui.TextField(ui.T{Model: "form.value", ID: "ar-value", Label: ui.When(kind == "A" || kind == "AAAA", "Adresse", "Ziel"), Help: aboutValue[kind], Mono: true, Look: "text-sm"}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

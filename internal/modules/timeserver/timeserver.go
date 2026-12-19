@@ -32,7 +32,7 @@ func Register(h *modules.Host) {
 		"deleteSource": (*sources).delete, "test": (*sources).test, "testForm": (*sources).testForm, "closeTest": (*sources).closeTest,
 	})
 	modules.Add(h, "time", "clients", func() *clients {
-		return &clients{Page: h.Page(modules.Head{Title: "Clients", Lines: 1, Buttons: 1}, ui.SkPanel("h-52"), ui.SkFilters(2, "mt-2"), ui.SkTable(8, 5, 1)), Hours: 24, Range: day}
+		return &clients{Page: h.Page(modules.Head{Title: "Clients", Lines: 1, Buttons: 1}, ui.SkPanel("h-52"), ui.SkFilters(2, ""), ui.SkTable(8, 5, 1)), Hours: 24, Range: day}
 	}, modules.Actions[*clients]{"setRange": (*clients).setRange, "clearCounters": (*clients).clearCounters})
 	modules.Add(h, "time", "client-setup", func() *setup {
 		return &setup{Page: h.Page(modules.Head{Title: "Clients einrichten", Lines: 1}, ui.SkPanel("h-32"), ui.SkPanels(4, "h-48", "xl:grid-cols-2"))}

@@ -66,7 +66,7 @@ templ recordModal(p *records) {
 		}
 		<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-[1fr_2fr_1fr]">
 			@ui.Choice(ui.T{Model: "form.type", ID: "ar-type", Label: "Typ", Live: true}, p.types())
-			@ui.TextField(ui.T{Model: "form.name", ID: "ar-name", Label: "Name", Mono: true, Attrs: ui.A{"placeholder": "nas." + p.Zone},
+			@ui.TextField(ui.T{Model: "form.name", ID: "ar-name", Label: "Name", Mono: true, Look: "text-sm", Attrs: ui.A{"placeholder": "nas." + p.Zone},
 				Help: "Voller Hostname in der Zone, etwa nas." + p.Zone + ". Der Zonenname selbst steht für die Domäne."})
 			@numberField("form.ttl", "ar-ttl", "TTL (Sekunden)", "0 bis 604800, Standard 900.")
 		</div>
@@ -86,7 +86,7 @@ templ recordModal(p *records) {
 				if kind == "TXT" {
 					@ui.TextArea(ui.T{Model: "form.value", ID: "ar-value", Label: "Text", Help: aboutValue[kind]}, 3)
 				} else {
-					@ui.TextField(ui.T{Model: "form.value", ID: "ar-value", Label: ui.When(kind == "A" || kind == "AAAA", "Adresse", "Ziel"), Help: aboutValue[kind], Mono: true})
+					@ui.TextField(ui.T{Model: "form.value", ID: "ar-value", Label: ui.When(kind == "A" || kind == "AAAA", "Adresse", "Ziel"), Help: aboutValue[kind], Mono: true, Look: "text-sm"})
 				}
 			</div>
 		</div>

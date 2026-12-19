@@ -33,7 +33,7 @@ templ scriptModal(p *logonScripts) {
 	@ui.Modal(ui.M{Key: "script-form", Submit: "save", Size: "2xl", Title: ui.When(isNew, "Skript anlegen", p.Editing)}) {
 		<div class="mt-2 grid grid-cols-1 gap-4">
 			if isNew {
-				@ui.TextField(ui.T{Model: "form.name", ID: "sc-name", Label: "Dateiname", Help: "Etwa logon.bat oder laufwerke.ps1.", Required: true, Mono: true, Attrs: ui.A{"maxlength": "64", "placeholder": "logon.bat"}})
+				@ui.TextField(ui.T{Model: "form.name", ID: "sc-name", Label: "Dateiname", Help: "Etwa logon.bat oder laufwerke.ps1.", Required: true, Mono: true, Look: "text-sm", Attrs: ui.A{"maxlength": "64", "placeholder": "logon.bat"}})
 			}
 			@ui.TextArea(ui.T{Model: "form.content", ID: "sc-content", Label: "Inhalt", Help: "Höchstens 256 KiB. Zeilenenden werden als CRLF gespeichert.", Look: "text-[13px]"}, 18)
 		</div>

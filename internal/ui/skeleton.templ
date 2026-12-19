@@ -104,9 +104,9 @@ templ SkPanels(n int, height, grid string) {
 	</div>
 }
 
-// SkFilters is a bar with a search field and n-1 dropdowns; above is its margin to the part before it.
+// SkFilters is a bar with a search field and n-1 dropdowns; above is its margin to the part before it when it is not the usual one.
 templ SkFilters(n int, above string) {
-	<div class={ "mx-3 flex flex-wrap items-center gap-2", above } aria-hidden="true">
+	<div class={ "mx-3 flex flex-wrap items-center gap-2", when(above == "", "mt-2", above) } aria-hidden="true">
 		for i := range n {
 			<span class={ surface, "h-[38px] w-full rounded-lg", when(i == 0, "sm:w-64", "sm:w-48") }></span>
 		}

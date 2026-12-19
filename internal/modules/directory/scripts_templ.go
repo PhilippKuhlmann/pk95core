@@ -132,7 +132,7 @@ func scriptModal(p *logonScripts) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if isNew {
-				templ_7745c5c3_Err = ui.TextField(ui.T{Model: "form.name", ID: "sc-name", Label: "Dateiname", Help: "Etwa logon.bat oder laufwerke.ps1.", Required: true, Mono: true, Attrs: ui.A{"maxlength": "64", "placeholder": "logon.bat"}}).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = ui.TextField(ui.T{Model: "form.name", ID: "sc-name", Label: "Dateiname", Help: "Etwa logon.bat oder laufwerke.ps1.", Required: true, Mono: true, Look: "text-sm", Attrs: ui.A{"maxlength": "64", "placeholder": "logon.bat"}}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

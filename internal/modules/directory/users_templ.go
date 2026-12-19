@@ -251,12 +251,12 @@ func userModal(p *users) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = ui.TextField(ui.T{Model: "form.username", ID: "u-name", Label: "Benutzername", Required: true, Mono: true, Attrs: ui.A{"maxlength": "20", "autocomplete": "off", "disabled": d.Protected},
+			templ_7745c5c3_Err = ui.TextField(ui.T{Model: "form.username", ID: "u-name", Label: "Benutzername", Required: true, Mono: true, Look: "text-sm", Attrs: ui.A{"maxlength": "20", "autocomplete": "off", "disabled": d.Protected},
 				Help: `Für die Anmeldung als DOMÄNE\name, bis 20 Zeichen.`}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = ui.TextField(ui.T{Model: "form.upn", ID: "u-upn", Label: "Anmeldename (UPN)", Help: "Leer: benutzername@domäne.", Mono: true, Attrs: ui.A{"disabled": d.Protected}}).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = ui.TextField(ui.T{Model: "form.upn", ID: "u-upn", Label: "Anmeldename (UPN)", Help: "Leer: benutzername@domäne.", Mono: true, Look: "text-sm", Attrs: ui.A{"disabled": d.Protected}}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -390,19 +390,19 @@ func userModal(p *users) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = ui.TextField(ui.T{Model: "form.profile_path", ID: "u-profile", Label: "Profilpfad", Help: "Servergespeichertes Profil, UNC-Pfad.", Mono: true, Attrs: ui.A{"placeholder": `\\server\profiles\name`}}).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = ui.TextField(ui.T{Model: "form.profile_path", ID: "u-profile", Label: "Profilpfad", Help: "Servergespeichertes Profil, UNC-Pfad.", Mono: true, Look: "text-sm", Attrs: ui.A{"placeholder": `\\server\profiles\name`}}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = ui.TextField(ui.T{Model: "form.home_directory", ID: "u-home", Label: "Basisordner", Help: "UNC-Pfad, wird als Laufwerk verbunden.", Mono: true, Attrs: ui.A{"placeholder": `\\nas\home\name`}}).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = ui.TextField(ui.T{Model: "form.home_directory", ID: "u-home", Label: "Basisordner", Help: "UNC-Pfad, wird als Laufwerk verbunden.", Mono: true, Look: "text-sm", Attrs: ui.A{"placeholder": `\\nas\home\name`}}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = ui.TextField(ui.T{Model: "form.home_drive", ID: "u-drive", Label: "Laufwerk", Mono: true, Look: "uppercase", Attrs: ui.A{"placeholder": "H:", "maxlength": "2"}}).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = ui.TextField(ui.T{Model: "form.home_drive", ID: "u-drive", Label: "Laufwerk", Mono: true, Look: "text-sm uppercase", Attrs: ui.A{"placeholder": "H:", "maxlength": "2"}}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = ui.TextField(ui.T{Model: "form.script_path", ID: "u-script", Label: "Anmeldeskript", Help: "Pfad in der NETLOGON-Freigabe, etwa logon.bat (siehe Skripte).", Mono: true, Class: "md:col-span-3", Attrs: ui.A{"placeholder": "logon.bat"}}).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = ui.TextField(ui.T{Model: "form.script_path", ID: "u-script", Label: "Anmeldeskript", Help: "Pfad in der NETLOGON-Freigabe, etwa logon.bat (siehe Skripte).", Mono: true, Look: "text-sm", Class: "md:col-span-3", Attrs: ui.A{"placeholder": "logon.bat"}}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

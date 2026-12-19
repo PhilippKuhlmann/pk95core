@@ -810,7 +810,7 @@ func SkPanels(n int, height, grid string) templ.Component {
 	})
 }
 
-// SkFilters is a bar with a search field and n-1 dropdowns; above is its margin to the part before it.
+// SkFilters is a bar with a search field and n-1 dropdowns; above is its margin to the part before it when it is not the usual one.
 func SkFilters(n int, above string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -836,7 +836,7 @@ func SkFilters(n int, above string) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var38 = []any{"mx-3 flex flex-wrap items-center gap-2", above}
+			var templ_7745c5c3_Var38 = []any{"mx-3 flex flex-wrap items-center gap-2", when(above == "", "mt-2", above)}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var38...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

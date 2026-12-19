@@ -29,7 +29,7 @@ func Register(h *modules.Host) {
 			ui.SkPanels(4, "h-64", "md:grid-cols-2"))}
 	}, modules.Actions[*overview]{"setRange": (*overview).setRange, "enable": (*overview).enable, "pause": (*overview).pause})
 	modules.Add(h, "dns", "log", func() *queryLog {
-		return &queryLog{Status: allQueries, Page: h.Page(modules.Head{Title: "Abfragen", Buttons: 3}, ui.SkFilters(3, "mt-2"), ui.SkTable(10, 5, 1))}
+		return &queryLog{Status: allQueries, Page: h.Page(modules.Head{Title: "Abfragen", Buttons: 3}, ui.SkFilters(3, ""), ui.SkTable(10, 5, 1))}
 	}, modules.Actions[*queryLog]{
 		"reload": (*queryLog).reload, "more": (*queryLog).more, "toggleAuto": (*queryLog).toggleAuto, "filterClient": (*queryLog).filterClient,
 		"resetFilters": (*queryLog).resetFilters, "quick": (*queryLog).quick, "clear": (*queryLog).clear,
@@ -44,7 +44,7 @@ func Register(h *modules.Host) {
 		return &rules{Check: question{Type: "A"}, Page: h.Page(modules.Head{Title: "Eigene Regeln", Lines: 1}, ui.SkPanels(2, "h-80", "xl:grid-cols-[3fr_2fr]"))}
 	}, modules.Actions[*rules]{"retry": (*rules).retry, "save": (*rules).save, "runCheck": (*rules).runCheck})
 	modules.Add(h, "dns", "records", func() *records {
-		return &records{Form: newRecord("A"), Page: h.Page(modules.Head{Title: "DNS-Einträge", Lines: 1, Buttons: 2}, ui.SkTable(3, 4, 1), ui.SkFilters(3, "mt-2"), ui.SkTable(8, 4, 1))}
+		return &records{Form: newRecord("A"), Page: h.Page(modules.Head{Title: "DNS-Einträge", Lines: 1, Buttons: 2}, ui.SkTable(3, 4, 1), ui.SkFilters(3, ""), ui.SkTable(8, 4, 1))}
 	}, modules.Actions[*records]{
 		"resetFilters": (*records).resetFilters, "showZone": (*records).showZone, "cancel": (*records).cancel,
 		"create": (*records).create, "edit": (*records).edit, "save": (*records).save, "toggle": (*records).toggle, "delete": (*records).delete,
