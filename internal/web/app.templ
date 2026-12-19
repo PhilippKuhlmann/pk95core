@@ -70,7 +70,7 @@ templ appView(p *appPageView) {
 			wire:poll.3s="poll"
 		}
 	>
-		@ui.Header(p.server.env, ui.H{Title: p.server.Apps.Name(a), Back: "/apps", BackLabel: "Apps", Badge: ui.Pill(a.Status, ""), Sub: ui.Text(summary), Actions: appActions(a)})
+		@ui.Header(p.server.env, ui.H{Title: p.server.Apps.Name(a), Back: "/apps", BackLabel: "Apps", Logo: a.AppID, Badge: ui.Pill(a.Status, ""), Sub: ui.Text(summary), Actions: appActions(a)})
 		<div class="m-3 space-y-3">
 			if a.Status == apps.Installing {
 				@ui.Callout(ui.Note{Title: "Wird aktiviert", Attrs: ui.A{"wire:key": "busy"}}) {

@@ -544,6 +544,7 @@ func TestAppDetails(t *testing.T) {
 	p.shows("App uptime", "Läuft", "Container", "ghcr.io/philippkuhlmann/pk95-uptime:1.0.0", "pk95-uptime-", "Zuletzt erreichbar", "vor 2 Minuten", "Manifest", "Einträge",
 		"Update verfügbar: 1.1.0", "Zuletzt geprüft: noch nie", "Noch keine Sicherung.", "Noch keine Einträge.", "Gefahrenzone")
 	p.hides("server listening")
+	p.has(`width="28"`)
 	p.call("toggleLogs").shows("server listening on :8080", "Entfernen")
 	p.has("text-rose-300")
 	b.open("/apps/uptime?logs=1", "app").shows("server listening on :8080")

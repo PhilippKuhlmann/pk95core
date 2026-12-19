@@ -220,7 +220,7 @@ func appView(p *appPageView) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = ui.Header(p.server.env, ui.H{Title: p.server.Apps.Name(a), Back: "/apps", BackLabel: "Apps", Badge: ui.Pill(a.Status, ""), Sub: ui.Text(summary), Actions: appActions(a)}).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = ui.Header(p.server.env, ui.H{Title: p.server.Apps.Name(a), Back: "/apps", BackLabel: "Apps", Logo: a.AppID, Badge: ui.Pill(a.Status, ""), Sub: ui.Text(summary), Actions: appActions(a)}).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
