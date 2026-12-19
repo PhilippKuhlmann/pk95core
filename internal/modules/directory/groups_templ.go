@@ -323,7 +323,7 @@ func groupModal(p *groups) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = modules.KV("Mitglied von", cmp.Or(d.memberOf(), "–"), false).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = modules.KV("Mitglied von", cmp.Or(names(d.MemberOf), "–"), false).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"reflect"
 	"slices"
+	"strings"
 
 	"pk95core/internal/live"
 	"pk95core/internal/modules"
@@ -32,6 +33,29 @@ func Register(h *modules.Host) {
 	}, modules.Actions[*groups]{
 		"create": (*groups).create, "edit": (*groups).edit, "cancel": (*groups).cancel, "save": (*groups).save, "delete": (*groups).delete,
 		"resetFilters": (*groups).resetFilters,
+	})
+	modules.Add(h, "ad", "computers", func() *computers {
+		return &computers{page: page{Page: h.Page(modules.Head{Title: "Computer", Lines: 1}, ui.SkFilters(2, ""), ui.SkTable(8, 4, 2))}}
+	}, modules.Actions[*computers]{
+		"edit": (*computers).edit, "cancel": (*computers).cancel, "save": (*computers).save, "toggle": (*computers).toggle, "delete": (*computers).delete,
+		"resetFilters": (*computers).resetFilters,
+	})
+	modules.Add(h, "ad", "ous", func() *ous {
+		return &ous{page: page{Page: h.Page(modules.Head{Title: "Organisationseinheiten", Lines: 1, Buttons: 1}, ui.SkTable(8, 4, 1))}}
+	}, modules.Actions[*ous]{
+		"create": (*ous).create, "edit": (*ous).edit, "cancel": (*ous).cancel, "save": (*ous).save,
+		"confirmDelete": (*ous).confirmDelete, "delete": (*ous).delete, "inheritance": (*ous).inheritance,
+	})
+	modules.Add(h, "ad", "dns", func() *records {
+		return &records{page: page{Page: h.Page(modules.Head{Title: "DNS der Domäne", Lines: 1, Buttons: 1}, ui.SkFilters(3, ""), ui.SkTable(8, 4, 1))}}
+	}, modules.Actions[*records]{
+		"create": (*records).create, "edit": (*records).edit, "cancel": (*records).cancel, "save": (*records).save, "delete": (*records).delete,
+		"resetFilters": (*records).resetFilters,
+	})
+	modules.Add(h, "ad", "scripts", func() *logonScripts {
+		return &logonScripts{page: page{Page: h.Page(modules.Head{Title: "Skripte", Lines: 1, Buttons: 1}, ui.SkTable(6, 4, 1))}}
+	}, modules.Actions[*logonScripts]{
+		"create": (*logonScripts).create, "edit": (*logonScripts).edit, "cancel": (*logonScripts).cancel, "save": (*logonScripts).save, "delete": (*logonScripts).delete,
 	})
 }
 
@@ -62,6 +86,7 @@ type unit struct {
 	Path             string `json:"path"` // "" for the domain
 	Type             string `json:"type"` // domain, ou, container, builtin
 	Description      string `json:"description"`
+	Parent           string `json:"parent_id"`
 	Protected        bool   `json:"protected"`
 	BlockInheritance bool   `json:"block_inheritance"`
 	Children         []unit `json:"children"`
@@ -74,6 +99,7 @@ func (u unit) flat(depth int) []unit {
 	u.Type, u.Depth, u.Children = cmp.Or(u.Type, "ou"), depth, nil
 	out := []unit{u}
 	for _, child := range children {
+		child.Parent = u.ID
 		out = append(out, child.flat(depth+1)...)
 	}
 	return out
@@ -123,6 +149,14 @@ func ids(list []ref) []string {
 		out = append(out, r.ID)
 	}
 	return out
+}
+
+func names(list []ref) string {
+	out := []string{}
+	for _, r := range list {
+		out = append(out, r.Name)
+	}
+	return strings.Join(out, ", ")
 }
 
 // fields are the named fields of a form as the app calls them.

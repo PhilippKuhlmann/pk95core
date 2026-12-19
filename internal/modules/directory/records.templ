@@ -1,0 +1,163 @@
+package directory
+
+import (
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+	"strconv"
+)
+
+// aboutValue explains the value of each type.
+var aboutValue = map[string]string{
+	"A":           "IPv4-Adresse, etwa 192.168.1.20.",
+	"AAAA":        "IPv6-Adresse.",
+	"CNAME":       "Der Name, auf den dieser Name zeigt.",
+	"MX":          "Hostname des Mailservers (keine IP-Adresse).",
+	"TXT":         "Beliebiger Text.",
+	"SRV":         "Hostname des Servers, der den Dienst anbietet.",
+	reverseRecord: "Der Hostname, den die Rückwärtsauflösung liefern soll.",
+}
+
+templ recordsView(p *records) {
+	<div>
+		@ui.Header(p.Env, ui.H{Title: "DNS der Domäne", Logo: p.App, Actions: createRecord(p),
+			Sub: ui.Text("Die Zonen der AD, beantwortet von Samba. PK95 DNS leitet Anfragen für die Domäne dorthin weiter. Einträge, die der Domänencontroller braucht, sind schreibgeschützt.")})
+		@state(&p.page)
+		if p.Editing != "" {
+			@recordModal(p)
+		}
+		if !p.notReady && len(p.zones) > 0 {
+			<div class="mx-3 mt-2 flex flex-wrap items-center gap-2" wire:key="filters">
+				@ui.Combobox(ui.C{Model: "zone", Label: "Zone", Options: p.zoneOptions(), Class: "w-full sm:w-72", Attrs: ui.A{"wire:model.live": "zone"}})
+				@ui.Combobox(ui.C{Model: "type", Label: "Typ", Options: typeFilter, Placeholder: "Alle Typen", Reset: "Alle Typen", Class: "w-full sm:w-40", Attrs: ui.A{"wire:model.live": "type"}})
+				<input type="search" wire:model.live.debounce.400ms="q" placeholder="Name oder Wert enthält …" aria-label="Suche" class={ filterInput, "w-full sm:w-60" }/>
+				@resetButton(p.filtered())
+			</div>
+			@ui.Loading("zone, type, q, resetFilters", "", false, ui.A{"wire:key": "list"}) {
+				if p.current.System {
+					@ui.Callout(ui.Note{Title: "Systemzone", Class: "m-3", Attrs: ui.A{"wire:key": "system"}}) {
+						{ p.Zone } enthält nur Einträge, die Active Directory selbst verwaltet. Sie lassen sich hier ansehen, aber nicht ändern.
+					}
+				}
+				if len(p.items) > 0 {
+					@recordTable(p)
+				} else if p.failed == nil {
+					@ui.Empty(ui.When(p.filtered(), "Keine passenden Einträge.", "Die Zone ist leer."))
+				}
+			}
+		}
+	</div>
+}
+
+templ createRecord(p *records) {
+	if !p.notReady && p.Editing == "" && p.current != nil && !p.current.System {
+		@modules.New("Eintrag hinzufügen", "create")
+	}
+}
+
+templ numberField(model, id, label, help string) {
+	@ui.TextField(ui.T{Model: model, ID: id, Label: label, Help: help, Look: "tabular-nums", Attrs: ui.A{"inputmode": "numeric"}})
+}
+
+templ recordModal(p *records) {
+	{{ kind := p.Form.Type }}
+	@ui.Modal(ui.M{Key: "ad-record-form", Submit: "save", Title: ui.When(p.Editing == newObject, "Eintrag hinzufügen", "Eintrag bearbeiten")}) {
+		if p.Form.Dynamic {
+			<p class="mt-1 max-w-3xl text-sm text-gray-500 dark:text-gray-400">Ein Rechner hat diesen Eintrag selbst angemeldet. Nach dem Speichern ist er statisch und wird nicht mehr automatisch aktualisiert oder entfernt.</p>
+		}
+		<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-[1fr_2fr_1fr]">
+			@ui.Choice(ui.T{Model: "form.type", ID: "ar-type", Label: "Typ", Live: true}, p.types())
+			@ui.TextField(ui.T{Model: "form.name", ID: "ar-name", Label: "Name", Mono: true, Attrs: ui.A{"placeholder": "nas." + p.Zone},
+				Help: "Voller Hostname in der Zone, etwa nas." + p.Zone + ". Der Zonenname selbst steht für die Domäne."})
+			@numberField("form.ttl", "ar-ttl", "TTL (Sekunden)", "0 bis 604800, Standard 900.")
+		</div>
+		<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4">
+			if kind == "MX" || kind == "SRV" {
+				<div class="contents" wire:key="priority">
+					@numberField("form.priority", "ar-prio", "Priorität", "Kleinere Zahl wird zuerst genutzt.")
+				</div>
+			}
+			if kind == "SRV" {
+				<div class="contents" wire:key="service">
+					@numberField("form.weight", "ar-weight", "Gewicht", "")
+					@numberField("form.port", "ar-port", "Port", "")
+				</div>
+			}
+			<div class={ ui.When(kind == "SRV", "md:col-span-1", ui.When(kind == "MX", "md:col-span-3", "md:col-span-4")) } wire:key={ ui.When(kind == "TXT", "text", "value") }>
+				if kind == "TXT" {
+					@ui.TextArea(ui.T{Model: "form.value", ID: "ar-value", Label: "Text", Help: aboutValue[kind]}, 3)
+				} else {
+					@ui.TextField(ui.T{Model: "form.value", ID: "ar-value", Label: ui.When(kind == "A" || kind == "AAAA", "Adresse", "Ziel"), Help: aboutValue[kind], Mono: true})
+				}
+			</div>
+		</div>
+	}
+}
+
+templ recordTable(p *records) {
+	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto", Attrs: ui.A{"wire:key": "records"}}) {
+		<table class={ tableClass } data-ad-records>
+			<thead class={ headClass }>
+				<tr>
+					<th class="px-4 py-3">Name</th>
+					<th class="px-4 py-3">Typ</th>
+					<th class="px-4 py-3">Wert</th>
+					<th class="hidden px-4 py-3 text-right md:table-cell">TTL</th>
+					<th class="px-4 py-3"><span class="sr-only">Aktionen</span></th>
+				</tr>
+			</thead>
+			<tbody class={ rowsClass }>
+				for _, r := range p.items {
+					<tr
+						wire:key={ "ad-rec-" + r.ID }
+						if r.readOnly() {
+							data-read-only
+						}
+					>
+						<td class="min-w-36 px-4 py-3 align-top">
+							<span class="font-mono">
+								@modules.Breakable(r.Name)
+							</span>
+							if r.System {
+								<span class="ml-1">
+									@ui.Tag("System", "violet", ui.A{"data-tip": "Braucht der Domänencontroller, schreibgeschützt"})
+								</span>
+							}
+							if r.Dynamic {
+								<span class="ml-1">
+									@ui.Tag("dynamisch", "blue", ui.A{"data-tip": "Vom Rechner selbst angemeldet"})
+								</span>
+							}
+						</td>
+						<td class="whitespace-nowrap px-4 py-3 align-top"><span class="inline-flex items-center rounded bg-gray-100 px-1.5 py-0.5 font-mono text-xs font-medium text-gray-800 dark:bg-gray-700 dark:text-gray-100">{ r.Type }</span></td>
+						<td class="min-w-48 max-w-md px-4 py-3 align-top font-mono">
+							if r.Type == "TXT" {
+								<span class="line-clamp-3 whitespace-pre-wrap break-words text-xs" data-tip={ r.Value }>{ r.Value }</span>
+							} else {
+								<span>
+									@modules.Breakable(r.Value)
+								</span>
+							}
+							if numbers := r.numbers(); len(numbers) > 0 {
+								<span class="mt-1 flex flex-wrap gap-1 font-sans">
+									for _, n := range numbers {
+										<span class="whitespace-nowrap rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-700 dark:bg-gray-700 dark:text-gray-200">{ n }</span>
+									}
+								</span>
+							}
+						</td>
+						<td class="hidden px-4 py-3 text-right align-top tabular-nums md:table-cell">{ strconv.FormatInt(r.TTL, 10) }</td>
+						<td class="px-4 py-3 align-top">
+							if !r.readOnly() {
+								<div class="flex justify-end gap-1">
+									@ui.IconButton(ui.IB{Title: "Bearbeiten", Icon: "pencil", Tone: "gray", Attrs: ui.A{"wire:click": "edit(" + ui.JS(r.ID) + ")"}})
+									@ui.IconButton(ui.IB{Title: r.Name + " " + r.Type + " löschen", Icon: "trash", Tone: "red", Attrs: ui.Ask(ui.Q{Title: "Eintrag löschen?", Button: "Löschen", OK: "$wire.delete(" + ui.JS(r.ID) + ")",
+										Text: r.Name + " (" + r.Type + " → " + r.short() + ") wird gelöscht."})})
+								</div>
+							}
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	}
+}

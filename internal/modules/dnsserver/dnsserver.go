@@ -8,8 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/a-h/templ"
-
 	"pk95core/internal/format"
 	"pk95core/internal/live"
 	"pk95core/internal/modules"
@@ -226,12 +224,6 @@ func lines(text string) []string {
 	}
 	return out
 }
-
-var dots = strings.NewReplacer(".", ".<wbr>", ":", ":<wbr>")
-
-// breakable is a name or an address that only wraps after a dot or a colon: with break-all a table would
-// squeeze its column to a few pixels.
-func breakable(text string) templ.Component { return templ.Raw(dots.Replace(templ.EscapeString(text))) }
 
 // remove deletes something.
 func remove(p *modules.Page, c *live.Ctx, path, done string) (bool, error) {

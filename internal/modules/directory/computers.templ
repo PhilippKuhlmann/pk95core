@@ -1,0 +1,124 @@
+package directory
+
+import (
+	"cmp"
+	"fmt"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+	"strings"
+)
+
+templ computersView(p *computers) {
+	<div>
+		@ui.Header(p.Env, ui.H{Title: "Computer", Logo: p.App,
+			Sub: ui.Text("Rechner, die der Domäne beigetreten sind. Beitreten geht am Rechner selbst (Systemsteuerung → Domäne) mit einem Domänenkonto.")})
+		@state(&p.page)
+		if p.Editing != "" {
+			@computerModal(p)
+		}
+		if !p.notReady {
+			<div class="mx-3 mt-2 flex flex-wrap items-center gap-2" wire:key="filters">
+				<input type="search" wire:model.live.debounce.400ms="q" placeholder="Name enthält …" aria-label="Suche" class={ filterInput, "w-full sm:w-60" }/>
+				@unitFilter(&p.page, "w-full sm:w-64")
+				@resetButton(p.filtered())
+			</div>
+			@ui.Loading("q, ou, resetFilters", "", false, ui.A{"wire:key": "list"}) {
+				if len(p.items) > 0 {
+					@computerTable(p)
+				} else if p.failed == nil {
+					@ui.Empty(ui.When(p.filtered(), "Keine passenden Computer.", "Noch kein Computer ist der Domäne beigetreten."))
+				}
+			}
+		}
+	</div>
+}
+
+templ computerModal(p *computers) {
+	{{ d := &p.Details }}
+	@ui.Modal(ui.M{Key: "computer-form", Submit: "save", Size: "lg", Title: cmp.Or(d.Name, "Computer"), Badge: dcBadge(d.DC)}) {
+		if d.DC {
+			<p class="mt-1 max-w-3xl text-sm text-gray-500 dark:text-gray-400">Ein Domänencontroller bleibt aktiv und in Domain Controllers. Nur die Beschreibung lässt sich ändern.</p>
+		}
+		<div class="mt-4 grid grid-cols-1 gap-4">
+			@ui.TextField(ui.T{Model: "form.description", ID: "c-desc", Label: "Beschreibung", Attrs: ui.A{"maxlength": "1024"}})
+			if !d.DC {
+				@ui.Field(ui.F{Label: "Organisationseinheit", Field: "form.ou_id", Help: "Gruppenrichtlinien gelten nach der OU, in der der Computer liegt."}) {
+					@ui.Combobox(ui.C{Model: "form.ou_id", Label: "Organisationseinheit", Options: p.units(), Class: "mt-1", Attrs: ui.A{"wire:model": "form.ou_id"}})
+				}
+				@ui.Checkbox("Aktiv", "Ein deaktivierter Computer kann sich nicht mehr an der Domäne anmelden.", ui.A{"wire:model": "form.enabled"})
+			}
+		</div>
+		<table class="mt-4 w-full text-sm" data-computer-details>
+			@modules.KV("DNS-Name", d.DNSName, true)
+			@modules.KV("Betriebssystem", strings.TrimSpace(d.OS+" "+d.OSVersion), false)
+			@modules.KV("Letzte Anmeldung", modules.When(d.LastLogon), false)
+			@modules.KV("Beigetreten", modules.When(d.CreatedAt), false)
+			@modules.KV("Gruppen", cmp.Or(names(d.Groups), "–"), false)
+			@modules.KV("SID", d.SID, true)
+			@modules.KV("DN", d.DN, true)
+		</table>
+	}
+}
+
+templ dcBadge(shown bool) {
+	if shown {
+		<span class="font-sans">
+			@ui.Tag("Domänencontroller", "violet", nil)
+		</span>
+	}
+}
+
+templ computerTable(p *computers) {
+	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto"}) {
+		<table class={ tableClass } data-computers>
+			<thead class={ headClass }>
+				<tr>
+					<th class="px-4 py-3">Aktiv</th>
+					<th class="px-4 py-3">Name</th>
+					<th class="hidden px-4 py-3 md:table-cell">Betriebssystem</th>
+					<th class="hidden px-4 py-3 lg:table-cell">Organisationseinheit</th>
+					<th class="hidden px-4 py-3 lg:table-cell">Letzte Anmeldung</th>
+					<th class="px-4 py-3"><span class="sr-only">Aktionen</span></th>
+				</tr>
+			</thead>
+			<tbody class={ rowsClass }>
+				for _, d := range p.items {
+					{{ id := ui.JS(d.ID) }}
+					<tr wire:key={ "computer-" + d.ID }>
+						<td class="px-4 py-3 align-top">
+							if d.DC {
+								@ui.Tag("DC", "violet", ui.A{"data-tip": "Domänencontroller bleiben aktiv"})
+							} else {
+								@ui.Switch(d.Enabled, d.Name+" aktiv", "", ui.A{"wire:click": fmt.Sprintf("toggle(%s, %t)", id, d.Enabled)})
+							}
+						</td>
+						<td class="min-w-40 px-4 py-3 align-top">
+							<button type="button" wire:click={ "edit(" + id + ")" } class={ nameClass }>{ d.Name }</button>
+							<span class={ "block font-mono", small }>{ d.DNSName }</span>
+							if d.Description != "" {
+								<span class={ "block", small }>{ d.Description }</span>
+							}
+							<span class={ "block md:hidden", small }>{ d.OS }</span>
+						</td>
+						<td class="hidden px-4 py-3 align-top text-gray-700 md:table-cell dark:text-gray-300">
+							{ d.OS }
+							<span class={ "block", small }>{ d.OSVersion }</span>
+						</td>
+						<td class="hidden px-4 py-3 align-top text-gray-700 lg:table-cell dark:text-gray-300">{ d.OUPath }</td>
+						<td class="hidden whitespace-nowrap px-4 py-3 align-top tabular-nums text-gray-700 lg:table-cell dark:text-gray-300">{ modules.When(d.LastLogon) }</td>
+						<td class="px-4 py-3 align-top">
+							<div class="flex justify-end gap-1">
+								@ui.IconButton(ui.IB{Title: "Bearbeiten", Icon: "pencil", Tone: "gray", Attrs: ui.A{"wire:click": "edit(" + id + ")"}})
+								if !d.DC {
+									@ui.IconButton(ui.IB{Title: d.Name + " entfernen", Icon: "trash", Tone: "red", Attrs: ui.Ask(ui.Q{Title: "Computer entfernen?", Button: "Entfernen", OK: "$wire.delete(" + id + ")",
+										Text: d.Name + " wird aus der Domäne entfernt. Danach kann sich dort niemand mehr mit einem Domänenkonto anmelden, bis der Rechner erneut beitritt."})})
+								}
+							</div>
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+		@more(len(p.items), p.total)
+	}
+}

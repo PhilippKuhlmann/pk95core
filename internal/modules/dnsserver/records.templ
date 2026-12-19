@@ -172,7 +172,7 @@ templ zonePanel(p *records) {
 							</td>
 							<td class="px-4 py-3 align-top">
 								<button type="button" wire:click={ fmt.Sprintf("showZone('%d')", z.ID) } class={ "text-left font-mono", modules.Inline } data-tip="Einträge dieser Zone zeigen">
-									@breakable(z.Name)
+									@modules.Breakable(z.Name)
 								</button>
 								if publicZone(z.Name) {
 									<div class="mt-1 max-w-md text-xs text-amber-800 dark:text-amber-200">Öffentliche Domain: Namen, die hier fehlen, sind im Netz nicht erreichbar, auch wenn es sie im Internet gibt.</div>
@@ -181,7 +181,7 @@ templ zonePanel(p *records) {
 							<td class="px-4 py-3 text-right align-top tabular-nums">{ format.Count(z.Records) }</td>
 							<td class="hidden px-4 py-3 align-top font-mono text-xs md:table-cell">{ fmt.Sprint(z.Serial) }</td>
 							<td class="hidden px-4 py-3 align-top font-mono text-xs lg:table-cell">
-								@breakable(z.Primary)
+								@modules.Breakable(z.Primary)
 							</td>
 							<td class="hidden px-4 py-3 text-right align-top tabular-nums lg:table-cell">{ fmt.Sprint(z.TTL) }</td>
 							<td class="px-4 py-3 align-top">
@@ -220,14 +220,14 @@ templ forwardPanel(p *records) {
 						<tr wire:key={ fmt.Sprint("fwd-", i) } data-forward>
 							<td class="px-4 py-3 align-top">
 								<span class="font-mono">
-									@breakable(f.Domain)
+									@modules.Breakable(f.Domain)
 								</span>
 								if p.adRule.Is(f.Domain, f.Upstream) {
 									@kept("PK95 AD", "von PK95 Core für die Domäne von PK95 AD angelegt", "Von PK95 Core für die Domäne von PK95 AD angelegt", "data-forward-ad")
 								}
 							</td>
 							<td class="px-4 py-3 align-top font-mono">
-								@breakable(f.Upstream)
+								@modules.Breakable(f.Upstream)
 							</td>
 						</tr>
 					}
@@ -273,7 +273,7 @@ templ recordRow(p *records, r record) {
 		</td>
 		<td class="min-w-36 px-4 py-3 align-top">
 			<span class="font-mono">
-				@breakable(r.Name)
+				@modules.Breakable(r.Name)
 			</span>
 			<span class="block text-xs text-gray-500 xl:hidden dark:text-gray-400">{ ui.When(r.ZoneID == 0, "", "Zone ") }{ p.zoneLabel(r.ZoneID) }</span>
 			switch p.origin(r.ID, r.ManagedBy) {
@@ -294,7 +294,7 @@ templ recordRow(p *records, r record) {
 				<span class="line-clamp-3 whitespace-pre-wrap break-words text-xs" data-tip={ r.Value }>{ r.Value }</span>
 			} else {
 				<span>
-					@breakable(r.Value)
+					@modules.Breakable(r.Value)
 				</span>
 			}
 			if chips := r.chips(); len(chips) > 0 {
@@ -307,7 +307,7 @@ templ recordRow(p *records, r record) {
 		</td>
 		<td class="hidden px-4 py-3 text-right align-top tabular-nums md:table-cell">{ fmt.Sprint(r.TTL) }</td>
 		<td class="hidden px-4 py-3 align-top text-xs text-gray-600 xl:table-cell dark:text-gray-300">
-			@breakable(p.zoneLabel(r.ZoneID))
+			@modules.Breakable(p.zoneLabel(r.ZoneID))
 		</td>
 		<td class="px-4 py-3 align-top">
 			<div class="flex justify-end gap-1">
