@@ -280,7 +280,7 @@ func (s *Server) session(next http.HandlerFunc) http.Handler {
 				slog.Error("Sitzung nicht verlängert", "err", err)
 			}
 		}
-		r = r.WithContext(context.WithValue(ctx, visitKey{}, v))
+		r = r.WithContext(store.WithUser(context.WithValue(ctx, visitKey{}, v), v.user))
 		w.Header().Set("Cache-Control", "no-store")
 
 		safe := r.Method == http.MethodGet || r.Method == http.MethodHead
