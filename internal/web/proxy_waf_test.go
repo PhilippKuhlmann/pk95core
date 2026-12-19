@@ -480,6 +480,9 @@ func TestProxyFirewallException(t *testing.T) {
 	p.call("newException", 1, "app.example.de", "949110", "/search").call("saveException").refuses("exception.rule_id")
 	p.call("cancel").call("saveException")
 	w.untouched()
+	stale := w.page("proxy", "waf")
+	stale.send(step{"exception.note": "x"}, call("saveException")) // a field without its dialog
+	w.untouched()
 	w.answer("proxy", step{"POST /api/hosts/1/waf/exceptions": invalid(step{"exceptions.4.path_prefix": "Muss mit / beginnen."})})
 	p.call("newException", 1, "app.example.de", "942100", "").send(step{"exception.path_prefix": "x"}, call("saveException")).refuses("exception.path_prefix")
 }
@@ -565,6 +568,7 @@ func TestProxyFirewallTabsLoadTheirOwn(t *testing.T) {
 	p := w.page("proxy", "waf")
 	p.has(`data-tab-panel="uebersicht"`, `aria-selected="true" data-tab="uebersicht"`)
 	p.times(4, `role="tab"`)
+	p.has("data-waf-tabs")
 	loaded := func(want string, not ...string) {
 		t.Helper()
 		got := w.paths()

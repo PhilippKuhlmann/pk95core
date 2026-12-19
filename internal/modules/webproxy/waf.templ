@@ -8,6 +8,7 @@ import (
 	"pk95core/internal/format"
 	"pk95core/internal/modules"
 	"pk95core/internal/ui"
+	"strings"
 )
 
 const (
@@ -67,7 +68,7 @@ templ firewallView(p *firewallPage) {
 			if p.Exception != nil {
 				@exceptionDialog(p.Exception, p.HasCentral)
 			}
-			@ui.Tabs(ui.S{Label: "Bereiche der Web-Firewall", Action: "show", Active: p.Tab, Options: wafTabs, Class: "mx-3 mt-2"})
+			@ui.Tabs(ui.S{Label: "Bereiche der Web-Firewall", Action: "show", Active: p.Tab, Options: wafTabs, Class: "mx-3 mt-2"}, ui.A{"data-waf-tabs": true})
 			@ui.Loading("show, filterBy", "", false, ui.A{"data-tab-panel": p.Tab}) {
 				<div wire:key={ "tab-" + p.Tab }>
 					switch p.Tab {
@@ -310,7 +311,11 @@ templ exceptionDialog(e *exceptionForm, central bool) {
 
 // ---- exceptions --------------------------------------------------------------------------------
 
+// hostsWith is the list with this host only. A name like #5 stands for a host without a domain.
 func (p *firewallPage) hostsWith(domain string) templ.SafeURL {
+	if strings.HasPrefix(domain, "#") {
+		domain = ""
+	}
 	return templ.URL(p.Link("hosts") + "?q=" + url.QueryEscape(domain))
 }
 

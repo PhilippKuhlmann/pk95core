@@ -2,8 +2,8 @@ package ui
 
 // Tabs are the parts of a page in a grey bar, the open one is white. Below sm the bar scrolls sideways itself,
 // not the page. The clicked one looks open at once (role="tablist" in app.css).
-templ Tabs(s S) {
-	<div class={ cls("max-w-full overflow-x-auto", s.Class) }>
+templ Tabs(s S, attrs A) {
+	<div class={ cls("max-w-full overflow-x-auto", s.Class) } { attrs... }>
 		<div role="tablist" aria-label={ s.Label } class="inline-flex min-w-full gap-1 rounded-lg bg-gray-100 p-1 sm:min-w-0 dark:bg-gray-900/60" wire:loading.delay.short.attr="aria-busy" wire:target={ s.Action }>
 			for _, o := range s.Options {
 				<button
