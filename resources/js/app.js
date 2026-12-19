@@ -1,3 +1,4 @@
+import { watchIdle } from './idle';
 import { registerPasskeys } from './passkeys';
 import { registerProxyMap } from './proxy-map';
 import { initThemeToggle, registerPk95 } from '../../ui-kit/src/pk95.js';
@@ -7,6 +8,8 @@ import { initThemeToggle, registerPk95 } from '../../ui-kit/src/pk95.js';
  * here is registered on 'alpine:init' (this module runs before Livewire starts Alpine).
  */
 
+
+watchIdle();
 
 // Theme toggle, tooltips and the shared Alpine components come from the UI kit (ui-kit/src/pk95.js).
 

@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Auth;
 use App\Demo\DemoBackend;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\IdleLogout;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Sleep;
@@ -24,13 +26,16 @@ class LoginController extends Controller
 
     public const DECAY = 600;
 
-    public function show(): View|RedirectResponse
+    public function show(Request $request): View|RedirectResponse
     {
         if (! User::query()->exists()) {
             return redirect()->route('setup');
         }
 
-        return view('auth.login', ['passkeys' => Passkey::query()->exists()]);
+        return view('auth.login', [
+            'passkeys' => Passkey::query()->exists(),
+            'idle' => (bool) $request->session()->pull(IdleLogout::FLAG),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -73,5 +78,15 @@ class LoginController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('login');
+    }
+
+    /** resources/js/idle.js: nobody used this browser for too long. */
+    public function idle(Request $request): Response
+    {
+        if (Auth::guard('web')->check()) {
+            IdleLogout::end($request);
+        }
+
+        return response()->noContent();
     }
 }

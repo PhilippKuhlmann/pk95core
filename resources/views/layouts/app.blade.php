@@ -19,6 +19,7 @@
 </head>
 
 <body class="antialiased font-DINPro bg-gray-100 text-gray-900 dark:bg-gray-900 dark:text-gray-100" x-data="seitenlayout"
+    data-idle="{{ \App\Support\IdleLogout::minutes(request()) }}"
     x-on:keydown.escape.window="mobilOffen && mobilUmschalten(false)">
 
     @include('layouts.navigation')

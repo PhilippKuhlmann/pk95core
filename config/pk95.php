@@ -141,6 +141,8 @@ return [
         // a new major version) and the policy a newly installed app starts with.
         'core_update_policy' => 'notify',
         'app_update_policy' => 'notify',
+        // Minutes without use until a browser is signed out, 0 = never (Support\IdleLogout).
+        'idle_logout_minutes' => 60,
         // Backups kept per app (older ones are deleted; failed ones do not count).
         'backup_keep' => 7,
         // Automation: a deployed app (ProxApps) gets a proxy host <subdomain>.<base domain>
