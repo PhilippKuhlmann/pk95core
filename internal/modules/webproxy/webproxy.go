@@ -17,6 +17,13 @@ const app = "PK95 Proxy"
 
 // Register adds the pages.
 func Register(h *modules.Host) {
+	pageViews := &dailies{} // shared by hosts and views
+	modules.Add(h, "proxy", "hosts", func() *hostsPage {
+		return &hostsPage{Page: h.Page(modules.Head{Title: "Hosts", Lines: 1, Buttons: 1}, ui.SkFilters(2, "my-3"), skLine(), ui.SkTable(6, 5, 2)), views: pageViews}
+	}, modules.Actions[*hostsPage]{
+		"filter": (*hostsPage).filter, "resetSearch": (*hostsPage).resetSearch, "create": (*hostsPage).create, "edit": (*hostsPage).edit, "cancel": (*hostsPage).cancel, "save": (*hostsPage).save,
+		"toggle": (*hostsPage).toggle, "maintenance": (*hostsPage).maintenance, "delete": (*hostsPage).delete, "deleteException": (*hostsPage).deleteException,
+	})
 	modules.Add(h, "proxy", "updates", func() *maintenance {
 		return &maintenance{Page: h.Page(modules.Head{Title: "Wartung", Lines: 1, Buttons: 1}, ui.SkPanels(2, "h-64", "lg:grid-cols-2"), ui.SkPanel("h-40"))}
 	}, modules.Actions[*maintenance]{"request": (*maintenance).request})
