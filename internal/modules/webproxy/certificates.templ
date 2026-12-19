@@ -1,0 +1,401 @@
+package webproxy
+
+import (
+	"pk95core/internal/certsync"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+	"strconv"
+	"strings"
+)
+
+const pemFiles = ".pem,.crt,.cer,.key,.txt"
+
+templ certificatesView(p *certificates) {
+	<div wire:poll.30s>
+		@ui.Header(p.Env, ui.H{Title: "Zertifikate", Logo: p.App})
+		@modules.Silent(app, p.failed)
+		@ui.Panel(ui.P{Class: wide, Attrs: ui.A{"wire:key": "hosts"}}) {
+			<div class={ modules.Title }>Zertifikate deiner Hosts</div>
+			<p class={ explain }>Caddy holt und erneuert die Zertifikate automatisch, sobald eine Domain auf diesen Server zeigt und Port 80 erreichbar ist. Die Tabelle zeigt, was Besucher tatsächlich bekommen.</p>
+			@hostCerts(p)
+		}
+		@ui.Panel(ui.P{Class: wide, Attrs: ui.A{"wire:key": "acme"}}) {
+			<div class={ modules.Title }>Let's Encrypt für andere Anwendungen</div>
+			<p class={ explain }>Caddy holt das Zertifikat und erneuert es automatisch. Du lädst Zertifikat und Schlüssel herunter und bindest sie in deine Anwendung ein. Die Domain muss per DNS auf diesen Server zeigen und Port 80 aus dem Internet erreichbar sein. Pro Eintrag gibt es eine Domain, Wildcards sind damit nicht möglich. Nach jeder Erneuerung musst du die neuen Dateien selbst austauschen, PK95 Core benachrichtigt dich dann.</p>
+			if len(p.acme) > 0 {
+				@acmeCerts(p)
+			}
+			if list := p.exports(); len(list) > 0 {
+				@fetching(p, list)
+			}
+			if p.access.bind != nil {
+				@certsyncAccess(&p.access)
+			}
+			<form
+				wire:key="acme-new"
+				class="mt-4 grid grid-cols-1 items-end gap-3 md:grid-cols-[1fr_1fr_auto]"
+				x-on:submit.prevent="$store.confirm.ask({ title: 'Zertifikat holen?', tone: 'blue', button: 'Zertifikat holen',
+                text: 'Let\'s Encrypt stellt das Zertifikat für ' + $wire.acmeDomain.trim() + ' sofort aus. Bitte prüfe die Schreibweise: Der Name steht danach dauerhaft in den öffentlichen Zertifikatslogs, auch wenn du den Eintrag später löschst.',
+                ok: () => $wire.createAcme() })"
+			>
+				@ui.TextField(ui.T{Model: "acmeDomain", ID: "acme-domain", Label: "Domain", Mono: true, Attrs: ui.A{"required": true, "placeholder": "mail.example.de", "autocomplete": "off"}})
+				@ui.TextField(ui.T{Model: "acmeNote", ID: "acme-note", Label: "Notiz", Attrs: ui.A{"maxlength": "200", "placeholder": "Wofür, zum Beispiel Mailserver"}})
+				@ui.Button(ui.B{Size: "feld", Label: "Zertifikat anlegen"})
+			</form>
+		}
+		@ui.Panel(ui.P{Class: wide, Attrs: ui.A{"wire:key": "own"}}) {
+			<div class={ modules.Title }>Eigene Zertifikate</div>
+			<p class={ explain }>Ein eigenes Zertifikat, auch ein Wildcard, gilt automatisch für alle passenden Domains. Eigene Zertifikate erneuert niemand für dich, das Panel warnt 30, 14, 7 Tage und 1 Tag vorher. Läuft eines ab, übernimmt für öffentliche Domains wieder das automatische Zertifikat. Der Schlüssel lässt sich nach dem Hochladen nicht mehr abrufen.</p>
+			if len(p.custom) > 0 {
+				@ownCerts(p)
+			}
+			@uploadForm(p)
+		}
+	</div>
+}
+
+templ valid(p *certificates, until int64, warn int) {
+	{{ tone, text := p.validity(until, warn) }}
+	@status(tone, "", text)
+}
+
+// ---- hosts -------------------------------------------------------------------------------------
+templ hostCerts(p *certificates) {
+	if len(p.hosts) == 0 {
+		<p class="mt-3 text-sm text-gray-500">Es gibt noch keine Hosts.</p>
+	} else {
+		<table class="mt-3 w-full text-left text-sm">
+			<thead class="text-xs text-gray-500">
+				<tr>
+					<th class="py-1 pr-3">Domain</th>
+					<th class="py-1 pr-3">Quelle</th>
+					<th class="py-1 pr-3">Aussteller</th>
+					<th class="py-1">Gültig bis</th>
+				</tr>
+			</thead>
+			<tbody class={ tableRows }>
+				for _, x := range p.hosts {
+					<tr class={ templ.KV("opacity-60", !x.Enabled) }>
+						<td class="py-2 pr-3">
+							{ x.Domain }
+							if x.Kind != "proxy" {
+								<span class="ml-1 rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-600 dark:bg-gray-700 dark:text-gray-300">{ x.kind() }</span>
+							}
+						</td>
+						<td class="py-2 pr-3">
+							if !x.Enabled {
+								<span class="text-gray-500 dark:text-gray-400">Host deaktiviert</span>
+							} else if x.Status != "ok" {
+								@status("warn", "", "Wird noch geholt")
+							} else {
+								{ x.source() }
+							}
+						</td>
+						<td class="py-2 pr-3">{ ui.When(x.Issuer == "", "–", x.Issuer) }</td>
+						<td class="whitespace-nowrap py-2">
+							if x.Until != 0 {
+								@valid(p, x.Until, 14)
+							} else {
+								–
+							}
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	}
+}
+
+// ---- for other applications --------------------------------------------------------------------
+templ acmeCerts(p *certificates) {
+	<table class="mt-3 w-full text-left text-sm" wire:key="acme-list">
+		<thead class="text-xs text-gray-500">
+			<tr>
+				<th class="py-1 pr-3">Domain</th>
+				<th class="py-1 pr-3">Aussteller</th>
+				<th class="py-1 pr-3">Gültig bis</th>
+				<th class="py-1"></th>
+			</tr>
+		</thead>
+		<tbody class={ tableRows }>
+			for _, c := range p.acme {
+				<tr wire:key={ "acme-" + number(c.ID) }>
+					<td class="py-2 pr-3 align-top">
+						{ c.Domain }
+						if c.Note != "" {
+							<div class="text-xs text-gray-500">{ c.Note }</div>
+						}
+						if c.Status != nil {
+							{{ folder := p.access.folder(&c) }}
+							<div class="mt-1 flex flex-col items-start font-mono text-xs text-gray-500 dark:text-gray-400" data-host-path?={ folder != "" }>
+								@ui.Copy(ui.When(folder == "", c.Path, folder)+"/fullchain.pem", "", "")
+								@ui.Copy(ui.When(folder == "", c.Path, folder)+"/privkey.pem", "", "")
+							</div>
+						}
+					</td>
+					<td class="py-2 pr-3 align-top">
+						if c.Status != nil {
+							{ c.Status.Issuer }
+						} else {
+							–
+						}
+					</td>
+					<td class="whitespace-nowrap py-2 pr-3 align-top">
+						if c.Status != nil {
+							@valid(p, c.Status.Until, 14)
+						} else {
+							<span class="flex items-center gap-2" data-tip="Caddy versucht es automatisch weiter.">
+								if p.late(&c) {
+									@dot("bad", "")
+									Noch nicht ausgestellt: DNS und Port 80 prüfen
+								} else {
+									@dot("warn", "animate-pulse")
+									Wird geholt …
+								}
+								<span class="sr-only">. Caddy versucht es automatisch weiter.</span>
+							</span>
+						}
+					</td>
+					<td class="py-2 align-top">
+						<div class="flex justify-end gap-1">
+							if c.Status != nil {
+								@acmeFiles(p, &c)
+							}
+							@deleteButton(c.Domain+" löschen", ui.Q{Title: "Eintrag löschen?", Button: "Löschen",
+								Text: "Die Dateien für " + c.Domain + " verschwinden hier, und Caddy erneuert das Zertifikat nicht mehr, außer ein Host nutzt dieselbe Domain. Anwendungen, die es schon nutzen, laufen damit bis zum Ablauf weiter.",
+								OK:   "$wire.deleteAcme(" + number(c.ID) + ")"})
+						</div>
+					</td>
+				</tr>
+			}
+		</tbody>
+	</table>
+}
+
+templ acmeFiles(p *certificates, c *acmeCert) {
+	if p.access.bind != nil && !p.access.missing {
+		// chooses the domain in the box "Auf dem LXC abholen"
+		@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Attrs: ui.A{"data-tip": "Abholen per scp", "aria-label": c.Domain + " abholen (scp-Befehle)", "data-scp-pick": true,
+			"x-on:click": "$dispatch('certsync-pick', " + ui.JS(c.Domain) + ")"}}) {
+			@ui.Icon(ui.I{Name: "download", Class: "h-4 w-4"})
+		}
+	}
+	@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Label: "Zertifikat", Attrs: ui.A{"wire:click": "download(" + number(c.ID) + ", 'fullchain.pem')"}})
+	@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Label: "Schlüssel", Attrs: ui.Ask(ui.Q{Title: "Privaten Schlüssel herunterladen?", Button: "Herunterladen", Blue: true,
+		Text: "Wer den Schlüssel hat, kann sich als " + c.Domain + " ausgeben. Speichere ihn nur dort, wo er gebraucht wird." + ui.When(p.secure, "",
+			" PK95 Core läuft über HTTP: Der Schlüssel geht unverschlüsselt durch dein Netz. Lade ihn nur aus einem Netz herunter, dem du vertraust, nicht über öffentliches WLAN."),
+		OK: "$wire.download(" + number(c.ID) + ", 'privkey.pem')"})})
+}
+
+templ toDetails(p *certificates) {
+	@ui.LinkButton("/apps/"+p.App, ui.B{Color: "gray", Size: "sm", Attrs: ui.A{"wire:navigate": true}}) {
+		Zu den App-Details
+	}
+}
+
+templ fetching(p *certificates, list []export) {
+	{{ a := &p.access }}
+	if a.bind == nil {
+		<p class="mt-2 text-xs text-gray-500 dark:text-gray-400" wire:key="inside">Die Pfade gelten im Container von PK95 Proxy (Volume pk95-proxy-data). Bei einer Erneuerung bleibt der Pfad gleich, nur der Inhalt ändert sich.</p>
+	} else if a.missing {
+		@ui.Callout(ui.Note{Title: "Noch nicht auf dem LXC abholbar", Warn: true, Class: "mt-3", Actions: toDetails(p), Attrs: ui.A{"data-bind-missing": true, "wire:key": "bind-missing"}}) {
+			Der laufende Container von PK95 Proxy hat den Ordner { a.bind.Source } noch nicht. Erstelle PK95 Proxy einmal neu (App-Details → Neu erstellen), die Daten bleiben dabei erhalten. Danach liegen die Dateien auch auf dem LXC. Bis dahin gelten die Pfade im Container.
+		}
+	} else {
+		@scpBox(a, list)
+	}
+}
+
+// scpState is the choice of the browser: every domain with its folder, the commands follow it.
+func scpState(a *access, list []export) string {
+	dirs := map[string]string{}
+	for _, e := range list {
+		dirs[e.domain] = e.dir
+	}
+	return "{ domain: " + ui.JS(list[0].domain) + ", dirs: " + ui.JS(dirs) + ", ip: " + ui.JS(a.address()) + ", src(file) { return 'certsync@' + this.ip + ':' + (this.dirs[this.domain] ?? '') + '/' + file } }"
+}
+
+func domains(list []export) []ui.Option {
+	options := make([]ui.Option, len(list))
+	for i, e := range list {
+		options[i] = ui.Option{Value: e.domain, Label: e.domain}
+	}
+	return options
+}
+
+func (a *access) all(list []export) string {
+	from := make([]string, len(list))
+	for i, e := range list {
+		from[i] = a.from(e.dir)
+	}
+	return "15 4 * * * scp -rq " + strings.Join(from, " ") + " /etc/ssl/"
+}
+
+templ scpBox(a *access, list []export) {
+	{{ cert, key := a.from(list[0].dir+"/fullchain.pem"), a.from(list[0].dir+"/privkey.pem") }}
+	<div
+		class="mt-4 scroll-mt-20 rounded-lg border border-gray-200 p-4 dark:border-gray-700"
+		data-scp
+		id="certsync-fetch"
+		wire:key="scp"
+		x-data={ scpState(a, list) }
+		x-on:certsync-pick.window="if (dirs[$event.detail]) { domain = $event.detail; $el.scrollIntoView({ behavior: 'smooth', block: 'start' }) }"
+	>
+		<div class="text-sm font-medium text-gray-900 dark:text-gray-100">Auf dem LXC abholen</div>
+		<p class="mt-1 max-w-3xl text-xs text-gray-500 dark:text-gray-400">
+			Die Dateien liegen auf dem LXC unter <span class="font-mono">{ a.bind.Source }/&lt;Domain&gt;/</span>. Bei einer Erneuerung bleibt der Pfad gleich, nur der Inhalt ändert sich.
+			Auf dem LXC muss dafür der Benutzer certsync eingerichtet sein (nur SFTP, Gruppe pk95-certs) und den SSH-Schlüssel des abholenden Rechners kennen (unten unter „Zugang für certsync“).
+		</p>
+		if len(list) > 1 {
+			@ui.Combobox(ui.C{Label: "Domain", Options: domains(list), Class: "mt-3 w-full sm:w-80", Attrs: ui.A{"x-model": "domain", "data-scp-domain": true, "wire:key": "scp-domain"}})
+		}
+		<dl class="mt-3 space-y-3 text-xs" wire:key="scp-commands">
+			<div>
+				<dt class="text-gray-500 dark:text-gray-400">Einmal holen</dt>
+				<dd class="mt-1 flex flex-col items-start gap-1 font-mono text-gray-800 dark:text-gray-200">
+					@ui.Copy("scp "+cert+" ./", "'scp ' + src('fullchain.pem') + ' ./'", "")
+					@ui.Copy("scp "+key+" ./", "'scp ' + src('privkey.pem') + ' ./'", "")
+				</dd>
+			</div>
+			<div>
+				<dt class="text-gray-500 dark:text-gray-400">Täglich um 04:15 per Cron (Zielordner anpassen)</dt>
+				<dd class="mt-1 font-mono text-gray-800 dark:text-gray-200">
+					@ui.Copy("15 4 * * * scp -q "+cert+" "+key+" /etc/ssl/"+list[0].domain+"/", "'15 4 * * * scp -q ' + src('fullchain.pem') + ' ' + src('privkey.pem') + ' /etc/ssl/' + domain + '/'", "")
+				</dd>
+			</div>
+			if len(list) > 1 {
+				<div data-scp-all>
+					<dt class="text-gray-500 dark:text-gray-400">Alle { strconv.Itoa(len(list)) } Domains auf einmal, täglich per Cron (je ein Ordner unter /etc/ssl/)</dt>
+					<dd class="mt-1 font-mono text-gray-800 dark:text-gray-200">
+						@ui.Copy(a.all(list), "", "")
+					</dd>
+				</div>
+			}
+		</dl>
+		<p class="mt-3 text-xs text-gray-500 dark:text-gray-400">certsync darf nur SFTP. scp ab OpenSSH 9 nutzt das von selbst, ältere Versionen brauchen <span class="font-mono">scp -s</span>.</p>
+		if a.tooOld {
+			<p class="mt-3 text-xs text-amber-700 dark:text-amber-300" data-group-too-old>Lesen darf die Gruppe pk95-certs die Dateien erst ab PK95 Proxy { certsGroup }.</p>
+		}
+		if a.ip == "" {
+			<p class="mt-2 text-xs text-gray-500 dark:text-gray-400">Statt &lt;LAN-IP&gt; die Adresse des LXC einsetzen. Core kennt sie, sobald sie unter Automatik eingetragen oder erkannt ist.</p>
+		}
+	</div>
+}
+
+// certsyncAccess: who may fetch the files, whether the SFTP user is set up and has the right group.
+templ certsyncAccess(a *access) {
+	<div class="mt-4 rounded-lg border border-gray-200 p-4 dark:border-gray-700" data-certsync wire:key="certsync">
+		<div class="text-sm font-medium text-gray-900 dark:text-gray-100">Zugang für certsync (SSH-Schlüssel)</div>
+		<p class="mt-1 max-w-3xl text-xs text-gray-500 dark:text-gray-400">
+			Rechner mit einem dieser Schlüssel lesen als certsync die Zertifikate unter { a.bind.Source }, sonst nichts: keine Shell, kein Schreiben.
+			Erlaubt sind ssh-ed25519, ecdsa-sha2-* und ssh-rsa ab { strconv.Itoa(certsync.MinRSABits) } Bit, ein öffentlicher Schlüssel pro Eintrag, ohne Optionen.
+		</p>
+		if a.problem != "" {
+			@ui.Callout(ui.Note{Title: "Core kann die Dateien von certsync nicht lesen", Warn: true, Class: "mt-3", Attrs: ui.A{"wire:key": "certsync-unreadable"}}) {
+				{ a.problem }
+			}
+		} else if !a.ready {
+			@ui.Callout(ui.Note{Title: "certsync ist auf dem LXC noch nicht eingerichtet", Warn: true, Class: "mt-3", Attrs: ui.A{"data-certsync-missing": true, "wire:key": "certsync-missing"}}) {
+				Neue Installationen richten ihn selbst ein. Für diese hier einmal auf dem Proxmox-Host ausführen (statt &lt;CTID&gt; die Nummer des LXC):
+				<span class="mt-1 block font-mono text-xs">
+					@ui.Copy(certsync.SetupCommand, "", "")
+				</span>
+			}
+		} else if a.gid != a.expected {
+			{{ gid := strconv.Itoa(a.gid) }}
+			@ui.Callout(ui.Note{Title: "Gruppen-ID passt nicht", Warn: true, Class: "mt-3", Attrs: ui.A{"data-gid-mismatch": true, "wire:key": "gid-mismatch"}}) {
+				Die Gruppe pk95-certs hat auf dem LXC die gid { gid }, in Core ist { strconv.Itoa(a.expected) } eingestellt. Stelle unter Einstellungen { gid } ein und erstelle PK95 Proxy neu, sonst kann certsync die Dateien nicht lesen.
+			}
+		}
+		if len(a.keys) > 0 {
+			<ul class="mt-3 divide-y divide-gray-100 text-sm dark:divide-gray-700" data-certsync-keys wire:key="certsync-keys">
+				for _, k := range a.keys {
+					<li wire:key={ "key-" + k.Fingerprint } class="flex flex-wrap items-center justify-between gap-2 py-2">
+						<div class="min-w-0">
+							<div class="text-gray-900 dark:text-gray-100">
+								{ keyName(k, "Ohne Kommentar") }
+								<span class="ml-1 text-xs text-gray-500 dark:text-gray-400">{ keyKind(k) } { strconv.Itoa(k.Bits) } Bit</span>
+							</div>
+							<div class="break-all font-mono text-xs text-gray-500 dark:text-gray-400">{ k.Fingerprint }</div>
+						</div>
+						@deleteButton("Schlüssel "+keyName(k, k.Fingerprint)+" entfernen", ui.Q{Title: "Schlüssel entfernen?", Button: "Entfernen",
+							Text: keyName(k, k.Fingerprint) + " kann die Zertifikate danach nicht mehr abholen.", OK: "$wire.removeKey(" + ui.JS(k.Fingerprint) + ")"})
+					</li>
+				}
+			</ul>
+		} else if a.problem == "" {
+			<p class="mt-3 text-sm text-gray-500 dark:text-gray-400" wire:key="certsync-none">Noch kein Schlüssel eingetragen.</p>
+		}
+		if a.ignored > 0 {
+			<p class="mt-2 text-xs text-amber-700 dark:text-amber-300" data-certsync-ignored wire:key="certsync-ignored">{ ui.When(a.ignored == 1, "Eine Zeile der Schlüsseldatei entspricht nicht diesen Regeln und fällt beim nächsten Ändern weg.", strconv.Itoa(a.ignored)+" Zeilen der Schlüsseldatei entsprechen nicht diesen Regeln und fallen beim nächsten Ändern weg.") }</p>
+		}
+		<form wire:submit="addKey" class="mt-3 grid grid-cols-1 items-end gap-2 md:grid-cols-[1fr_auto]" wire:key="certsync-add">
+			@ui.TextArea(ui.T{Model: "newKey", ID: "certsync-key", Label: "Öffentlicher Schlüssel", Help: "Etwa der Inhalt von ~/.ssh/id_ed25519.pub des Rechners, der die Zertifikate abholt.", Attrs: ui.A{"placeholder": "ssh-ed25519 AAAA… name@rechner"}}, 2)
+			@ui.Button(ui.B{Label: "Hinzufügen", Class: "md:mb-6", Attrs: ui.A{"wire:loading.attr": "disabled", "wire:target": "addKey"}})
+		</form>
+	</div>
+}
+
+// ---- own certificates --------------------------------------------------------------------------
+templ ownCerts(p *certificates) {
+	<table class="mt-3 w-full text-left text-sm" wire:key="own-list">
+		<thead class="text-xs text-gray-500">
+			<tr>
+				<th class="py-1 pr-3">Name</th>
+				<th class="py-1 pr-3">Domains</th>
+				<th class="py-1 pr-3">Aussteller</th>
+				<th class="py-1 pr-3">Gültig bis</th>
+				<th class="py-1"></th>
+			</tr>
+		</thead>
+		<tbody class={ tableRows }>
+			for _, c := range p.custom {
+				<tr wire:key={ "cert-" + number(c.ID) }>
+					<td class="py-2 pr-3">{ c.Name }</td>
+					<td class="py-2 pr-3 text-xs">{ strings.Join(c.Domains, ", ") }</td>
+					<td class="py-2 pr-3">
+						{ c.Issuer }
+						if !c.Trusted {
+							<span class="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900 dark:bg-amber-900 dark:text-amber-100" data-tip="Browser zeigen dafür eine Warnung, zum Beispiel bei selbstsignierten Zertifikaten.">nicht öffentlich vertraut<span class="sr-only">: Browser zeigen dafür eine Warnung, zum Beispiel bei selbstsignierten Zertifikaten.</span></span>
+						}
+					</td>
+					<td class="whitespace-nowrap py-2 pr-3">
+						@valid(p, c.Until, 30)
+					</td>
+					<td class="py-2 text-right">
+						@deleteButton(c.Name+" löschen", ui.Q{Title: "Zertifikat löschen?", Button: "Löschen",
+							Text: c.Name + " wird entfernt. Für öffentliche Domains holt Caddy dann automatisch ein Zertifikat, das dauert einen Moment.", OK: "$wire.deleteCert(" + number(c.ID) + ")"})
+					</td>
+				</tr>
+			}
+		</tbody>
+	</table>
+}
+
+// uploadForm: the private key is no field of the page. It stays in the browser until the form is sent, also
+// when it comes from a file.
+templ uploadForm(p *certificates) {
+	<form x-data="secretFields" wire:submit="upload(secrets())" class="mt-4" wire:key="upload">
+		<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+			@ui.TextField(ui.T{Model: "certName", ID: "cert-name", Label: "Name", Attrs: ui.A{"maxlength": "80", "placeholder": "Wird sonst aus der Domain gebildet"}})
+		</div>
+		<div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
+			@ui.TextArea(ui.T{Model: "certPem", ID: "cert-pem", Label: "Zertifikat mit Zwischenzertifikaten (PEM)", Attrs: ui.A{"autocomplete": "off", "placeholder": "-----BEGIN CERTIFICATE-----"},
+				Below: pemFile("Zertifikat aus Datei laden", "$wire.set('certPem', text)")}, 5)
+			@ui.Field(ui.F{Label: "Privater Schlüssel (PEM, ohne Passwort)", For: "key-pem", Field: "keyPem"}) {
+				<div wire:ignore wire:key={ "key-pem-" + strconv.Itoa(p.Uploads) }>
+					<textarea id="key-pem" rows="5" spellcheck="false" autocomplete="off" data-secret="key" x-ref="key" placeholder="-----BEGIN PRIVATE KEY-----" class="mt-1 w-full min-w-0 resize-y rounded-lg border-gray-300 font-mono text-xs leading-relaxed shadow-xs focus:border-cerulean-500 focus:ring-cerulean-500 dark:border-gray-700 dark:bg-gray-700 dark:text-gray-100"></textarea>
+					@pemFile("Schlüssel aus Datei laden", "$refs.key.value = text")
+				</div>
+			}
+		</div>
+		<div class="mt-4 flex justify-end">
+			@ui.Button(ui.B{Label: "Hochladen", Attrs: ui.A{"wire:loading.attr": "disabled"}})
+		</div>
+	</form>
+}
+
+// pemFile reads a file in the browser and hands its text to a script.
+templ pemFile(label, use string) {
+	<input type="file" accept={ pemFiles } aria-label={ label } x-on:change={ "$event.target.files[0]?.text().then((text) => { " + use + " })" } class="mt-2 text-xs text-gray-500"/>
+}

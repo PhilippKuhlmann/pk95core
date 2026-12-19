@@ -45,6 +45,7 @@ func start(t *testing.T, env map[string]string) *browser {
 	if err != nil {
 		t.Fatal(err)
 	}
+	cfg.DataDir = t.TempDir()
 	crypt, err := laravel.NewCrypt(cfg.AppKey)
 	if err != nil {
 		t.Fatal(err)

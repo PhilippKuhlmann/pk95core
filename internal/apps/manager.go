@@ -528,6 +528,16 @@ func (s *Service) ContainerLog(ctx context.Context, a *App, lines int) ([]docker
 	return s.docker.Logs(ctx, s.containerRef(a), lines)
 }
 
+// HasBind says whether the container of an app has a folder of its catalog entry. One from before the
+// entry got that folder does not. known is false without a container or an answer of Docker.
+func (s *Service) HasBind(ctx context.Context, appID string, bind catalog.Bind) (has, known bool) {
+	c, err := s.docker.InspectContainer(ctx, catalog.Prefix+appID)
+	if err != nil || c == nil {
+		return false, false
+	}
+	return c.HasBind(bind.Source, bind.Target), true
+}
+
 // pause stops the container, for a backup; it says whether the container was running.
 func (s *Service) pause(ctx context.Context, a *App) (bool, error) {
 	c, err := s.docker.InspectContainer(ctx, s.containerRef(a))

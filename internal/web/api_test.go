@@ -15,6 +15,7 @@ import (
 	"pk95core/internal/apps"
 	"pk95core/internal/automation"
 	"pk95core/internal/catalog"
+	"pk95core/internal/certsync"
 	"pk95core/internal/config"
 	"pk95core/internal/docker"
 	"pk95core/internal/events"
@@ -125,8 +126,9 @@ func connect(t *testing.T, cfg *config.Config, st *store.Store, d *engine, net *
 	q := tasks.New(st)
 	q.Direct = true
 	log := events.New(st)
-	s := Services{Events: log, Apps: apps.New(apps.Options{Config: cfg, Store: st, Catalog: list, Events: log, Tasks: q, Modules: apps.Modules, Transport: net,
-		Docker: docker.New("/var/run/docker.sock", "v1.44", time.Minute, d), Registry: registry.New(noNetwork{})})}
+	engine := docker.New("/var/run/docker.sock", "v1.44", time.Minute, d)
+	s := Services{Events: log, Certsync: certsync.New(cfg.DataDir, engine, "alpine:3.21"), Apps: apps.New(apps.Options{Config: cfg, Store: st, Catalog: list, Events: log, Tasks: q, Modules: apps.Modules, Transport: net,
+		Docker: engine, Registry: registry.New(noNetwork{})})}
 	s.Notify = notify.New(st, log, q, s.Apps.NameOf, noNetwork{})
 	s.Automation = automation.New(automation.Options{Store: st, Apps: s.Apps, Events: log, Tasks: q, Transport: noNetwork{}})
 	return s, q

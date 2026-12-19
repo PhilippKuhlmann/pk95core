@@ -28,6 +28,10 @@ func Register(h *modules.Host) {
 		return &accessLists{Page: h.Page(modules.Head{Title: "Zugriffslisten", Buttons: 1}, ui.SkTable(4, 4, 1))}
 	}, modules.Actions[*accessLists]{"create": (*accessLists).create, "edit": (*accessLists).edit, "cancel": (*accessLists).cancel, "save": (*accessLists).save,
 		"delete": (*accessLists).remove, "addUser": (*accessLists).addUser, "removeUser": (*accessLists).removeUser})
+	modules.Add(h, "proxy", "certificates", func() *certificates {
+		return &certificates{Page: h.Page(modules.Head{Title: "Zertifikate"}, ui.SkTable(4, 4, 1), ui.SkTable(6, 5, 1), ui.SkTable(3, 4, 1))}
+	}, modules.Actions[*certificates]{"createAcme": (*certificates).createAcme, "deleteAcme": (*certificates).deleteAcme, "download": (*certificates).download,
+		"upload": (*certificates).upload, "deleteCert": (*certificates).deleteCert, "addKey": (*certificates).addKey, "removeKey": (*certificates).removeKey})
 	traffic := &visits{}
 	modules.Add(h, "proxy", "security", func() *security {
 		return &security{visits: traffic, Mode: "block", BanHours: "24", Page: h.Page(modules.Head{Title: "Sicherheit"}, ui.SkPanel("h-[51rem] md:h-[43rem]"), ui.SkPanel("h-[33rem] md:h-[19rem]"), ui.SkPanel("h-[39rem] md:h-96"), ui.SkPanel("h-44 md:h-36"))}

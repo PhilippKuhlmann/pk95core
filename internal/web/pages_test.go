@@ -27,6 +27,14 @@ type engine struct {
 	calls []string
 
 	containers map[string]string // name → answer to "inspect"
+
+	helpers []helperRun // the short-lived containers Core has started
+	exit    int         // how they end, log is what they write
+}
+
+type helperRun struct {
+	Cmd        []string
+	HostConfig struct{ Mounts []step }
 }
 
 func (e *engine) RoundTrip(r *http.Request) (*http.Response, error) {
@@ -39,6 +47,17 @@ func (e *engine) RoundTrip(r *http.Request) (*http.Response, error) {
 	_, name, _ := strings.Cut(path, "/containers/")
 	container := e.containers[strings.TrimSuffix(name, "/json")]
 	switch {
+	case strings.HasSuffix(path, "/containers/create"):
+		var run helperRun
+		if err := json.NewDecoder(r.Body).Decode(&run); err != nil {
+			return nil, err
+		}
+		e.helpers = append(e.helpers, run)
+		status, body = 201, `{"Id":"helper"}`
+	case strings.HasSuffix(path, "/containers/helper/wait"):
+		status, body = 200, fmt.Sprintf(`{"StatusCode":%d}`, e.exit)
+	case strings.Contains(path, "/images/alpine"):
+		status, body = 200, `{"Id":"sha256:alpine"}`
 	case strings.HasSuffix(path, "/_ping"):
 		status, body = 200, "OK"
 	case strings.HasSuffix(path, "/logs"):
