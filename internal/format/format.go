@@ -91,3 +91,46 @@ func Uptime(seconds int64) string {
 	}
 	return fmt.Sprintf("%d Min", m)
 }
+
+// DayClock and DayMinute leave the year out, for lists of recent things.
+func DayClock(t time.Time) string  { return show(t, "02.01. 15:04:05", "") }
+func DayMinute(t time.Time) string { return show(t, "02.01. 15:04", "") }
+
+// Ago writes how long ago a time was, or how soon it will be: "vor 3 Stunden", "in 1 Tag".
+func Ago(t, now time.Time) string {
+	from, to, form := t, now, "vor %s"
+	if t.After(now) {
+		from, to, form = now, t, "in %s"
+	}
+	from, to = from.In(Zone), to.In(Zone)
+	months := (to.Year()-from.Year())*12 + int(to.Month()) - int(from.Month())
+	for months > 0 && from.AddDate(0, months, 0).After(to) {
+		months--
+	}
+	d := to.Sub(from)
+	days := 0
+	for days < 31 && !from.AddDate(0, 0, days+1).After(to) {
+		days++
+	}
+	n, one, many := 0, "", ""
+	switch {
+	case months >= 12:
+		n, one, many = months/12, "Jahr", "Jahren"
+	case months >= 1:
+		n, one, many = months, "Monat", "Monaten"
+	case days >= 7:
+		n, one, many = days/7, "Woche", "Wochen"
+	case days >= 1:
+		n, one, many = days, "Tag", "Tagen"
+	case d >= time.Hour:
+		n, one, many = int(d/time.Hour), "Stunde", "Stunden"
+	case d >= time.Minute:
+		n, one, many = int(d/time.Minute), "Minute", "Minuten"
+	default:
+		n, one, many = max(1, int(d/time.Second)), "Sekunde", "Sekunden"
+	}
+	if n == 1 {
+		many = one
+	}
+	return fmt.Sprintf(form, fmt.Sprintf("%d %s", n, many))
+}

@@ -51,7 +51,9 @@ type Env struct {
 	LivePrefix string
 	Version    string
 	Demo       bool
-	Logos      fs.FS // logos of the apps: <id>.svg
+	Public     fs.FS // img/apps/<id>.svg holds the logos of the apps
+
+	IconOf func(app string) string // icon of an app without a logo
 }
 
 // NewEnv finds the built files in Vite's manifest.
@@ -71,27 +73,38 @@ func NewEnv(public fs.FS) (*Env, error) {
 		return nil, fmt.Errorf("in build/manifest.json fehlen app.css oder app.js")
 	}
 	env.CSS, env.JS = "/build/"+env.CSS, "/build/"+env.JS
-	env.Logos, err = fs.Sub(public, "img/apps")
-	return env, err
+	env.Public = public
+	return env, nil
 }
 
 var appID = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 
 // logo returns the inline SVG of an app, "" when it has none. Small ones get thicker lines.
-func (e *Env) logo(id string, size int) string {
-	if e == nil || e.Logos == nil || !appID.MatchString(id) {
+func (e *Env) logo(id string, size int, class string) string {
+	if e == nil || e.Public == nil || !appID.MatchString(id) {
 		return ""
 	}
-	raw, err := fs.ReadFile(e.Logos, id+".svg")
+	file := "img/apps/" + id + ".svg"
+	if id == "core" {
+		file = "img/logo.svg"
+	}
+	raw, err := fs.ReadFile(e.Public, file)
 	svg := strings.TrimSpace(string(raw))
 	if err != nil || !strings.HasPrefix(svg, "<svg") {
 		return ""
 	}
-	if size < 28 {
+	if size < 28 && id != "core" {
 		svg = strings.ReplaceAll(svg, `stroke-width="3"`, `stroke-width="3.6"`)
 	}
-	return fmt.Sprintf(`<svg class="shrink-0" width="%d" height="%[1]d" aria-hidden="true" focusable="false" data-app-logo="%s"%s`,
-		size, id, strings.TrimPrefix(svg, "<svg"))
+	return fmt.Sprintf(`<svg class="%s" width="%d" height="%[2]d" aria-hidden="true" focusable="false" data-app-logo="%s"%s`,
+		templ.EscapeString(cls("shrink-0", class)), size, id, strings.TrimPrefix(svg, "<svg"))
+}
+
+func (e *Env) icon(id string) string {
+	if e == nil || e.IconOf == nil {
+		return "box"
+	}
+	return e.IconOf(id)
 }
 
 // Icon attributes.
@@ -124,6 +137,7 @@ var buttonSizes = map[string]string{
 
 var buttonColors = map[string]string{
 	"":     "bg-cerulean-600 text-white hover:bg-cerulean-700 focus:ring-cerulean-500",
+	"tint": "border border-cerulean-300 bg-white text-cerulean-700 shadow-none hover:bg-cerulean-100 focus:ring-cerulean-500 dark:bg-transparent dark:border-cerulean-700 dark:text-cerulean-300 dark:hover:bg-cerulean-900/30",
 	"red":  "bg-red-600 text-white hover:bg-red-700 focus:ring-red-500",
 	"gray": "bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 focus:ring-cerulean-500 dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-600",
 }
@@ -172,7 +186,6 @@ type H struct {
 	Title           string
 	Back, BackLabel string
 	Logo            string // app id
-	LogoIcon        string
 	Badge, Sub      templ.Component
 	Actions         templ.Component
 }

@@ -120,3 +120,21 @@ func (l *Log) Find(ctx context.Context, where string, args ...any) ([]Event, err
 	}
 	return out, rows.Err()
 }
+
+// Apps returns the ids of all senders, also of apps that are no longer installed.
+func (l *Log) Apps(ctx context.Context) ([]string, error) {
+	rows, err := l.store.DB.QueryContext(ctx, `SELECT DISTINCT app_id FROM app_events ORDER BY app_id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
+}

@@ -18,6 +18,7 @@ import (
 	"pk95core/internal/config"
 	"pk95core/internal/laravel"
 	"pk95core/internal/store"
+	"pk95core/internal/tasks"
 )
 
 type browser struct {
@@ -26,6 +27,8 @@ type browser struct {
 	base   string
 	http   *http.Client
 	now    time.Time
+	docker *engine
+	queue  *tasks.Queue
 }
 
 func start(t *testing.T, env map[string]string) *browser {
@@ -48,18 +51,20 @@ func start(t *testing.T, env map[string]string) *browser {
 	st, err := store.Open(cfg.Database, crypt, map[string]any{
 		"maintenance_time": "03:30", "backup_keep": 7, "idle_logout_minutes": 60, "proxy_certs_gid": 2001, "maintenance_last_run": "",
 		"automation_base_domain": "", "automation_proxy": true, "automation_uptime": true, "automation_dns": true,
-		"automation_public_ip": "", "automation_lan_ip": "192.0.2.10",
+		"automation_public_ip": "", "automation_lan_ip": "192.0.2.10", "app_update_policy": "notify", "core_update_policy": "notify",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	public := fstest.MapFS{"build/manifest.json": {Data: []byte(`{"resources/css/app.css":{"file":"a.css"},"resources/js/app.js":{"file":"a.js"}}`)},
-		"img/apps/uptime.svg": {Data: []byte(`<svg/>`)}}
-	s, err := New(cfg, st, public, connect(t, cfg, st))
+		"img/apps/uptime.svg": {Data: []byte(`<svg viewBox="0 0 1 1"/>`)}}
+	d := &engine{}
+	services, queue := connect(t, cfg, st, d)
+	s, err := New(cfg, st, public, services)
 	if err != nil {
 		t.Fatal(err)
 	}
-	b := &browser{t: t, server: s, now: time.Now()}
+	b := &browser{t: t, server: s, now: time.Now(), docker: d, queue: queue}
 	s.now = func() time.Time { return b.now }
 	st.SetClock(s.now)
 	ts := httptest.NewServer(s.Handler())

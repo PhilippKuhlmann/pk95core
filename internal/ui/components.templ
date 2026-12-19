@@ -11,12 +11,12 @@ templ Icon(i I) {
 
 // AppLogo is the logo of a PK95 app, or its icon in a tile of the same size. Decorative: the name
 // always stands next to it.
-templ AppLogo(env *Env, id, icon string, size int) {
-	if svg := env.logo(id, size); svg != "" {
+templ AppLogo(env *Env, id string, size int, class string) {
+	if svg := env.logo(id, size, class); svg != "" {
 		@templ.Raw(svg)
 	} else {
-		<span class="inline-flex shrink-0 items-center justify-center rounded-md bg-cerulean-50 text-cerulean-600 dark:bg-gray-700 dark:text-cerulean-400" style={ "width: " + px(size) + "px; height: " + px(size) + "px" } aria-hidden="true" data-app-logo-fallback={ id }>
-			@Icon(I{Name: icon, Class: "h-3/5 w-3/5"})
+		<span class={ cls("inline-flex shrink-0 items-center justify-center rounded-md bg-cerulean-50 text-cerulean-600 dark:bg-gray-700 dark:text-cerulean-400", class) } style={ "width: " + px(size) + "px; height: " + px(size) + "px" } aria-hidden="true" data-app-logo-fallback={ id }>
+			@Icon(I{Name: env.icon(id), Class: "h-3/5 w-3/5"})
 		</span>
 	}
 }
@@ -133,8 +133,8 @@ templ Field(f F) {
 }
 
 // Panel is the surface a section stands on.
-templ Panel(class string) {
-	<div class={ cls("rounded-xl border border-gray-200 bg-white shadow-xs dark:border-gray-700 dark:bg-gray-800 p-5", class) }>
+templ Panel(p P) {
+	<div class={ cls("rounded-xl border border-gray-200 bg-white shadow-xs dark:border-gray-700 dark:bg-gray-800", when(p.Flat, "", "p-5"), p.Class) } { p.Attrs... }>
 		{ children... }
 	</div>
 }
@@ -150,7 +150,7 @@ templ Header(env *Env, h H) {
 			}
 			<h1 class="flex flex-wrap items-center gap-3 text-2xl font-CoconPro text-gray-900 dark:text-gray-100">
 				if h.Logo != "" {
-					@AppLogo(env, h.Logo, h.LogoIcon, 28)
+					@AppLogo(env, h.Logo, 28, "")
 				}
 				{ h.Title }
 				if h.Badge != nil {

@@ -81,7 +81,7 @@ templ setupPage(p ui.Page, name string, needsCode bool) {
 templ settingsView(c *live.Ctx, s *settings) {
 	<div>
 		@ui.Header(s.server.env, ui.H{Title: "Einstellungen"})
-		@ui.Panel("m-3 max-w-3xl") {
+		@ui.Panel(ui.P{Class: "m-3 max-w-3xl"}) {
 			<form wire:submit="save">
 				<div class="text-lg font-CoconPro text-gray-900 dark:text-gray-100">Wartungsfenster</div>
 				<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
@@ -121,7 +121,13 @@ templ settingsView(c *live.Ctx, s *settings) {
 						@ui.Input(ui.In{Field: "proxyCertsGid", Class: "mt-1 w-full", Attrs: ui.A{"id": "s-certs-gid", "type": "number", "min": "1000", "max": "65534", "wire:model": "proxyCertsGid"}})
 					}
 				</div>
-				<div class="mt-6 flex flex-wrap justify-end gap-2">
+				<div class="mt-6 flex flex-wrap justify-between gap-2">
+					if s.server.Apps != nil {
+						@ui.Button(ui.B{Type: "button", Color: "gray", Attrs: ui.A{"wire:click": "checkUpdates", "wire:loading.attr": "disabled"}}) {
+							@ui.Icon(ui.I{Name: "refresh", Class: "h-4 w-4", Stroke: "2"})
+							Jetzt nach Updates suchen
+						}
+					}
 					@ui.Button(ui.B{Label: "Speichern"})
 				</div>
 			</form>

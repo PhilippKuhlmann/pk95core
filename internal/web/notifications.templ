@@ -1,0 +1,153 @@
+package web
+
+import (
+	"pk95core/internal/format"
+	"pk95core/internal/notify"
+	"pk95core/internal/ui"
+)
+
+templ channelCreate(p *notifications) {
+	if p.Editing == "" {
+		@ui.Button(ui.B{Type: "button", Attrs: ui.A{"wire:click": "create"}}) {
+			@ui.Icon(ui.I{Name: "plus", Class: "h-4 w-4", Stroke: "2.2"})
+			Kanal anlegen
+		}
+	}
+}
+
+// formText is a text field of the channel form.
+templ formText(name, id, title, help, kind, class string, attrs ui.A) {
+	@ui.Field(ui.F{Label: title, For: id, Field: "form." + name, Help: help, Required: name == "name", Class: class}) {
+		@ui.Input(ui.In{Field: "form." + name, Class: "mt-1 w-full", Attrs: ui.With(attrs, ui.A{"id": id, "type": kind, "wire:model": "form." + name})})
+	}
+}
+
+const mono = "font-mono"
+
+templ channelModal(p *notifications) {
+	{{
+	title := "Kanal bearbeiten"
+	if p.Editing == "new" {
+		title = "Neuer Kanal"
+	}
+	}}
+	@ui.Modal(ui.M{Key: "channel-form", Title: title, Submit: "save"}) {
+		<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+			@formText("name", "c-name", "Name", "", "text", "", nil)
+			@ui.Field(ui.F{Label: "Art", For: "c-type", Field: "form.type"}) {
+				@ui.Select(ui.In{Field: "form.type", Class: "mt-1", Attrs: ui.A{"id": "c-type", "wire:model.live": "form.type", "disabled": p.Editing != "new"}}) {
+					for _, t := range notify.Types {
+						<option value={ t.Key }>{ t.Name }</option>
+					}
+				}
+			}
+			@ui.Field(ui.F{Label: "Melden", For: "c-sev", Field: "form.min_severity"}) {
+				@ui.Select(ui.In{Field: "form.min_severity", Class: "mt-1", Attrs: ui.A{"id": "c-sev", "wire:model": "form.min_severity"}}) {
+					for _, o := range severities {
+						<option value={ o.Value }>{ o.Label }</option>
+					}
+				}
+			}
+		</div>
+		@ui.Section("Verbindung", false)
+		<div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-3" wire:key={ "c-" + p.Form.Type }>
+			switch p.Form.Type {
+				case "telegram":
+					@formText("bot_token", "c-bt", "Bot-Token", p.secretHelp("bot_token", "Von @BotFather"), "password", "md:col-span-2", ui.A{"autocomplete": "off"})
+					@formText("chat_id", "c-chat", "Chat-ID", "", "text", "", nil)
+				case "email":
+					@formText("host", "c-host", "SMTP-Server", "", "text", "", nil)
+					@formText("port", "c-port", "Port", "", "number", "", nil)
+					@ui.Field(ui.F{Label: "Verschlüsselung", For: "c-enc", Field: "form.encryption"}) {
+						@ui.Select(ui.In{Field: "form.encryption", Class: "mt-1", Attrs: ui.A{"id": "c-enc", "wire:model": "form.encryption"}}) {
+							<option value="tls">STARTTLS (587)</option>
+							<option value="ssl">SSL/TLS (465)</option>
+							<option value="none">keine</option>
+						}
+					}
+					@formText("username", "c-user", "Benutzer", "", "text", "", ui.A{"autocomplete": "off"})
+					@formText("password", "c-pw", "Passwort", p.secretHelp("password", ""), "password", "", ui.A{"autocomplete": "new-password"})
+					<div></div>
+					@formText("from", "c-from", "Absender", "", "email", "", nil)
+					@formText("to", "c-to", "Empfänger", "", "email", "", nil)
+				case "ntfy":
+					@formText("url", "c-url", "Server", "Leer = https://ntfy.sh", "text", "", nil)
+					@formText("topic", "c-topic", "Topic", "", "text", "", nil)
+					@formText("token", "c-tok", "Zugangstoken", p.secretHelp("token", "Optional"), "password", "", ui.A{"autocomplete": "off"})
+				case "webhook":
+					@formText("url", "c-hook", "URL", "Core sendet das Ereignis als JSON (POST)", "text", "md:col-span-3", nil)
+			}
+		</div>
+		@ui.Section("Filter", false)
+		<div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
+			<div>
+				<div class="text-sm font-medium text-gray-700 dark:text-gray-300">Apps</div>
+				<div class="mt-1 text-xs text-gray-500 dark:text-gray-400">Keine Auswahl = alle Apps</div>
+				<div class="mt-2 flex flex-col">
+					for _, o := range p.names {
+						<label class="inline-flex items-center gap-2 py-0.5 text-sm text-gray-700 dark:text-gray-300">
+							<input type="checkbox" value={ o.Value } wire:model="form.apps" class="rounded border-gray-300 text-cerulean-600 focus:ring-cerulean-500 dark:border-gray-600 dark:bg-gray-700"/>
+							@ui.AppLogo(p.server.env, o.Value, 16, "")
+							{ o.Label }
+						</label>
+					}
+				</div>
+			</div>
+			@formText("types", "c-types", "Ereignistypen", "Kommagetrennt, * als Platzhalter – z. B. monitor.*, core.update.*. Leer = alle", "text", "", nil)
+			@ui.Checkbox("Kanal aktiv", "", ui.A{"wire:model": "form.enabled"})
+		</div>
+	}
+}
+
+templ channelTag(text string) {
+	<span class="rounded bg-gray-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-gray-600 dark:bg-gray-700 dark:text-gray-300">{ text }</span>
+}
+
+templ notificationsView(p *notifications) {
+	<div>
+		@ui.Header(p.server.env, ui.H{Title: "Benachrichtigungen", Actions: channelCreate(p), Sub: ui.Text("Alle Apps melden Ereignisse an Core. Hier legst du fest, welche Meldungen wohin gehen.")})
+		if p.Editing != "" {
+			@channelModal(p)
+		}
+		if len(p.list) == 0 && p.Editing == "" {
+			<div wire:key="channels-none">
+				@ui.Empty("Noch kein Kanal. Ohne Kanal landen Ereignisse nur im Ereignis-Log.")
+			</div>
+		} else if len(p.list) > 0 {
+			@ui.Panel(ui.P{Flat: true, Class: "m-3 divide-y divide-gray-100 dark:divide-gray-700", Attrs: ui.A{"wire:key": "channels"}}) {
+				for _, ch := range p.list {
+					{{
+					call := "(" + id(ch.ID) + ")"
+					toggle, icon := "Einschalten", "play"
+					if ch.Enabled {
+						toggle, icon = "Ausschalten", "stop"
+					}
+					}}
+					<div class="flex flex-wrap items-center gap-3 px-4 py-3" wire:key={ "ch-" + id(ch.ID) }>
+						<div class="min-w-0 flex-1">
+							<div class="flex items-center gap-2">
+								<span class="font-DINPro-bold text-gray-900 dark:text-gray-100">{ ch.Name }</span>
+								@channelTag(typeName(ch.Type))
+								if !ch.Enabled {
+									@channelTag("Aus")
+								}
+							</div>
+							<div class="text-xs text-gray-500 dark:text-gray-400">{ p.filter(ch) }</div>
+							if ch.LastFailure.After(ch.LastSuccess) {
+								<div class="mt-1 text-xs text-rose-600 dark:text-rose-400">Fehler { format.Ago(ch.LastFailure, p.server.now()) }: { ch.Error }</div>
+							} else if !ch.LastSuccess.IsZero() {
+								<div class="mt-1 text-xs text-green-700 dark:text-green-400">Zuletzt zugestellt { format.Ago(ch.LastSuccess, p.server.now()) }</div>
+							}
+						</div>
+						<span class="flex gap-1">
+							@ui.Button(ui.B{Type: "button", Color: "gray", Size: "sm", Label: "Testen", Attrs: ui.A{"wire:click": "test" + call}})
+							@ui.IconButton(ui.IB{Title: toggle, Icon: icon, Attrs: ui.A{"wire:click": "toggle" + call}})
+							@ui.IconButton(ui.IB{Title: "Bearbeiten", Icon: "pencil", Attrs: ui.A{"wire:click": "edit" + call}})
+							@ui.IconButton(ui.IB{Title: "Löschen", Icon: "trash", Attrs: ui.Ask(ui.Q{Title: "Kanal „" + ch.Name + "“ löschen?", Button: "Löschen", OK: "$wire.delete" + call})})
+						</span>
+					</div>
+				}
+			}
+		}
+	</div>
+}

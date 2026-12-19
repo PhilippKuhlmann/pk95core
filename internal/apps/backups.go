@@ -105,6 +105,36 @@ func (s *Service) QueueUpdate(ctx context.Context, appID, tag string) error {
 	return s.tasks.Add(ctx, taskUpdate, appID, updateOptions{tag})
 }
 
+// UpdateNow, BackupNow and RestoreNow are the buttons of the pages. The app shows at once that something
+// is coming, and a second click finds it taken.
+func (s *Service) UpdateNow(ctx context.Context, a *App) error {
+	return s.order(ctx, a, "Update eingeplant", func() error { return s.QueueUpdate(ctx, a.AppID, "") })
+}
+
+func (s *Service) BackupNow(ctx context.Context, a *App) error {
+	return s.order(ctx, a, "Sicherung eingeplant", func() error { return s.QueueBackup(ctx, a.AppID, "manual") })
+}
+
+func (s *Service) RestoreNow(ctx context.Context, a *App, b *Backup) error {
+	return s.order(ctx, a, "Wiederherstellung eingeplant", func() error { return s.QueueRestore(ctx, b) })
+}
+
+func (s *Service) order(ctx context.Context, a *App, step string, queue func() error) error {
+	a.Step = step
+	free, err := s.saveIf(ctx, a, `step IS NULL AND status NOT IN (?, ?, ?)`, []any{Installing, Starting, Removing}, "step")
+	if err != nil {
+		return err
+	}
+	if !free {
+		return fmt.Errorf("%s wird gerade bearbeitet.", s.Name(a))
+	}
+	if err := queue(); err != nil {
+		a.Step = ""
+		return errors.Join(err, s.save(context.WithoutCancel(ctx), a, "step"))
+	}
+	return nil
+}
+
 // operation wraps a task on an installed app: pages show the step, and the regular check leaves the app
 // alone meanwhile. What goes wrong is already in the log of the app and an event.
 func (s *Service) operation(label string, do func(context.Context, *App, tasks.Task) error) tasks.Handler {

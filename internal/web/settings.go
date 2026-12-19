@@ -28,7 +28,7 @@ type settings struct {
 
 func (s *Server) registerSettings() {
 	live.Register(s.live, "settings", func() *settings { return &settings{server: s} }, live.Options[*settings]{
-		Actions: map[string]func(*settings, *live.Ctx, live.Args) error{"save": (*settings).save},
+		Actions: map[string]func(*settings, *live.Ctx, live.Args) error{"save": (*settings).save, "checkUpdates": (*settings).checkUpdates},
 	})
 }
 
@@ -82,7 +82,15 @@ func (p *settings) save(c *live.Ctx, _ live.Args) error {
 	return nil
 }
 
-func (p *settings) Render(c *live.Ctx) templ.Component {
+func (p *settings) checkUpdates(c *live.Ctx, _ live.Args) error {
+	if err := p.server.lookForUpdates(c); err != nil {
+		return err
+	}
+	c.Notice("success", "Nach Updates gesucht. Ergebnisse stehen bei den Apps und unter „Ereignisse“.")
+	return nil
+}
+
+func (p *settings) Render(c *live.Ctx) (templ.Component, error) {
 	p.lastRun = "Noch nie gelaufen"
 	var last string
 	if err := p.server.store.Setting(c, "maintenance_last_run", &last); err == nil && len(last) >= 10 {
@@ -90,7 +98,7 @@ func (p *settings) Render(c *live.Ctx) templ.Component {
 			p.lastRun = "Zuletzt am " + day.Format("02.01.2006")
 		}
 	}
-	return settingsView(c, p)
+	return settingsView(c, p), nil
 }
 
 func idleLabel(minutes int) string {

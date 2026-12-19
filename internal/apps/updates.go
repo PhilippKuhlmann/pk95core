@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"time"
 
 	"pk95core/internal/events"
 	"pk95core/internal/format"
@@ -92,7 +93,8 @@ func shortRevision(v string) string { return v[:min(7, len(v))] }
 func (s *Service) Check(ctx context.Context, a *App) error {
 	available, build, err := s.newer(ctx, a)
 	if err != nil {
-		return err
+		a.Checked = s.store.Now()
+		return errors.Join(err, s.save(ctx, a, "update_checked_at"))
 	}
 	same := a.Available == available && (a.Build == nil) == (build == nil) && (build == nil || *a.Build == *build)
 	a.Available, a.Build, a.Checked = available, build, s.store.Now()
@@ -158,10 +160,6 @@ func (s *Service) CheckAll(ctx context.Context) error {
 	for _, a := range all {
 		if err := s.Check(ctx, a); err != nil {
 			problems = append(problems, fmt.Errorf("%s: %w", a.AppID, err))
-			a.Checked = s.store.Now()
-			if err := s.save(ctx, a, "update_checked_at"); err != nil {
-				return err
-			}
 		}
 	}
 	return errors.Join(problems...)
@@ -421,6 +419,26 @@ func (s *Service) Maintain(ctx context.Context, force bool) error {
 		slog.Info("Wartungsfenster: Sicherung eingeplant", "app", a.AppID)
 	}
 	return nil
+}
+
+// NextWindow is when the daily work starts next; due = it may start at any moment.
+func (s *Service) NextWindow(ctx context.Context) (at time.Time, due bool, err error) {
+	start, last, err := s.window(ctx)
+	if err != nil {
+		return at, false, err
+	}
+	now := s.store.Now().In(s.cfg.Location)
+	on := func(day int) time.Time {
+		return time.Date(now.Year(), now.Month(), now.Day()+day, start/60, start%60, 0, 0, s.cfg.Location)
+	}
+	done := last == now.Format("2006-01-02")
+	switch at = on(0); {
+	case !done && !now.Before(at) && now.Before(at.Add(time.Hour)):
+		return at, true, nil
+	case done || !now.Before(at):
+		return on(1), false, nil
+	}
+	return at, false, nil
 }
 
 // window is the start of the daily work in minutes of the day, and the day it was done last.

@@ -1,0 +1,293 @@
+package web
+
+import (
+	"pk95core/internal/apps"
+	"pk95core/internal/catalog"
+	"pk95core/internal/format"
+	"pk95core/internal/ui"
+	"strconv"
+	"strings"
+)
+
+const panelTitle = "text-lg font-CoconPro text-gray-900 dark:text-gray-100"
+
+templ actionButton(label, icon, call, color, tip string) {
+	{{
+	attrs := ui.A{"wire:click": call}
+	if tip != "" {
+		attrs["data-tip"] = tip
+	}
+	}}
+	@ui.Button(ui.B{Type: "button", Color: color, Attrs: attrs}) {
+		@ui.Icon(ui.I{Name: icon, Class: "h-4 w-4", Stroke: "2"})
+		{ label }
+	}
+}
+
+func idle(a *apps.App) bool { return !a.Transitional() || a.Status == apps.Starting }
+
+templ appActions(a *apps.App) {
+	if idle(a) {
+		switch a.Status {
+			case apps.Running, apps.Unhealthy, apps.Starting:
+				@actionButton("Neustart", "refresh", "action('restart')", "gray", "")
+				@actionButton("Stoppen", "stop", "action('stop')", "gray", "")
+			case apps.Stopped:
+				@actionButton("Starten", "play", "action('start')", "", "")
+		}
+		@actionButton("Neu erstellen", "box", "action('reactivate')", "gray", "Image neu laden und Container neu erstellen (Daten bleiben)")
+	}
+}
+
+// kv is a row with a text, a dash when there is none.
+templ kv(label, value string, mono bool) {
+	@ui.KV(label, value, mono) {
+		@ui.Dash()
+	}
+}
+
+func ago(p *Server, a *apps.App, checked bool) string {
+	at := a.LastSeen
+	if checked {
+		at = a.Checked
+	}
+	if at.IsZero() {
+		return ""
+	}
+	return format.Ago(at, p.now())
+}
+
+templ appView(p *appPageView) {
+	{{
+	a, def := p.app, p.def
+	summary, volumes := "", []catalog.Volume(nil)
+	if def != nil {
+		summary, volumes = def.Summary, def.Volumes
+	}
+	}}
+	<div
+		if a.Transitional() || a.Step != "" {
+			wire:poll.3s="poll"
+		}
+	>
+		@ui.Header(p.server.env, ui.H{Title: p.server.Apps.Name(a), Back: "/apps", BackLabel: "Apps", Badge: ui.Pill(a.Status, ""), Sub: ui.Text(summary), Actions: appActions(a)})
+		<div class="m-3 space-y-3">
+			if a.Status == apps.Installing {
+				@ui.Callout(ui.Note{Title: "Wird aktiviert", Attrs: ui.A{"wire:key": "busy"}}) {
+					if a.Step != "" {
+						{ a.Step } …
+					} else {
+						Eingeplant …
+					}
+				}
+			} else if a.Step != "" {
+				@ui.Callout(ui.Note{Title: "Läuft gerade", Attrs: ui.A{"wire:key": "busy"}}) {
+					{ a.Step } …
+				}
+			}
+			if a.Error != "" {
+				<div wire:key="error">
+					@ui.Alert(a.Error, "")
+				</div>
+			}
+			if a.Manifest != nil && p.reason != "" {
+				@ui.Callout(ui.Note{Title: "Seiten der App nicht verfügbar", Warn: true, Attrs: ui.A{"wire:key": "locked"}}) {
+					{ p.reason }
+				}
+			}
+			<div class="grid grid-cols-1 gap-3 lg:grid-cols-2" wire:key="facts">
+				@ui.Panel(ui.P{}) {
+					<div class={ "mb-3", panelTitle }>Container</div>
+					<table class="w-full text-sm">
+						if def != nil {
+							@kv("Image", def.ImageRef(a.Tag), true)
+							@kv("Container", def.Container(), true)
+							@kv("Netzwerk", ui.When(def.HostNetwork, "Host-Netz", p.server.cfg.Network), false)
+							@kv("API-Adresse", def.BaseURL(), true)
+						}
+						@ui.KV("Volumes", "", false) {
+							for _, v := range volumes {
+								<div class="font-mono text-[13px]">{ def.Volume(v.Name) } → { v.Target }</div>
+							}
+							if len(volumes) == 0 {
+								@ui.Dash()
+							}
+						}
+						@kv("Zuletzt erreichbar", ago(p.server, a, false), false)
+					</table>
+				}
+				@ui.Panel(ui.P{}) {
+					<div class={ "mb-3", panelTitle }>Manifest</div>
+					if m := a.Manifest; m != nil {
+						<table class="w-full text-sm">
+							@kv("Version", m.Version, false)
+							@kv("Protokoll", "v"+strconv.Itoa(m.Protocol), false)
+							@ui.KV("Seiten", "", false) {
+								for _, e := range m.Menu {
+									<div class="flex items-center gap-1.5">
+										@ui.Icon(ui.I{Name: e.Icon, Class: "h-4 w-4 text-gray-400"})
+										if p.has(e.Key) {
+											<a href={ templ.URL(appPage(a.AppID, e.Key)) } class="text-cerulean-600 hover:underline dark:text-cerulean-400">{ e.Label }</a>
+										} else {
+											<span class="text-gray-500 dark:text-gray-400">{ e.Label }</span>
+										}
+									</div>
+								}
+								if len(m.Menu) == 0 {
+									@ui.Dash()
+								}
+							}
+							@kv("Fähigkeiten", strings.Join(m.Capabilities, ", "), false)
+							@kv("Ereignisse", strings.Join(m.Events, ", "), false)
+						</table>
+					} else {
+						<div class="text-sm text-gray-500 dark:text-gray-400">Noch kein Manifest – die App hat sich bisher nicht gemeldet.</div>
+					}
+				}
+			</div>
+			<div class="grid grid-cols-1 gap-3 lg:grid-cols-2" wire:key="care">
+				@appUpdates(p)
+				@appBackups(p, len(volumes) > 0)
+			</div>
+			@ui.Panel(ui.P{Attrs: ui.A{"wire:key": "history"}}) {
+				<div class={ "mb-3", panelTitle }>Verlauf</div>
+				if len(p.history) == 0 {
+					<div class="text-sm text-gray-500 dark:text-gray-400">Noch keine Einträge.</div>
+				} else {
+					<ul class="divide-y divide-gray-100 text-sm dark:divide-gray-700">
+						for _, e := range p.history {
+							{{
+							color := "text-gray-700 dark:text-gray-200"
+							switch e.Level {
+							case "error":
+								color = "text-red-600 dark:text-red-400"
+							case "success":
+								color = "text-green-700 dark:text-green-400"
+							}
+							}}
+							<li class="flex gap-3 py-1.5">
+								<span class="shrink-0 font-mono text-xs text-gray-500 dark:text-gray-400">{ format.DayClock(e.Created) }</span>
+								<span class={ color }>{ e.Message }</span>
+							</li>
+						}
+					</ul>
+				}
+			}
+			@ui.Panel(ui.P{Class: "scroll-mt-20", Attrs: ui.A{"id": "logs", "wire:key": "logs"}}) {
+				<div class="mb-3 flex items-center justify-between gap-3">
+					<div class={ panelTitle }>Container-Log</div>
+					@ui.Button(ui.B{Type: "button", Color: "gray", Size: "sm", Label: ui.When(p.ShowLogs, "Ausblenden", "Anzeigen"), Attrs: ui.A{"wire:click": "toggleLogs"}})
+				</div>
+				if p.ShowLogs && p.logError != "" {
+					<div class="text-sm text-red-600 dark:text-red-400">{ p.logError }</div>
+				} else if p.ShowLogs {
+					<pre class="max-h-[32rem] overflow-auto rounded-lg bg-gray-950 p-3 font-mono text-xs leading-relaxed text-gray-200">
+						for _, l := range p.log {
+							<span
+								if l.Stream == "stderr" {
+									class="text-rose-300"
+								}
+							>{ l.Text + "\n" }</span>
+						}
+					</pre>
+				}
+			}
+			if idle(a) {
+				@ui.Panel(ui.P{Class: "border-red-200 dark:border-red-900/60", Attrs: ui.A{"data-danger-zone": true, "wire:key": "danger"}}) {
+					<div class="flex flex-wrap items-center justify-between gap-3">
+						<div class="min-w-0">
+							<div class={ panelTitle }>Gefahrenzone</div>
+							<p class="mt-1 text-sm text-gray-600 dark:text-gray-300">App entfernen: Der Container wird gelöscht, die Daten (Volumes) bleiben erhalten. Beim erneuten Aktivieren sind sie wieder da.</p>
+						</div>
+						@ui.Button(ui.B{Type: "button", Color: "gray", Class: "text-red-700! dark:text-red-300!", Attrs: ui.Ask(ui.Q{Title: p.server.Apps.Name(a) + " entfernen?",
+							Text: "Der Container wird entfernt, die Daten (Volumes) bleiben erhalten.", Button: "Entfernen", OK: "$wire.remove()"})}) {
+							@ui.Icon(ui.I{Name: "trash", Class: "h-4 w-4", Stroke: "2"})
+							Entfernen
+						}
+					</div>
+				}
+			}
+		</div>
+	</div>
+}
+
+templ policyOptions(list []apps.Policy) {
+	for _, p := range list {
+		<option value={ p.Key }>{ p.Label }</option>
+	}
+}
+
+templ appUpdates(p *appPageView) {
+	{{ a := p.app }}
+	@ui.Panel(ui.P{}) {
+		<div class={ "mb-3", panelTitle }>Updates</div>
+		if a.Available != "" {
+			<div class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-cerulean-200 bg-cerulean-50 px-3 py-2 text-sm text-cerulean-900 dark:border-cerulean-800 dark:bg-cerulean-900/20 dark:text-cerulean-200" wire:key="offer">
+				<span>Update verfügbar: <span class="font-mono">{ a.Available }</span></span>
+				if a.Step == "" && !a.Transitional() {
+					@ui.Button(ui.B{Type: "button", Size: "sm", Label: "Jetzt aktualisieren", Attrs: ui.Ask(ui.Q{Title: "Jetzt aktualisieren?", Text: updateAppText, Button: "Aktualisieren", Blue: true, OK: "$wire.runUpdate()"})})
+				}
+			</div>
+		}
+		@ui.Field(ui.F{Label: "Update-Regel", For: "u-policy", Help: "Automatische Updates laufen im Wartungsfenster (Updates)."}) {
+			@ui.Select(ui.In{Class: "mt-1", Attrs: ui.A{"id": "u-policy", "wire:model.live": "updatePolicy"}}) {
+				@policyOptions(apps.Policies)
+			}
+		}
+		<div class="mt-3 flex items-center justify-between gap-2 text-sm text-gray-500 dark:text-gray-400">
+			<span>Zuletzt geprüft: { ui.When(a.Checked.IsZero(), "noch nie", ago(p.server, a, true)) }</span>
+			@ui.Button(ui.B{Type: "button", Color: "gray", Size: "sm", Label: "Jetzt prüfen", Attrs: ui.A{"wire:click": "checkUpdates", "wire:loading.attr": "disabled"}})
+		</div>
+	}
+}
+
+templ appBackups(p *appPageView, hasData bool) {
+	{{ a := p.app }}
+	@ui.Panel(ui.P{}) {
+		<div class="mb-3 flex items-center justify-between gap-3">
+			<div class={ panelTitle }>Sicherungen</div>
+			if hasData && a.Step == "" && !a.Transitional() {
+				@ui.Button(ui.B{Type: "button", Color: "gray", Size: "sm", Label: "Jetzt sichern", Attrs: ui.A{"wire:click": "backupNow"}})
+			}
+		</div>
+		if !hasData {
+			<div class="text-sm text-gray-500 dark:text-gray-400">Diese App speichert keine Daten.</div>
+		} else {
+			@ui.Checkbox("Tägliche Sicherung im Wartungsfenster", "", ui.A{"wire:model.live": "autoBackup"})
+			if len(p.backups) == 0 {
+				<div class="mt-3 text-sm text-gray-500 dark:text-gray-400">Noch keine Sicherung.</div>
+			} else {
+				<ul class="mt-3 divide-y divide-gray-100 text-sm dark:divide-gray-700">
+					for _, b := range p.backups {
+						@backupRow(p, b)
+					}
+				</ul>
+			}
+		}
+	}
+}
+
+templ backupRow(p *appPageView, b *apps.Backup) {
+	<li class="flex flex-wrap items-center gap-2 py-1.5" wire:key={ "bk-" + id(b.ID) }>
+		<span class="w-28 font-mono text-xs text-gray-500 dark:text-gray-400">{ format.DayMinute(b.Created) }</span>
+		<span class="flex-1 text-gray-700 dark:text-gray-200">
+			{ b.ReasonLabel() }
+			if b.Version != "" {
+				· { b.Version }
+			}
+			switch b.Status {
+				case "done":
+					· { format.Size(b.Size) }
+				case "failed":
+					· <span class="text-rose-600 dark:text-rose-400" data-tip={ b.Error }>fehlgeschlagen<span class="sr-only">: { b.Error }</span></span>
+				default:
+					· läuft …
+			}
+		</span>
+		if b.Status == "done" && p.app.Step == "" {
+			@ui.IconButton(ui.IB{Title: "Wiederherstellen", Icon: "refresh", Attrs: ui.Ask(ui.Q{Title: "Sicherung wiederherstellen?", Button: "Wiederherstellen", OK: "$wire.restore(" + id(b.ID) + ")",
+				Text: "Die aktuellen Daten von " + p.server.Apps.Name(p.app) + " werden durch den Stand vom " + format.DateTime(b.Created) + " ersetzt."})})
+		}
+		@ui.IconButton(ui.IB{Title: "Löschen", Icon: "trash", Attrs: ui.Ask(ui.Q{Title: "Sicherung löschen?", Button: "Löschen", OK: "$wire.deleteBackup(" + id(b.ID) + ")"})})
+	</li>
+}

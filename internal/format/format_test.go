@@ -33,3 +33,24 @@ func TestNumbers(t *testing.T) {
 		}
 	}
 }
+
+func TestAgo(t *testing.T) {
+	now := time.Date(2026, 3, 31, 12, 0, 0, 0, time.UTC)
+	for want, at := range map[string]time.Time{
+		"vor 1 Sekunde":   now,
+		"vor 59 Sekunden": now.Add(-59 * time.Second),
+		"vor 1 Minute":    now.Add(-119 * time.Second),
+		"vor 23 Stunden":  now.Add(-24*time.Hour + time.Second),
+		"vor 1 Tag":       now.Add(-25 * time.Hour),
+		"vor 6 Tagen":     now.AddDate(0, 0, -6),
+		"vor 2 Wochen":    now.AddDate(0, 0, -20),
+		"vor 1 Monat":     now.AddDate(0, 0, -40),
+		"vor 11 Monaten":  now.AddDate(0, -11, -5),
+		"vor 2 Jahren":    now.AddDate(-2, -3, 0),
+		"in 5 Minuten":    now.Add(5 * time.Minute),
+	} {
+		if got := Ago(at, now); got != want {
+			t.Errorf("%q statt %q", got, want)
+		}
+	}
+}

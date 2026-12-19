@@ -39,7 +39,7 @@ const (
 
 // Component is a page or a part of a page.
 type Component interface {
-	Render(c *Ctx) templ.Component
+	Render(c *Ctx) (templ.Component, error)
 }
 
 // Mounter prepares a component when its page opens, not on later requests.
@@ -368,7 +368,7 @@ func (e *Engine) mount(r *http.Request, name, key string, p Params) (html, id st
 		if to, ok := c.effects["redirect"].(string); ok {
 			return "", "", RedirectError{To: to}
 		}
-		if html, err = c.html(c.comp.Render(c)); err != nil {
+		if html, err = c.render(); err != nil {
 			return "", "", err
 		}
 	}
@@ -445,6 +445,14 @@ func (c *Ctx) fromURL() error {
 }
 
 // ---- rendering ---------------------------------------------------------------------------------
+
+func (c *Ctx) render() (string, error) {
+	view, err := c.comp.Render(c)
+	if err != nil {
+		return "", err
+	}
+	return c.html(view)
+}
 
 func (c *Ctx) html(view templ.Component) (string, error) {
 	var b strings.Builder
@@ -758,7 +766,7 @@ func (e *Engine) update(r *http.Request, u update) (any, error) {
 		c.effects["returns"] = returns
 	}
 	if !c.skip {
-		html, err := c.html(c.comp.Render(c))
+		html, err := c.render()
 		if err != nil {
 			return nil, err
 		}

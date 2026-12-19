@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -42,6 +43,8 @@ type Server struct {
 
 	Services
 	reports *limiter // events per app
+
+	pages map[string]map[string]string // app → page → live component that shows it
 }
 
 // Services are what the pages and the API work with.
@@ -64,7 +67,14 @@ func New(cfg *config.Config, st *store.Store, public fs.FS, services Services) (
 	s.live.CheckToken = func(r *http.Request, token string) bool { return validToken(r, token) }
 	env.LivePrefix, env.Version, env.Demo = s.live.Prefix, cfg.VersionLabel(), cfg.Demo
 	env.LiveScript = s.live.Prefix + "/livewire.min.js?id=" + live.ScriptVersion
+	env.IconOf = s.iconOf
 	s.registerSettings()
+	s.registerEvents()
+	s.registerNotifications()
+	s.registerAutomation()
+	s.registerMenu()
+	s.registerApps()
+	s.registerUpdates()
 	return s, nil
 }
 
@@ -100,9 +110,30 @@ func (s *Server) Handler() http.Handler {
 	member("POST "+s.live.Prefix+"/update", s.live.ServeHTTP)
 
 	member("GET /settings", s.component("settings", "Einstellungen", "settings", nil))
+	if s.Apps != nil {
+		member("GET /events", s.component("events", "Ereignisse", "events", nil))
+		member("GET /notifications", s.component("notifications", "Benachrichtigungen", "notifications", nil))
+		member("GET /automation", s.component("automation", "Automatik", "automation", nil))
+		member("GET /settings/updates", s.component("updates", "Updates", "updates", nil))
+		member("GET /apps", s.component("apps", "Apps", "apps", nil))
+		member("GET /apps/{app}", s.showApp)
+		member("GET /apps/{app}/{page}", s.showAppPage)
+		member("GET /apps/{app}/icon/{icon}", s.remoteIcon)
+	}
 
 	page("/", s.signedIn(func(w http.ResponseWriter, r *http.Request) { s.fail(w, r, http.StatusNotFound, "") }))
 	return s.recovered(headers(mux))
+}
+
+// id writes the number of a record for an attribute or a call.
+func id(n int64) string { return strconv.FormatInt(n, 10) }
+
+// notFound answers with 404 when a record does not exist (any more).
+func notFound(err error) error {
+	if errors.Is(err, store.ErrNotFound) {
+		return live.Status(http.StatusNotFound, "Nicht gefunden.")
+	}
+	return err
 }
 
 func (s *Server) up(w http.ResponseWriter, r *http.Request) {
@@ -405,6 +436,9 @@ func (s *Server) page(r *http.Request, title, active string) ui.Page {
 		p.IdleMinutes, _ = s.idleMinutes(r.Context(), v)
 		s.take(r, "error", &p.Error)
 		s.take(r, "success", &p.Success)
+		if s.Apps != nil {
+			p.Menu = s.sidebar(r)
+		}
 	}
 	return p
 }

@@ -40,16 +40,18 @@ func (p *page) Updated(c *Ctx, path string) error {
 	return nil
 }
 
-func (p *page) Render(c *Ctx) templ.Component {
+func (p *page) Render(c *Ctx) (templ.Component, error) {
 	return templ.Join(templ.Raw("<section>"+templ.EscapeString(fmt.Sprintf("%s|%s|%d|%v|%v|%s", p.AppID, p.Search, p.Count, p.Tags, p.Items, c.Errors.First("count")))),
-		c.Child("teil", "a", Params{"label": "x"}), templ.Raw("</section>"))
+		c.Child("teil", "a", Params{"label": "x"}), templ.Raw("</section>")), nil
 }
 
 type part struct {
 	Label string `live:"label"`
 }
 
-func (p *part) Render(c *Ctx) templ.Component { return templ.Raw("<p>" + p.Label + "</p>") }
+func (p *part) Render(c *Ctx) (templ.Component, error) {
+	return templ.Raw("<p>" + p.Label + "</p>"), nil
+}
 
 type slow struct {
 	ID     int `live:"id,locked"`
@@ -57,8 +59,8 @@ type slow struct {
 }
 
 func (s *slow) Mount(c *Ctx) error { s.loaded = true; return nil }
-func (s *slow) Render(c *Ctx) templ.Component {
-	return templ.Raw(fmt.Sprintf("<div>geladen %d %v</div>", s.ID, s.loaded))
+func (s *slow) Render(c *Ctx) (templ.Component, error) {
+	return templ.Raw(fmt.Sprintf("<div>geladen %d %v</div>", s.ID, s.loaded)), nil
 }
 func (s *slow) Placeholder(c *Ctx) templ.Component { return templ.Raw("<div>Platzhalter</div>") }
 

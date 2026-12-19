@@ -13,7 +13,10 @@ import (
 	"pk95core/internal/automation"
 	"pk95core/internal/catalog"
 	"pk95core/internal/config"
+	"pk95core/internal/docker"
 	"pk95core/internal/events"
+	"pk95core/internal/notify"
+	"pk95core/internal/registry"
 	"pk95core/internal/store"
 	"pk95core/internal/tasks"
 )
@@ -25,7 +28,7 @@ func (noNetwork) RoundTrip(*http.Request) (*http.Response, error) {
 }
 
 // connect gives the server its services, with apps that never answer.
-func connect(t *testing.T, cfg *config.Config, st *store.Store) Services {
+func connect(t *testing.T, cfg *config.Config, st *store.Store, d *engine) (Services, *tasks.Queue) {
 	t.Helper()
 	list, err := catalog.Load(os.DirFS("../../catalog"), catalog.Options{BindRoot: cfg.BindRoot, HostAddress: cfg.HostAddress})
 	if err != nil {
@@ -34,9 +37,11 @@ func connect(t *testing.T, cfg *config.Config, st *store.Store) Services {
 	q := tasks.New(st)
 	q.Direct = true
 	log := events.New(st)
-	s := Services{Events: log, Apps: apps.New(apps.Options{Config: cfg, Store: st, Catalog: list, Events: log, Tasks: q, Transport: noNetwork{}})}
+	s := Services{Events: log, Apps: apps.New(apps.Options{Config: cfg, Store: st, Catalog: list, Events: log, Tasks: q, Modules: apps.Modules, Transport: noNetwork{},
+		Docker: docker.New("/var/run/docker.sock", "v1.44", time.Minute, d), Registry: registry.New(noNetwork{})})}
+	s.Notify = notify.New(st, log, q, s.Apps.NameOf, noNetwork{})
 	s.Automation = automation.New(automation.Options{Store: st, Apps: s.Apps, Events: log, Tasks: q, Transport: noNetwork{}})
-	return s
+	return s, q
 }
 
 // app installs an app and returns its token.

@@ -203,6 +203,9 @@ func New(o Options) *Service {
 // Catalog is what can be installed.
 func (s *Service) Catalog() *catalog.Catalog { return s.catalog }
 
+// DockerReady says whether Docker answers.
+func (s *Service) DockerReady(ctx context.Context) bool { return s.docker.Available(ctx) }
+
 // Name of an app for people.
 func (s *Service) Name(a *App) string {
 	if a.Manifest != nil && a.Manifest.Name != "" {

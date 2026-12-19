@@ -1,0 +1,57 @@
+package web
+
+import "pk95core/internal/ui"
+
+func menuState(g menuGroup) string {
+	open := "false"
+	if g.open {
+		open = "true"
+	}
+	return `{
+		key: 'pk95-menu-` + g.id + `',
+		open: ` + open + `,
+		init() {
+			if (! this.open) { try { this.open = localStorage.getItem(this.key) === '1'; } catch (e) {} }
+		},
+		toggle() {
+			this.open = ! this.open;
+			try { localStorage.setItem(this.key, this.open ? '1' : '0'); } catch (e) {}
+		},
+	}`
+}
+
+// One group per running app that folds. The group of the current page is always open, the others
+// remember it in the browser.
+templ menuView(env *ui.Env, groups []menuGroup) {
+	<ul class="space-y-0.5">
+		for _, g := range groups {
+			<li data-app-menu={ g.id } wire:key={ "menu-" + g.id } x-data={ menuState(g) }>
+				<button
+					type="button"
+					x-on:click="toggle()"
+					x-bind:aria-expanded="open"
+					aria-controls={ "app-menu-" + g.id }
+					class={ "group flex w-full items-center gap-3 rounded-lg p-2 text-sm/normal font-medium transition-colors", ui.When(g.open,
+						"text-cerulean-700 dark:text-cerulean-400",
+						"text-gray-700 hover:bg-gray-100 hover:text-cerulean-700 dark:text-gray-200 dark:hover:bg-gray-700/50 dark:hover:text-cerulean-400") }
+				>
+					@ui.AppLogo(env, g.id, 20, "")
+					<span class="flex-1 truncate text-left">{ g.label }</span>
+					@ui.Icon(ui.I{Name: "chevron-down", Class: "h-4 w-4 shrink-0 text-gray-400 transition-transform", Attrs: ui.A{"x-bind:class": "open ? 'rotate-180' : ''"}})
+				</button>
+				<ul
+					id={ "app-menu-" + g.id }
+					x-show="open"
+					if !g.open {
+						x-cloak
+					}
+					class="mb-1 ml-4 space-y-0.5 border-l border-gray-200 pl-2 dark:border-gray-700"
+				>
+					for _, item := range g.items {
+						@ui.TopLink(item.href, item.label, item.icon, item.active, true)
+					}
+				</ul>
+			</li>
+		}
+	</ul>
+}
