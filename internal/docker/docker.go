@@ -68,7 +68,24 @@ type Container struct {
 	}
 	HostConfig struct {
 		PortBindings map[string][]struct{ HostPort string } // "3002/tcp"
+		Mounts       []struct{ Type, Source, Target string }
 	}
+	Mounts []struct{ Type, Source, Destination string }
+}
+
+// HasBind says whether a folder of the host lies in the container.
+func (c *Container) HasBind(source, target string) bool {
+	for _, m := range c.Mounts {
+		if m.Type == "bind" && m.Source == source && m.Destination == target {
+			return true
+		}
+	}
+	for _, m := range c.HostConfig.Mounts {
+		if m.Type == "bind" && m.Source == source && m.Target == target {
+			return true
+		}
+	}
+	return false
 }
 
 // Image is what Core needs of "docker image inspect".

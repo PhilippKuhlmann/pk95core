@@ -21,6 +21,7 @@ import (
 
 	"pk95core/internal/apps"
 	"pk95core/internal/automation"
+	"pk95core/internal/certsync"
 	"pk95core/internal/config"
 	"pk95core/internal/events"
 	"pk95core/internal/figures"
@@ -66,6 +67,7 @@ type Services struct {
 	Events     *events.Log
 	Notify     *notify.Service
 	Automation *automation.Service
+	Certsync   *certsync.Service
 }
 
 // New puts the server together. public is the folder with the built files, images and fonts.
@@ -86,7 +88,7 @@ func New(cfg *config.Config, st *store.Store, public fs.FS, services Services) (
 		s.figures = figures.New(s.Apps, st, s.Events, func() time.Time { return s.now() })
 		s.registerDashboard()
 	}
-	s.modules = &modules.Host{Live: s.live, Env: env, Store: st, Apps: s.Apps, Automation: s.Automation, Now: func() time.Time { return s.now() },
+	s.modules = &modules.Host{Live: s.live, Env: env, Store: st, Apps: s.Apps, Automation: s.Automation, Certsync: s.Certsync, Now: func() time.Time { return s.now() }, Secure: s.secure,
 		Pages: map[string]map[string]string{}, Subs: map[string]map[string]modules.Sub{}}
 	uptime.Register(s.modules)
 	timeserver.Register(s.modules)

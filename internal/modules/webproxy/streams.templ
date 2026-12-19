@@ -1,0 +1,198 @@
+package webproxy
+
+import (
+	"pk95core/internal/country"
+	"pk95core/internal/format"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+	"strings"
+)
+
+templ streamsView(p *streams) {
+	<div wire:poll.5s>
+		@ui.Header(p.Env, ui.H{Title: "Streams", Logo: p.App, Actions: newStream(p)})
+		if p.failed != nil {
+			@modules.Silent(app, p.failed)
+		} else if !p.answer.OK && len(p.answer.Streams) > 0 {
+			@ui.Callout(ui.Note{Title: "Stream-Dienst läuft nicht", Warn: true, Class: "m-3", Attrs: ui.A{"wire:key": "service"}}) {
+				Der Stream-Dienst läuft nicht, die Weiterleitungen sind gerade nicht aktiv.
+			}
+		}
+		if p.Editing != "" {
+			@streamEditor(p)
+		}
+		if len(p.answer.Streams) > 0 {
+			@streamTable(p)
+			if len(p.answer.Recent) > 0 {
+				@connections(p.answer.Recent)
+			}
+		} else if p.failed == nil {
+			@nothingYet("Noch keine Streams") {
+				<p class="mx-auto mt-2 max-w-xl text-sm text-gray-500 dark:text-gray-400">Ein Stream leitet einen TCP- oder UDP-Port an einen anderen Rechner weiter, zum Beispiel für einen Spieleserver oder SSH. Anders als ein Host funktioniert das ohne Domain und ohne Zertifikat.</p>
+				if p.Editing == "" {
+					@ui.Button(ui.B{Type: "button", Class: "mt-4", Label: "Stream hinzufügen", Attrs: ui.A{"wire:click": "create"}})
+				}
+			}
+		}
+	</div>
+}
+
+templ newStream(p *streams) {
+	if p.Editing == "" {
+		@modules.New("Stream hinzufügen", "create")
+	}
+}
+
+templ streamEditor(p *streams) {
+	@ui.Modal(ui.M{Key: "stream-form", Submit: "save", Title: ui.When(p.Editing == "new", "Stream hinzufügen", "Stream bearbeiten")}) {
+		<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4">
+			@ui.TextField(ui.T{Model: "form.name", ID: "s-name", Label: "Name", Class: "md:col-span-2", Attrs: ui.A{"maxlength": "60", "placeholder": "Minecraft"}})
+			@portField("form.listen_port", "s-port", "Port auf diesem Server")
+			@ui.Choice(ui.T{Model: "form.protocol", ID: "s-proto", Label: "Protokoll"}, protocols)
+			@ui.TextField(ui.T{Model: "form.target_host", ID: "s-target", Label: "Ziel", Class: "md:col-span-3", Mono: true, Attrs: ui.A{"placeholder": "192.168.1.50"}})
+			@portField("form.target_port", "s-tport", "Ziel-Port")
+		</div>
+		@ui.Section("Zugriff", false)
+		<div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
+			@ui.Choice(ui.T{Model: "form.access_mode", ID: "s-access", Label: "Erreichbarkeit", Live: true, Help: accessHint(p.Form.Access)}, streamAccess)
+			if p.Form.Access == "custom" {
+				<div wire:key="allow">
+					@ui.TextArea(ui.T{Model: "form.ip_allow", ID: "s-allow", Label: "Erlaubte IP-Adressen und Bereiche", Attrs: ui.A{"placeholder": "203.0.113.7"}}, 2)
+				</div>
+			}
+		</div>
+		<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+			@ui.TextField(ui.T{Model: "form.notes", ID: "s-notes", Label: "Notiz", Attrs: ui.A{"maxlength": "500"}})
+		</div>
+		@ui.Checkbox("Aktiv", "", ui.A{"wire:model": "form.enabled"})
+	}
+}
+
+templ portField(model, id, label string) {
+	@ui.TextField(ui.T{Model: model, ID: id, Label: label, Type: "number", Attrs: ui.A{"min": "1", "max": "65535", "placeholder": "25565"}})
+}
+
+templ streamTable(p *streams) {
+	@ui.Panel(ui.P{Flat: true, Class: wide, Attrs: ui.A{"wire:key": "streams"}}) {
+		<table class="w-full text-left text-sm">
+			<thead class={ tableHead }>
+				<tr>
+					<th class="px-4 py-3">Aktiv</th>
+					<th class="px-4 py-3">Name</th>
+					<th class="px-4 py-3">Port</th>
+					<th class="px-4 py-3">Ziel</th>
+					<th class="px-4 py-3">Zugriff</th>
+					<th class="px-4 py-3">Status</th>
+					<th class="px-4 py-3">Verbindungen</th>
+					<th class="px-4 py-3 text-right">Daten</th>
+					<th class="px-4 py-3"></th>
+				</tr>
+			</thead>
+			<tbody class={ tableRows }>
+				for _, s := range p.answer.Streams {
+					@streamRow(&s)
+				}
+			</tbody>
+		</table>
+		<p class="border-t border-gray-100 px-4 py-3 text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
+			Damit ein Stream aus dem Internet erreichbar ist, muss dein Router den Port an { p.server } weiterleiten. Die Zähler beginnen nach jedem Neustart des Dienstes bei null. IP-Sperren und Länderregeln gelten auch hier.
+		</p>
+	}
+}
+
+templ streamRow(s *stream) {
+	{{ n := s.counters() }}
+	<tr wire:key={ "stream-" + number(s.ID) } class={ templ.KV("opacity-60", !s.Enabled) }>
+		<td class="px-4 py-3 align-top">
+			@ui.Switch(s.Enabled, s.Name+" aktiv", "", ui.A{"wire:click": "toggle(" + number(s.ID) + ")"})
+		</td>
+		<td class="px-4 py-3 align-top">
+			<div class="font-medium text-gray-900 dark:text-gray-100">{ s.Name }</div>
+			if s.Notes != "" {
+				<div class="text-xs text-gray-500">{ s.Notes }</div>
+			}
+		</td>
+		<td class="whitespace-nowrap px-4 py-3 align-top">{ number(s.Port) } { ui.LabelOf(protocols, s.Protocol) }</td>
+		<td class="whitespace-nowrap px-4 py-3 align-top font-mono text-xs">{ s.target() }</td>
+		<td class="px-4 py-3 align-top text-xs">{ s.access() }</td>
+		<td class="px-4 py-3 align-top">
+			if !s.Enabled {
+				<span class="text-gray-500 dark:text-gray-400">Deaktiviert</span>
+			} else if s.Status == nil {
+				@status("warn", "animate-pulse", "Wird gestartet")
+			} else if n.failure() != "" {
+				@status("bad", "", n.failure())
+			} else {
+				@status("good", "", "Läuft")
+			}
+		</td>
+		<td class="whitespace-nowrap px-4 py-3 align-top text-xs">
+			<div>{ format.Count(n.Active) } offen, { format.Count(n.Total) } gesamt</div>
+			<div class="text-gray-500">{ format.Count(n.Denied) } abgewiesen</div>
+		</td>
+		<td class="whitespace-nowrap px-4 py-3 text-right align-top text-xs tabular-nums" data-tip="Vom Besucher zum Ziel und zurück, seit dem letzten Start des Dienstes">
+			<div>↑ { format.Traffic(n.In) }</div>
+			<div>↓ { format.Traffic(n.Out) }</div>
+		</td>
+		<td class="px-4 py-3 align-top">
+			<div class="flex justify-end gap-1">
+				@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Label: "Bearbeiten", Attrs: ui.A{"wire:click": "edit(" + number(s.ID) + ")"}})
+				@deleteButton(s.Name+" löschen", ui.Q{Title: "Stream löschen?", Button: "Löschen", OK: "$wire.delete(" + number(s.ID) + ")",
+					Text: s.Name + " auf Port " + number(s.Port) + " wird geschlossen, laufende Verbindungen werden getrennt."})
+			</div>
+		</td>
+	</tr>
+}
+
+// status is a dot with a word.
+templ status(tone, class, text string) {
+	<span class="flex items-center gap-2">
+		@dot(tone, class)
+		{ text }
+	</span>
+}
+
+// deleteButton asks first. The label names for screen readers what goes.
+templ deleteButton(label string, q ui.Q) {
+	@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Attrs: ui.With(ui.Ask(q), ui.A{"aria-label": label})}) {
+		@ui.Icon(ui.I{Name: "trash", Class: "h-4 w-4"})
+	}
+}
+
+templ connections(list []connection) {
+	@ui.Panel(ui.P{Class: wide, Attrs: ui.A{"wire:key": "recent"}}) {
+		<div class={ modules.Title }>Letzte Verbindungen</div>
+		<table class="mt-3 w-full text-left text-xs">
+			<thead class="text-gray-500">
+				<tr>
+					<th class="py-1 pr-3">Ende</th>
+					<th class="py-1 pr-3">Stream</th>
+					<th class="py-1 pr-3">Adresse</th>
+					<th class="py-1 pr-3">Ergebnis</th>
+					<th class="py-1 pr-3 text-right">Dauer</th>
+					<th class="py-1 text-right">Daten</th>
+				</tr>
+			</thead>
+			<tbody class={ tableRows }>
+				for _, e := range list {
+					<tr>
+						<td class="whitespace-nowrap py-1.5 pr-3 tabular-nums">{ stamp(e.At) }</td>
+						<td class="py-1.5 pr-3">{ e.Name } ({ strings.ToUpper(e.Protocol) })</td>
+						<td class="whitespace-nowrap py-1.5 pr-3 font-mono"><span data-tip={ country.Name(e.Country) }>{ country.Flag(e.Country) }</span> { e.IP }</td>
+						if e.Denied != "" {
+							<td class="py-1.5 pr-3">
+								@status("bad", "", "Abgewiesen: "+e.Denied)
+							</td>
+							<td class="py-1.5 pr-3 text-right tabular-nums">–</td>
+							<td class="whitespace-nowrap py-1.5 text-right tabular-nums">–</td>
+						} else {
+							<td class="py-1.5 pr-3">Verbunden</td>
+							<td class="py-1.5 pr-3 text-right tabular-nums">{ format.Count(e.Seconds) } s</td>
+							<td class="whitespace-nowrap py-1.5 text-right tabular-nums">↑ { format.Traffic(e.In) } ↓ { format.Traffic(e.Out) }</td>
+						}
+					</tr>
+				}
+			</tbody>
+		</table>
+	}
+}

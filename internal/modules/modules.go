@@ -21,6 +21,7 @@ import (
 
 	"pk95core/internal/apps"
 	"pk95core/internal/automation"
+	"pk95core/internal/certsync"
 	"pk95core/internal/format"
 	"pk95core/internal/live"
 	"pk95core/internal/store"
@@ -34,7 +35,9 @@ type Host struct {
 	Store      *store.Store
 	Apps       *apps.Service
 	Automation *automation.Service
+	Certsync   *certsync.Service
 	Now        func() time.Time
+	Secure     func(*http.Request) bool // the browser reaches Core over HTTPS
 
 	Pages map[string]map[string]string // app → key in its menu → live component
 	Subs  map[string]map[string]Sub    // pages without an entry in the menu

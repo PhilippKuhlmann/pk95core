@@ -26,7 +26,7 @@ import (
 
 const (
 	MaxKeys    = 20
-	minRSABits = 3072
+	MinRSABits = 3072
 
 	// SetupCommand prepares an existing installation, once on the Proxmox host.
 	SetupCommand = `pct exec <CTID> -- bash -c "$(curl -fsSL https://raw.githubusercontent.com/PhilippKuhlmann/pk95core/main/install/certsync.sh)"`
@@ -103,12 +103,17 @@ func (s *Service) Keys() (keys []Key, ignored int, err error) {
 	return keys, ignored, nil
 }
 
-// Parse checks one public key as ssh-keygen writes it ("type base64 comment"). The error is for the user.
+// Refused says why a key is not taken. Every other error is a failure.
+type Refused string
+
+func (r Refused) Error() string { return string(r) }
+
+// Parse checks one public key as ssh-keygen writes it ("type base64 comment"). The error is for the user, a Refused.
 func Parse(line string) (Key, error) {
 	var none Key
 	line = strings.TrimSpace(line)
 	if line == "" || strings.ContainsAny(line, "\r\n") {
-		return none, errors.New("Bitte genau einen öffentlichen Schlüssel in einer Zeile.")
+		return none, Refused("Bitte genau einen öffentlichen Schlüssel in einer Zeile.")
 	}
 	parts := splitKey.Split(line, 3)
 	for len(parts) < 3 {
@@ -118,13 +123,13 @@ func Parse(line string) (Key, error) {
 	var known bool
 	if k.Bits, known = bits[k.Type]; !known {
 		if strings.ContainsAny(k.Type, `=,"`) {
-			return none, errors.New("Optionen wie command= oder from= sind nicht erlaubt. Bitte nur „Typ Schlüssel Kommentar“.")
+			return none, Refused("Optionen wie command= oder from= sind nicht erlaubt. Bitte nur „Typ Schlüssel Kommentar“.")
 		}
-		return none, fmt.Errorf("Erlaubt sind ssh-ed25519, ecdsa-sha2-* und ssh-rsa ab %d Bit.", minRSABits)
+		return none, Refused(fmt.Sprintf("Erlaubt sind ssh-ed25519, ecdsa-sha2-* und ssh-rsa ab %d Bit.", MinRSABits))
 	}
 	blob, err := base64.StdEncoding.DecodeString(parts[1])
 	if err != nil || len(blob) == 0 {
-		return none, errors.New("Der Schlüssel ist nicht gültig (kein Base64).")
+		return none, Refused("Der Schlüssel ist nicht gültig (kein Base64).")
 	}
 
 	// SSH's format: texts with their length in front, the first one repeats the type
@@ -144,8 +149,8 @@ func Parse(line string) (Key, error) {
 		problem = "Der Schlüssel passt nicht zu seinem Typ " + k.Type + "."
 	} else if k.Type == "ssh-rsa" {
 		next() // exponent
-		if k.Bits = new(big.Int).SetBytes(next()).BitLen(); k.Bits < minRSABits {
-			problem = fmt.Sprintf("RSA-Schlüssel brauchen mindestens %d Bit, dieser hat %d.", minRSABits, k.Bits)
+		if k.Bits = new(big.Int).SetBytes(next()).BitLen(); k.Bits < MinRSABits {
+			problem = fmt.Sprintf("RSA-Schlüssel brauchen mindestens %d Bit, dieser hat %d.", MinRSABits, k.Bits)
 		}
 	} else if k.Type == "ssh-ed25519" {
 		if len(next()) != 32 {
@@ -159,11 +164,11 @@ func Parse(line string) (Key, error) {
 	}
 	switch {
 	case cut:
-		return none, errors.New("Der Schlüssel ist nicht gültig (beschädigt oder gekürzt).")
+		return none, Refused("Der Schlüssel ist nicht gültig (beschädigt oder gekürzt).")
 	case problem != "":
-		return none, errors.New(problem)
+		return none, Refused(problem)
 	case len(rest) > 0:
-		return none, errors.New("Der Schlüssel ist nicht gültig (Daten am Ende).")
+		return none, Refused("Der Schlüssel ist nicht gültig (Daten am Ende).")
 	}
 
 	// the comment only names the key: printable, short, nothing sshd could read as an option
@@ -193,10 +198,10 @@ func (s *Service) Add(ctx context.Context, line string) (Key, error) {
 		return k, err
 	}
 	if slices.ContainsFunc(keys, func(o Key) bool { return o.Fingerprint == k.Fingerprint }) {
-		return k, errors.New("Dieser Schlüssel ist schon eingetragen.")
+		return k, Refused("Dieser Schlüssel ist schon eingetragen.")
 	}
 	if len(keys) >= MaxKeys {
-		return k, fmt.Errorf("Höchstens %d Schlüssel.", MaxKeys)
+		return k, Refused(fmt.Sprintf("Höchstens %d Schlüssel.", MaxKeys))
 	}
 	return k, s.write(ctx, append(keys, k))
 }
