@@ -1,0 +1,56 @@
+# PK95 Core in Go (2.0)
+
+Core moves from PHP/Laravel to a single Go program. Look, behaviour, app protocol, image name, port,
+volumes and environment variables stay the same. Work happens on the branch `go`; 1.43.x stays on
+`main`. The PHP code stays in the branch as the reference until the last page is done, then it goes.
+
+No release tag before the owner has seen every page and agreed: a tag installs itself at night.
+
+## Decisions
+
+| Topic | Decision | Why |
+|---|---|---|
+| Database | the SQLite file of 1.x, same tables and formats (`internal/store`) | the first start takes over everything, going back to 1.43 stays possible |
+| Encrypted values | Laravel's format with the same `app.key` (`internal/laravel`) | app tokens and channel secrets keep working both ways |
+| Signing in | same password hashes, passkeys and "Angemeldet bleiben" cookie | nobody has to sign in anew on a remembered device; other browsers sign in once |
+| Interactive pages | Livewire's browser script stays, `internal/live` speaks its protocol | the pages behave exactly as before, Alpine code and wire: attributes are taken over as they are |
+| Templates | [templ](https://templ.guide), one function per Blade component | checked by the compiler; attributes like `wire:model.live` and `x-on:click` work as written |
+| Styles and scripts | Tailwind and Vite as before, built files embedded in the program | the UI kit for the other apps keeps coming from here |
+| Background work | goroutines: scheduler, two workers, the table of jobs only for work that must survive a restart | no supervisor, nginx, php-fpm |
+| Container | one static program, starts as root only to prepare the Docker socket, then runs as uid/gid 82 | files in the volume keep the owner 1.x gave them (www-data in Alpine) |
+
+## Packages
+
+- `internal/laravel` encryption, cookies of 1.x
+- `internal/store` database, settings, users, sessions
+- `internal/live` interactive pages
+- `internal/ui` templ components (from `resources/views/components` and `layouts`)
+- `internal/web` routes, sign-in, pages of Core
+- `internal/docker`, `internal/catalog`, `internal/apps`, `internal/updates`, `internal/backups`,
+  `internal/automation`, `internal/notify` services (from `app/Services`)
+- `internal/modules/<app>` the pages of one app (from `app/Modules/<App>` and `resources/views/modules/<app>`)
+- `internal/demo` sample data
+
+## Order
+
+1. Foundation: database, encryption, live pages, sign-in, layout, settings page
+2. Services: Docker, catalog, install, updates, backups, maintenance window, events, notifications, automation
+3. Pages of Core: dashboard, apps, events, notifications, automation, updates, profile with passkeys
+4. Modules, small to large: Uptime, Time, DynDNS, File, ProxApps, DNS, AD, Proxy
+5. Demo mode and UI kit
+6. Comparison of old and new, update from 1.43 and back, image, release
+
+## Rules for moving a page
+
+- Every public property becomes a field with a `live` tag; `#[Locked]` becomes `,locked`, `#[Url]` a
+  `url` tag. Values from the app's API that only the view needs stay without a tag.
+- Every public method the browser calls goes into `Options.Actions`. Nothing else is callable.
+- Arguments from the browser are input: check them, also ids.
+- Conditional elements next to each other need a `wire:key` (Blade marked them for the script, templ does not).
+- Texts are taken over word by word. A page is done when its PHP tests exist in Go and its picture
+  matches the old one in light, dark and at 390 px.
+
+## Comparison
+
+The old Core in demo mode and the new one in demo mode show the same sample data. A script opens every
+page in both and compares text, structure and picture.

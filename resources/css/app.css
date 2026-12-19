@@ -6,6 +6,7 @@
 @source "../js";
 @source "../../app/Livewire";
 @source "../../app/Modules";
+@source "../../internal/**/*.{templ,go}";
 @source inline("-translate-x-full lg:-translate-x-full! lg:ml-0! hidden overflow-hidden transform-none");
 
 @import '../../ui-kit/src/theme.css';
