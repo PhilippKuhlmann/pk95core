@@ -41,7 +41,7 @@ type Queue struct {
 	lanes    map[string]string // kind → lane
 	serial   []string          // kinds that run one at a time
 	wake     map[string]chan struct{}
-	running  sync.WaitGroup
+	running  sync.WaitGroup // the workers
 
 	// Direct runs every task at once inside Add (demo and tests).
 	Direct bool
@@ -103,7 +103,7 @@ func (q *Queue) Recover(ctx context.Context) error {
 func (q *Queue) Start(ctx context.Context) {
 	for lane, wake := range q.wake {
 		for range workers {
-			go func() {
+			q.running.Go(func() {
 				tick := time.NewTicker(5 * time.Second)
 				defer tick.Stop()
 				for {
@@ -116,7 +116,7 @@ func (q *Queue) Start(ctx context.Context) {
 					case <-tick.C:
 					}
 				}
-			}()
+			})
 		}
 	}
 }
@@ -128,7 +128,7 @@ func (q *Queue) signal(lane string) {
 	}
 }
 
-// Wait gives running tasks some time to end; false when some still run.
+// Wait gives running tasks some time to end after the context of Start has ended; false when some still run.
 func (q *Queue) Wait(d time.Duration) bool {
 	done := make(chan struct{})
 	go func() { q.running.Wait(); close(done) }()
@@ -142,9 +142,6 @@ func (q *Queue) Wait(d time.Duration) bool {
 
 // next runs the next waiting task of a lane; false when there is none.
 func (q *Queue) next(ctx context.Context, lane string) bool {
-	q.running.Add(1)
-	defer q.running.Done()
-
 	serial, err := json.Marshal(append([]string{}, q.serial...))
 	if err != nil {
 		return false

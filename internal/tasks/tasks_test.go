@@ -95,6 +95,7 @@ func TestWhatRunsTogether(t *testing.T) {
 		t.Fatal(got)
 	}
 	release["d"] <- struct{}{}
+	cancel()
 	if !q.Wait(time.Second) {
 		t.Fatal("noch nicht fertig")
 	}
