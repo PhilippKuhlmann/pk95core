@@ -1,0 +1,169 @@
+package dyndns
+
+import (
+	"fmt"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+	"slices"
+)
+
+templ settingsView(p *settings) {
+	<div>
+		@ui.Header(p.Env, ui.H{Title: "Einstellungen", Logo: p.App})
+		if p.Failed != "" {
+			@ui.Callout(ui.Note{Title: app + " antwortet nicht", Warn: true, Class: "m-3", Actions: modules.Again("retry"), Attrs: ui.A{"wire:key": "silent"}}) {
+				{ p.Failed }
+			}
+		}
+		if p.Loaded {
+			<div class="grid grid-cols-1 xl:grid-cols-2" wire:key="sections">
+				@modules.Section("check", "Prüfung", "Wie oft PK95 DynDNS die eigenen Adressen ermittelt. Aktualisiert wird nur, wenn sich eine Adresse geändert hat.", "save('check')") {
+					<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+						@modules.Number("s.check_interval_minutes", "dd-interval", "Prüfen alle", "Minuten, 1 bis 60", 1, 60, "w-36")
+						@modules.Number("s.force_update_days", "dd-force", "Auffrischen nach",
+							"Tage ohne Änderung, nach denen trotzdem aktualisiert wird; 0 = nie. Manche Anbieter löschen Namen, die nie aufgefrischt werden.", 0, 60, "w-36")
+						@modules.Number("s.max_updates_per_day", "dd-max", "Höchstens je Eintrag und Tag",
+							"4 bis 288 Aktualisierungen. Darüber wird der Eintrag angehalten (Schutz vor einer Sperre beim Anbieter).", 4, 288, "w-36")
+						@modules.Number("s.history_days", "dd-hist", "Verlauf aufbewahren", "Tage, 7 bis 365", 7, 365, "w-36")
+					</div>
+					@ui.Checkbox("Im DNS nachsehen",
+						"Fragt die Namen über einen öffentlichen Resolver ab und aktualisiert neu, wenn dort länger eine andere Adresse steht (z. B. von Hand geändert).", ui.A{"wire:model": "s.dns_verify"})
+				}
+				@modules.Section("fritzbox", "FRITZ!Box", "Als Quelle für die IPv4-Adresse und das IPv6-Präfix, wenn sie unter „IPv4“ oder „IPv6“ eingeschaltet ist.", "") {
+					@fritzForm(p)
+				}
+				@modules.Section("ipv4", "IPv4", "Woher die öffentliche IPv4-Adresse kommt. Gefragt wird der Reihe nach; eine neue Adresse von einem Webdienst muss eine zweite Quelle bestätigen.", "save('ipv4')") {
+					@sourceList(p, "ipv4")
+				}
+				@modules.Section("ipv6", "IPv6", "Woher die IPv6-Adresse und das Präfix kommen. Ohne Quelle gibt es kein IPv6. Die Schnittstelle zuerst, weil Webdienste bei Privacy Extensions eine wechselnde Adresse sehen.", "save('ipv6')") {
+					@sourceList(p, "ipv6")
+					@interfaceChoice(p)
+				}
+			</div>
+		}
+	</div>
+}
+
+templ fritzForm(p *settings) {
+	<form x-data="secretFields" wire:submit="save('fritzbox', secrets())" class="mt-3 flex flex-col gap-4">
+		<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+			@ui.TextField(ui.T{Model: "s.fritzbox.url", ID: "dd-fb-url", Label: "Adresse", Help: "http://fritz.box:49000 oder die Adresse im LAN", Type: "url", Mono: true,
+				Attrs: ui.A{"autocomplete": "off", "spellcheck": "false"}})
+			@ui.Choice(ui.T{Model: "s.fritzbox.mode", ID: "dd-fb-mode", Label: "Zugriff", Live: true}, fritzModes)
+		</div>
+		if p.Values.FritzBox.Mode == "tr064" {
+			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2" wire:key="login">
+				@ui.TextField(ui.T{Model: "s.fritzbox.username", ID: "dd-fb-user", Label: "Benutzername", Attrs: ui.A{"autocomplete": "off"}})
+				@ui.Field(ui.F{Label: "Kennwort", For: "dd-fb-pass", Field: "s.fritzbox.password"}) {
+					@ui.Secret(ui.W{Name: "password", ID: "dd-fb-pass", Field: "s.fritzbox.password", State: p.Secret["password"], Change: "changePassword", Remove: "clearPassword", Restore: "keepPassword",
+						Placeholder: ui.When(p.Secret["password"] == "", "", "Neues Kennwort")})
+				}
+			</div>
+		} else {
+			<p class="text-xs text-gray-500 dark:text-gray-400" wire:key="upnp">UPnP braucht in der FRITZ!Box unter Heimnetz → Netzwerk → Netzwerkeinstellungen „Statusinformationen über UPnP übertragen“.</p>
+		}
+		<div class="flex flex-wrap items-center gap-2" wire:key="buttons">
+			@ui.Button(ui.B{Label: "Speichern"})
+			@ui.Button(ui.B{Type: "button", Label: "Verbindung testen", Color: "gray", Attrs: ui.A{"wire:click": "testFritzbox", "wire:loading.attr": "disabled", "wire:target": "testFritzbox"}})
+			<span class="text-xs text-gray-500 dark:text-gray-400">Der Test nutzt die gespeicherten Einstellungen.</span>
+		</div>
+		if r := p.Result; r != nil {
+			<div
+				class={ "rounded-lg px-3 py-2 text-sm", ui.When(r.OK, "bg-green-50 text-green-900 dark:bg-green-900/30 dark:text-green-100", "bg-amber-50 text-amber-900 dark:bg-amber-900/30 dark:text-amber-100") }
+				data-fritz-result={ ui.When(r.OK, "ok", "failed") }
+				wire:key="result"
+			>
+				if r.OK {
+					Die FRITZ!Box antwortet.
+					if r.IPv4 != "" {
+						IPv4 <span class="font-mono">{ r.IPv4 }</span>
+					}
+					if r.Prefix != "" {
+						· IPv6-Präfix <span class="font-mono">{ r.Prefix }</span>
+					}
+				}
+				{ r.Message }
+			</div>
+		}
+	</form>
+}
+
+// sourceList are the sources of a family in their order, those switched off below, and its web services.
+templ sourceList(p *settings, family string) {
+	{{
+		all, chosen := p.sources(family)
+		on := *chosen
+		order := slices.Clone(on)
+		for _, o := range all {
+			if !slices.Contains(on, o.Value) {
+				order = append(order, o.Value)
+			}
+		}
+	}}
+	@ui.Field(ui.F{Label: "Quellen", Field: "s." + family + "_sources"}) {
+		<ol class="mt-1 divide-y divide-gray-100 rounded-lg border border-gray-200 dark:divide-gray-700 dark:border-gray-700" data-sources={ family }>
+			for _, id := range order {
+				{{
+					pos, key := slices.Index(on, id), "src-"+family+"-"+id
+					args := "(" + ui.JS(family) + ", " + ui.JS(id)
+				}}
+				<li class="flex items-center gap-2 px-3 py-1.5" wire:key={ key } data-source={ id } data-on={ fmt.Sprint(pos >= 0) }>
+					<input type="checkbox" id={ key } checked?={ pos >= 0 } wire:click={ "toggleSource" + args + ")" } class="rounded border-gray-300 text-cerulean-600 focus:ring-cerulean-500 dark:border-gray-600 dark:bg-gray-700"/>
+					<label for={ key } class={ "min-w-0 flex-1 text-sm", ui.When(pos >= 0, "text-gray-900 dark:text-gray-100", "text-gray-500 dark:text-gray-400") }>
+						if pos >= 0 {
+							<span class="mr-1 tabular-nums text-gray-500 dark:text-gray-400">{ fmt.Sprint(pos + 1) }.</span>
+						}
+						{ ui.LabelOf(all, id) }
+					</label>
+					if pos >= 0 && len(on) > 1 {
+						@move("Nach oben", "rotate-180", "moveSource"+args+", -1)", pos == 0)
+						@move("Nach unten", "", "moveSource"+args+", 1)", pos == len(on)-1)
+					}
+				</li>
+			}
+		</ol>
+	}
+	@ui.TextArea(ui.T{Model: "s." + family + "_services", ID: "dd-" + family + "-services", Label: "Webdienste", Help: "Eine https-Adresse pro Zeile, 1 bis 10. Jeder Dienst muss nur die Adresse als Text liefern."}, 3)
+}
+
+templ move(title, turn, call string, end bool) {
+	<button type="button" wire:click={ call } disabled?={ end } aria-label={ title } data-tip={ title } class="rounded p-1 text-gray-500 hover:bg-gray-100 disabled:opacity-30 dark:text-gray-400 dark:hover:bg-gray-700">
+		@ui.Icon(ui.I{Name: "chevron-down", Class: "h-4 w-4 " + turn})
+	</button>
+}
+
+templ interfaceChoice(p *settings) {
+	@ui.Field(ui.F{Label: "Schnittstelle", For: "dd-iface", Field: "s.ipv6_interface", Help: "Für die Quelle „Netzwerkschnittstelle“ und das Präfix der Einträge mit Interface-ID.", Below: interfaceAddresses(p)}) {
+		@ui.Select(ui.In{Field: "s.ipv6_interface", Class: "mt-1", Attrs: ui.A{"id": "dd-iface", "wire:model.live": "s.ipv6_interface"}}) {
+			{{ chosen, known := p.Values.IPv6Interface, false }}
+			<option value="">Automatisch{ ui.When(p.around != nil && p.around.Default != "", " (Standardroute: "+p.standard()+")", "") }</option>
+			if p.around != nil {
+				{{ known = p.around.find(chosen) != nil }}
+				for _, d := range p.around.List {
+					<option value={ d.Name }>{ d.Name }</option>
+				}
+			}
+			if chosen != "" && !known {
+				<option value={ chosen }>{ chosen } (nicht gefunden)</option>
+			}
+		}
+	}
+}
+
+// interfaceAddresses shows what the chosen interface has, so that the choice explains itself.
+templ interfaceAddresses(p *settings) {
+	if p.around != nil {
+		if d := p.around.find(ui.When(p.Values.IPv6Interface == "", p.standard(), p.Values.IPv6Interface)); d != nil && len(d.IPv6) > 0 {
+			<ul class="mt-2 space-y-0.5 text-xs" data-iface-addresses>
+				for _, a := range d.IPv6 {
+					<li class={ "font-mono break-all", ui.When(a.Usable, "text-gray-800 dark:text-gray-200", "text-gray-400 dark:text-gray-500") }>
+						{ a.Address }/{ fmt.Sprint(a.Length) }
+						<span class="font-sans">{ ui.When(a.Usable, "", unused(a.Flags)) }</span>
+					</li>
+				}
+			</ul>
+		} else {
+			<p class="mt-2 text-xs text-amber-800 dark:text-amber-300">Diese Schnittstelle hat keine globale IPv6-Adresse.</p>
+		}
+	}
+}

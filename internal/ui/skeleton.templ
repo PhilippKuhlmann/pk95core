@@ -57,10 +57,14 @@ templ SkTiles(n int, grid, height string) {
 
 // SkPanel is a section of about that height.
 templ SkPanel(height string) {
+	@skPanel(height, 0)
+}
+
+templ skPanel(height string, i int) {
 	<div class={ surface, height, "m-3 flex flex-col overflow-hidden p-5" } aria-hidden="true">
 		<span class="skeleton-bar h-4 w-40 max-w-full shrink-0"></span>
 		<span class="skeleton-bar mt-3 h-3 w-full max-w-md shrink-0"></span>
-		<span class="skeleton-bar mt-2 h-3 w-3/4 max-w-sm shrink-0"></span>
+		<span class={ "skeleton-bar mt-2 h-3 max-w-sm shrink-0", barWidths[i%len(barWidths)] }></span>
 		<span class="skeleton-bar mt-4 min-h-0 flex-1 rounded-lg opacity-60"></span>
 	</div>
 }
@@ -93,8 +97,8 @@ templ SkCard(title, height string) {
 // SkPanels are sections side by side.
 templ SkPanels(n int, height, grid string) {
 	<div class={ "grid grid-cols-1", grid } aria-hidden="true">
-		for range n {
-			@SkPanel(height)
+		for i := range n {
+			@skPanel(height, i)
 		}
 	</div>
 }

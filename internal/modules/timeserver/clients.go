@@ -128,7 +128,7 @@ func (c client) last(now time.Time) string {
 	if c.LastSeconds != nil {
 		return "vor " + seconds(*c.LastSeconds)
 	}
-	return ago(c.Last, now)
+	return modules.Ago(c.Last, now)
 }
 
 func (p *clients) chart() *chart.Chart {

@@ -4,7 +4,7 @@ import "pk95core/internal/live"
 
 // Icon draws a Heroicons outline icon.
 templ Icon(i I) {
-	<svg class={ cls("w-5 h-5", i.Class) } { i.Attrs... } fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width={ when(i.Stroke == "", "1.5", i.Stroke) } aria-hidden="true">
+	<svg class={ cls(when(i.Own, "", "w-5 h-5"), i.Class) } { i.Attrs... } fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width={ when(i.Stroke == "", "1.5", i.Stroke) } aria-hidden="true">
 		<path stroke-linecap="round" stroke-linejoin="round" d={ iconPath(i.Name) }></path>
 	</svg>
 }

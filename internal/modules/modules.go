@@ -3,6 +3,7 @@
 package modules
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -13,12 +14,14 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/a-h/templ"
 
 	"pk95core/internal/apps"
 	"pk95core/internal/automation"
+	"pk95core/internal/format"
 	"pk95core/internal/live"
 	"pk95core/internal/store"
 	"pk95core/internal/ui"
@@ -217,6 +220,106 @@ func Path(format string, ids ...string) string {
 		safe[i] = id
 	}
 	return fmt.Sprintf(format, safe...)
+}
+
+// ---- what the apps tell ------------------------------------------------------------------------
+
+// State is the state of something in words, with the color of its Tag.
+type State struct{ Label, Tone string }
+
+// States are label and tone for each state of an app.
+type States map[string][2]string
+
+// Of is the state in words, itself in gray when it is not known here.
+func (s States) Of(key string) State {
+	if v, ok := s[key]; ok {
+		return State{v[0], v[1]}
+	}
+	return State{cmp.Or(key, "–"), "gray"}
+}
+
+// Warning is something an app noticed.
+type Warning struct {
+	Level   string `json:"level"`
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
+
+// When is a time of an app (milliseconds): "14.11.2026, 08:14", "–" for never.
+func When(ms int64) string {
+	if ms == 0 {
+		return "–"
+	}
+	return format.Millis(ms).Format("02.01.2006, 15:04")
+}
+
+// Ago is how long that is ago, "–" for never.
+func Ago(ms int64, now time.Time) string {
+	if ms == 0 {
+		return "–"
+	}
+	return format.Ago(format.Millis(ms), now)
+}
+
+// Kept is a list of an app that only changes with its version, so it is read once.
+type Kept[T any] struct {
+	Path string
+
+	mu   sync.Mutex
+	key  string
+	list []T
+}
+
+func (k *Kept[T]) Get(ctx context.Context, p *Page) ([]T, *Failure) {
+	key := ""
+	if a, err := p.Apps.App(ctx, p.App); err == nil {
+		key = fmt.Sprint(a.ID, " ", a.Version)
+	}
+	k.mu.Lock()
+	list, same := k.list, key != "" && k.key == key
+	k.mu.Unlock()
+	if same {
+		return list, nil
+	}
+	list = nil
+	if f := p.Load(ctx, k.Path, nil, &list); f != nil {
+		return nil, f
+	}
+	k.mu.Lock()
+	k.key, k.list = key, list
+	k.mu.Unlock()
+	return list, nil
+}
+
+// ---- write-only fields -------------------------------------------------------------------------
+
+// Secrets are passwords and keys the app never hands out: for each one it has, the page only knows that
+// it is there ("set") and what is to happen to it when the form is saved ("open" = replace, "cleared" =
+// remove). A typed value comes as an argument of the save action and goes straight on to the app; it
+// never gets into a field of the page.
+type Secrets map[string]string
+
+// Turn changes what happens to a secret. The app must already have it.
+func (s Secrets) Turn(key, state string) {
+	if _, ok := s[key]; ok {
+		s[key] = state
+	}
+}
+
+// Body is the value for the app: nil removes the secret, ok = false leaves it alone.
+func (s Secrets) Body(key string, typed map[string]any) (value any, ok bool) {
+	if s[key] == ui.SecretCleared {
+		return nil, true
+	}
+	text, _ := typed[key].(string)
+	return text, text != ""
+}
+
+// Typed are the write-only fields of a form, argument i of its action.
+func Typed(args live.Args, i int) map[string]any {
+	var typed map[string]any
+	args.Into(i, &typed) // anything else counts as nothing typed
+	return typed
 }
 
 // ---- numbers in forms --------------------------------------------------------------------------

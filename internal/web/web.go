@@ -27,6 +27,7 @@ import (
 	"pk95core/internal/laravel"
 	"pk95core/internal/live"
 	"pk95core/internal/modules"
+	"pk95core/internal/modules/dyndns"
 	"pk95core/internal/modules/timeserver"
 	"pk95core/internal/modules/uptime"
 	"pk95core/internal/notify"
@@ -85,6 +86,7 @@ func New(cfg *config.Config, st *store.Store, public fs.FS, services Services) (
 		Pages: map[string]map[string]string{}, Subs: map[string]map[string]modules.Sub{}}
 	uptime.Register(s.modules)
 	timeserver.Register(s.modules)
+	dyndns.Register(s.modules)
 	s.registerSettings()
 	s.registerProfile()
 	s.registerEvents()

@@ -26,13 +26,15 @@ templ head(p Page, viewport string) {
 	<title>{ p.title() }</title>
 	<link rel="icon" href="/img/logo.svg" type="image/svg+xml"/>
 	@templ.Raw(themeScript)
-	<link rel="stylesheet" href={ p.CSS }/>
-	<script type="module" src={ p.JS }></script>
+	<link rel="stylesheet" href={ p.CSS } data-navigate-track="reload"/>
+	<script type="module" src={ p.JS } data-navigate-track="reload"></script>
 	@templ.Raw(liveStyles)
 }
 
+// liveScripts must run only once: wire:navigate swaps the body, and a second run would leave the page without
+// a working script.
 templ liveScripts(p Page) {
-	<script src={ p.LiveScript } data-csrf={ p.CSRF } data-module-url={ p.LivePrefix } data-update-uri={ p.LivePrefix + "/update" }></script>
+	<script src={ p.LiveScript } data-csrf={ p.CSRF } data-module-url={ p.LivePrefix } data-update-uri={ p.LivePrefix + "/update" } data-navigate-once="true"></script>
 }
 
 // Layout is a page with navigation.
@@ -261,10 +263,10 @@ templ toastClose() {
 }
 
 // confirmDialog asks before destructive actions, driven by Alpine.store('confirm'). Cancel gets the
-// focus: whoever dismisses it with the keyboard must not delete anything.
+// focus: whoever dismisses it with the keyboard must not delete anything. Only its buttons close it.
 templ confirmDialog() {
-	<div x-data x-show="$store.confirm.open" x-cloak x-on:keydown.escape.window="$store.confirm.cancel()" class="fixed inset-0 z-[60] flex items-center justify-center p-4">
-		<div x-show="$store.confirm.open" x-transition.opacity.duration.150ms x-on:click="$store.confirm.cancel()" aria-hidden="true" class="absolute inset-0 bg-gray-900/60 dark:bg-black/70"></div>
+	<div x-data x-show="$store.confirm.open" x-cloak class="fixed inset-0 z-[60] flex items-center justify-center p-4">
+		<div x-show="$store.confirm.open" x-transition.opacity.duration.150ms aria-hidden="true" class="absolute inset-0 bg-gray-900/60 dark:bg-black/70"></div>
 		<div x-show="$store.confirm.open" x-transition:enter="ease-out duration-150" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100" x-transition:leave="ease-in duration-100" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95" role="dialog" aria-modal="true" x-bind:aria-label="$store.confirm.title" class="relative w-full max-w-md rounded-lg border border-gray-200 bg-white shadow-xl dark:border-gray-700 dark:bg-gray-800">
 			<div class="flex gap-4 p-6">
 				<span x-bind:class="$store.confirm.tone === 'blue' ? 'bg-cerulean-100 text-cerulean-600 dark:bg-cerulean-900 dark:text-cerulean-300' : 'bg-red-100 text-red-600 dark:bg-red-900 dark:text-red-400'" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full" aria-hidden="true">
@@ -399,7 +401,7 @@ templ ErrorPage(p Page, code, title, text string) {
 			<title>{ title } · PK95 Core</title>
 			<link rel="icon" href="/img/logo.svg" type="image/svg+xml"/>
 			@templ.Raw(themeScript)
-			<link rel="stylesheet" href={ p.CSS }/>
+			<link rel="stylesheet" href={ p.CSS } data-navigate-track="reload"/>
 		</head>
 		<body class="antialiased font-DINPro bg-gray-100 dark:bg-gray-900">
 			<div class="flex min-h-screen items-center justify-center p-6">

@@ -11,16 +11,8 @@ import (
 
 templ clientsView(p *clients) {
 	<div wire:poll.60s>
-		@ui.Header(p.Env, ui.H{Title: "Clients", Logo: p.App, Sub: ui.Text("Geräte, die PK95 Time nach der Zeit gefragt haben. „Abgewiesen“ sind Anfragen, die das Ratenlimit nicht beantwortet hat.")}) {
-			if p.failed == nil {
-				@ui.Button(ui.B{Type: "button", Color: "gray", Attrs: ui.Ask(ui.Q{Title: "Zähler zurücksetzen?",
-					Text:   "Die gespeicherten Anfragen und Abweisungen aller Clients werden gelöscht. Die Statistik der Anfragen bleibt.",
-					Button: "Zurücksetzen", OK: "$wire.clearCounters()"})}) {
-					@ui.Icon(ui.I{Name: "trash", Class: "h-4 w-4"})
-					Zähler zurücksetzen
-				}
-			}
-		}
+		@ui.Header(p.Env, ui.H{Title: "Clients", Logo: p.App, Sub: ui.Text("Geräte, die PK95 Time nach der Zeit gefragt haben. „Abgewiesen“ sind Anfragen, die das Ratenlimit nicht beantwortet hat."),
+			Actions: clearButton(p)})
 		@modules.Silent(app, p.failed)
 		if p.failed == nil {
 			@requestsCard(p)
@@ -44,7 +36,7 @@ templ clientsView(p *clients) {
 templ requestsCard(p *clients) {
 	@ui.Panel(ui.P{Class: "m-3", Attrs: ui.A{"data-requests-history": true, "wire:key": "requests"}}) {
 		<div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-			<div class={ cardTitle, "shrink-0" }>Anfragen im Zeitverlauf</div>
+			<div class={ modules.Title, "shrink-0" }>Anfragen im Zeitverlauf</div>
 			<div class="flex flex-wrap items-center gap-3">
 				<div class="flex gap-3 text-xs text-gray-500">
 					<span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-cerulean-500"></i>Beantwortet</span>
@@ -97,7 +89,7 @@ templ clientTable(p *clients) {
 						<td class="px-4 py-2.5 text-right align-top tabular-nums">{ format.Millions(cl.Requests) }</td>
 						<td class={ "hidden px-4 py-2.5 text-right align-top tabular-nums sm:table-cell", ui.When(cl.Dropped > 0, "text-amber-800 dark:text-amber-300", "") }>{ format.Millions(cl.Dropped) }</td>
 						<td class="hidden px-4 py-2.5 align-top text-gray-600 md:table-cell dark:text-gray-300">{ cl.interval() }</td>
-						<td class="hidden px-4 py-2.5 text-right align-top text-gray-600 tabular-nums lg:table-cell dark:text-gray-300" data-tip={ "seit " + when(cl.First) }>
+						<td class="hidden px-4 py-2.5 text-right align-top text-gray-600 tabular-nums lg:table-cell dark:text-gray-300" data-tip={ "seit " + modules.When(cl.First) }>
 							{ format.Millions(cl.RequestsTotal) }
 							if cl.DroppedTotal > 0 {
 								<span class="text-xs">({ format.Millions(cl.DroppedTotal) } abgewiesen)</span>
@@ -106,12 +98,23 @@ templ clientTable(p *clients) {
 						<td
 							class="px-4 py-2.5 align-top text-xs text-gray-600 dark:text-gray-300"
 							if cl.Last != 0 {
-								data-tip={ when(cl.Last) }
+								data-tip={ modules.When(cl.Last) }
 							}
 						>{ cl.last(p.Now()) }</td>
 					</tr>
 				}
 			</tbody>
 		</table>
+	}
+}
+
+templ clearButton(p *clients) {
+	if p.failed == nil {
+		@ui.Button(ui.B{Type: "button", Color: "gray", Attrs: ui.Ask(ui.Q{Title: "Zähler zurücksetzen?",
+			Text:   "Die gespeicherten Anfragen und Abweisungen aller Clients werden gelöscht. Die Statistik der Anfragen bleibt.",
+			Button: "Zurücksetzen", OK: "$wire.clearCounters()"})}) {
+			@ui.Icon(ui.I{Name: "trash", Class: "h-4 w-4"})
+			Zähler zurücksetzen
+		}
 	}
 }

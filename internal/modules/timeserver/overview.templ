@@ -5,39 +5,8 @@ import (
 	"pk95core/internal/format"
 	"pk95core/internal/modules"
 	"pk95core/internal/ui"
-	"slices"
 	"time"
 )
-
-const (
-	cardTitle = "font-DINPro-bold text-gray-900 dark:text-gray-100"
-	caption   = "text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400"
-	small     = "mt-2 space-y-0.5 text-xs text-gray-500 dark:text-gray-400"
-)
-
-// warningList shows what PK95 Time noticed, with a link to the page that deals with it. only = these
-// codes, nil = all.
-templ warningList(p *modules.Page, list []warning, only []string, here string) {
-	{{
-	shown := slices.DeleteFunc(slices.Clone(list), func(w warning) bool { return only != nil && !slices.Contains(only, w.Code) })
-	}}
-	if len(shown) > 0 {
-		@ui.Panel(ui.P{Flat: true, Class: "m-3 p-4", Attrs: ui.A{"data-warnings": true, "wire:key": "warnings"}}) {
-			<ul class="space-y-2">
-				for _, w := range shown {
-					{{ page, link := w.page() }}
-					<li class="flex flex-wrap items-start gap-x-2 gap-y-1 text-sm" data-warning={ w.Code }>
-						@ui.Icon(ui.I{Name: "warn", Class: "mt-0.5 h-4 w-4 shrink-0 " + ui.When(w.Level == "critical", "text-rose-600 dark:text-rose-400", "text-amber-600 dark:text-amber-400"), Stroke: "2"})
-						<span class="min-w-0 flex-1 basis-56 text-gray-800 dark:text-gray-200">{ ui.When(w.Message == "", w.Code, w.Message) }</span>
-						if page != "" && page != here {
-							<a href={ templ.URL(p.Link(page)) } wire:navigate class="ml-6 shrink-0 text-sm font-medium text-cerulean-700 hover:underline sm:ml-0 dark:text-cerulean-300">{ link }</a>
-						}
-					</li>
-				}
-			</ul>
-		}
-	}
-}
 
 templ overviewView(p *overview) {
 	<div
@@ -48,7 +17,7 @@ templ overviewView(p *overview) {
 		@ui.Header(p.Env, ui.H{Title: "Übersicht", Logo: p.App, Sub: ui.Text("Zeitserver (NTP) für das LAN: wie gut die Uhr abgeglichen ist und ob der Server antwortet.")})
 		@modules.Silent(app, p.failed)
 		if st := p.status; st != nil {
-			@warningList(&p.Page, st.Warnings, nil, "overview")
+			@modules.Warnings(&p.Page, st.Warnings, remedy)
 			if p.unconfigured() {
 				@ui.Panel(ui.P{Class: "m-3 max-w-3xl", Attrs: ui.A{"data-setup": true, "wire:key": "setup"}}) {
 					<div class="text-lg font-CoconPro text-gray-900 dark:text-gray-100">Zeitserver einrichten</div>
@@ -84,27 +53,27 @@ templ overviewView(p *overview) {
 
 templ syncCard(p *overview) {
 	{{
-	s, chronyd := p.status.Sync, p.status.Chronyd
-	state := syncStates.of(s.State)
+		s, chronyd := p.status.Sync, p.status.Chronyd
+		state := syncStates.Of(s.State)
 	}}
 	@ui.Panel(ui.P{Attrs: ui.A{"data-sync": true}}) {
 		<div class="flex items-start justify-between gap-2">
-			<span class={ caption }>Synchronisation</span>
-			@ui.Tag(state.label, state.tone, ui.A{"data-sync-state": s.State})
+			<span class={ modules.Caption }>Synchronisation</span>
+			@ui.Tag(state.Label, state.Tone, ui.A{"data-sync-state": s.State})
 		</div>
 		<p class="mt-2 text-lg font-medium break-all text-gray-900 dark:text-gray-100" data-reference>{ ui.When(s.Reference == "", "Keine Referenz", s.Reference) }</p>
 		if s.ReferenceIP != "" && s.ReferenceIP != s.Reference {
 			<p class="font-mono text-xs text-gray-500 dark:text-gray-400">{ s.ReferenceIP }</p>
 		}
-		<dl class={ small }>
+		<dl class={ modules.Small }>
 			<div>Stratum { stratum(s.Stratum) } · Schaltsekunde: { ui.LabelOf(leaps, s.Leap) }</div>
 			if s.LastSync != 0 {
-				<div data-tip={ when(s.LastSync) }>Letzter Abgleich: { ago(s.LastSync, p.Now()) }</div>
+				<div data-tip={ modules.When(s.LastSync) }>Letzter Abgleich: { modules.Ago(s.LastSync, p.Now()) }</div>
 			} else {
 				<div>Letzter Abgleich: noch keiner</div>
 			}
 			if s.Since != 0 {
-				<div data-tip={ when(s.Since) }>In diesem Zustand seit { ago(s.Since, p.Now()) }</div>
+				<div data-tip={ modules.When(s.Since) }>In diesem Zustand seit { modules.Ago(s.Since, p.Now()) }</div>
 			}
 			<div>chronyd { ui.LabelOf(chronydStates, chronyd.State) }{ ui.When(chronyd.Version != "", " · Version "+chronyd.Version, "") }</div>
 		</dl>
@@ -118,7 +87,7 @@ templ clockCard(p *overview) {
 	{{ s := p.status.Sync }}
 	@ui.Panel(ui.P{Attrs: ui.A{"data-clock": true}}) {
 		<div class="flex items-start justify-between gap-2">
-			<span class={ caption }>Uhr des Proxmox-Hosts</span>
+			<span class={ modules.Caption }>Uhr des Proxmox-Hosts</span>
 			if p.skew != nil {
 				@ui.Clock(p.Now().Add(time.Duration(*p.skew)*time.Millisecond), "text-sm font-DINPro-bold text-gray-900 dark:text-gray-100")
 			}
@@ -127,7 +96,7 @@ templ clockCard(p *overview) {
 			{ format.Drift(s.Offset) }
 			<span class="text-sm font-normal text-gray-500 dark:text-gray-400">Abweichung</span>
 		</p>
-		<dl class={ small }>
+		<dl class={ modules.Small }>
 			<div>Schwankung (RMS) { format.Milliseconds(s.RMS) }</div>
 			<div>Frequenz { ppm(s.Frequency) }</div>
 			if p.skew != nil {
@@ -139,13 +108,13 @@ templ clockCard(p *overview) {
 
 templ serverCard(p *overview) {
 	{{
-	s := p.status.Server
-	state := serverStates.of(s.State)
+		s := p.status.Server
+		state := serverStates.Of(s.State)
 	}}
 	@ui.Panel(ui.P{Attrs: ui.A{"data-server": true}}) {
 		<div class="flex items-start justify-between gap-2">
-			<span class={ caption }>Zeitserver</span>
-			@ui.Tag(state.label, state.tone, ui.A{"data-server-state": s.State})
+			<span class={ modules.Caption }>Zeitserver</span>
+			@ui.Tag(state.Label, state.Tone, ui.A{"data-server-state": s.State})
 		</div>
 		<ul class="mt-2 space-y-1.5 text-sm">
 			@serverAddress("IPv4", s.IPv4)
@@ -154,7 +123,7 @@ templ serverCard(p *overview) {
 		if s.Message != "" {
 			<p class="mt-2 text-xs text-gray-600 dark:text-gray-300" data-server-message>{ s.Message }</p>
 		}
-		<dl class={ small }>
+		<dl class={ modules.Small }>
 			if s.IPMode != "" && !p.unconfigured() {
 				<div>{ ui.When(s.IPMode == existing, "Adresse aus Proxmox", "Adresse von PK95 Time angelegt") }{ ui.When(s.Interface != "", " · "+s.Interface, "") }</div>
 			}
@@ -186,7 +155,7 @@ templ serverAddress(name string, a *address) {
 templ offsetCard(p *overview) {
 	@ui.Panel(ui.P{Class: "m-3", Attrs: ui.A{"data-offset-history": true, "wire:key": "history"}}) {
 		<div class="flex flex-wrap items-center justify-between gap-2">
-			<div class={ cardTitle }>Abweichung im Zeitverlauf</div>
+			<div class={ modules.Title }>Abweichung im Zeitverlauf</div>
 			@ui.Segments(ui.S{Label: "Zeitraum", Action: "setRange", Active: p.Range, Options: periods})
 		</div>
 		if p.statFailed != nil {

@@ -52,8 +52,8 @@ templ monitorsView(p *monitors) {
 
 templ monitorRow(p *monitors, m monitor) {
 	{{
-	l := lookOf(m.Status)
-	id := "(" + ui.JS(m.ID) + ")"
+		l := lookOf(m.Status)
+		id := "(" + ui.JS(m.ID) + ")"
 	}}
 	<div class="flex flex-wrap items-center gap-3 px-4 py-3">
 		<button type="button" wire:click={ "toggle" + id } class="flex min-w-0 flex-1 items-center gap-3 text-left">

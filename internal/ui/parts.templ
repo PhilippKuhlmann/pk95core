@@ -127,17 +127,17 @@ templ Section(title string, first bool) {
 }
 
 // Modal is a form over the page. The page shows it while something is edited; the script ("modal" in
-// app.js) handles focus, Esc, the question about unsaved changes and the scrolling of the page.
+// app.js) handles focus, the question about unsaved changes and the scrolling of the page. Only X and
+// "Abbrechen" close it: Esc or a click beside it must not lose what was typed.
 templ Modal(m M) {
 	<div
 		wire:key={ m.Key }
 		class="fixed inset-0 z-[55] flex items-stretch justify-center sm:items-center sm:p-4"
 		x-data={ "modal(" + js(map[string]string{"close": when(m.Close == "", "cancel", m.Close)}) + ")" }
-		x-on:keydown.escape.prevent.stop="requestClose()"
 		x-on:keydown.tab="trap($event)"
 		data-modal
 	>
-		<div class="absolute inset-0 bg-gray-900/60 transition-opacity duration-150 dark:bg-black/70" x-bind:class="shown ? 'opacity-100' : 'opacity-0'" x-on:click="requestClose()" aria-hidden="true"></div>
+		<div class="absolute inset-0 bg-gray-900/60 transition-opacity duration-150 dark:bg-black/70" x-bind:class="shown ? 'opacity-100' : 'opacity-0'" aria-hidden="true"></div>
 		<div
 			x-ref="panel"
 			role="dialog"
@@ -300,8 +300,8 @@ templ Copy(value, expr, class string) {
 // copyIcon copies what expr gives; the element around it has "copied".
 templ copyIcon(expr string) {
 	<button type="button" data-tip="Kopieren" aria-label="Kopieren" x-on:click={ "$kopieren(" + expr + ")" } class="shrink-0 text-gray-400 hover:text-cerulean-600 dark:text-gray-500 dark:hover:text-gray-300 focus:outline-hidden">
-		@Icon(I{Name: "copy", Class: "w-4 h-4", Attrs: A{"x-show": "!copied"}})
-		@Icon(I{Name: "check", Class: "w-4 h-4 text-green-600 dark:text-green-400", Stroke: "1.8", Attrs: A{"x-show": "copied", "x-cloak": true}})
+		@Icon(I{Name: "copy", Class: "w-4 h-4", Own: true, Attrs: A{"x-show": "!copied"}})
+		@Icon(I{Name: "check", Class: "w-4 h-4 text-green-600 dark:text-green-400", Own: true, Stroke: "1.8", Attrs: A{"x-show": "copied", "x-cloak": true}})
 	</button>
 }
 
@@ -347,6 +347,59 @@ templ Segments(s S) {
 	>
 		for _, o := range s.Options {
 			<button type="button" wire:click={ s.call(o.Value) } aria-pressed={ when(o.Value == s.Active, "true", "false") } class={ s.button(o.Value == s.Active) }>{ o.Label }</button>
+		}
+	</div>
+}
+
+// Secret is a write-only field. Its input is left alone (wire:ignore) when the page renders again, so a typed
+// value stays.
+templ Secret(w W) {
+	{{
+	link := "text-sm font-medium text-cerulean-700 hover:underline dark:text-cerulean-300"
+	look := cls("w-full rounded-lg shadow-xs dark:bg-gray-700 dark:text-gray-100", when(live.ErrorsFrom(ctx).Has(w.Field), inputWrong, inputOK))
+	input := A{"id": w.ID, "data-secret": w.Name, "spellcheck": "false"}
+	if w.Placeholder != "" {
+		input["placeholder"] = w.Placeholder
+	}
+	if live.ErrorsFrom(ctx).Has(w.Field) {
+		input["aria-invalid"] = "true"
+	}
+	}}
+	<div class="mt-1" data-secret-field={ w.Name } data-secret-state={ w.shown() }>
+		switch w.shown() {
+			case SecretCleared:
+				<div class="flex min-h-[42px] flex-wrap items-center gap-x-3 gap-y-1" wire:key="cleared">
+					<span class="text-sm text-amber-800 dark:text-amber-300">Wird beim Speichern entfernt.</span>
+					<button type="button" wire:click={ w.Restore } class={ link }>Rückgängig</button>
+				</div>
+			case SecretSet:
+				<div class="flex min-h-[42px] flex-wrap items-center gap-x-3 gap-y-1" wire:key="set">
+					<span class="inline-flex items-center gap-1 rounded bg-green-100 px-1.5 py-0.5 text-xs font-medium text-green-800 dark:bg-green-900/60 dark:text-green-100">
+						@Icon(I{Name: "check", Class: "h-3 w-3", Stroke: "2.5"})
+						gesetzt
+					</span>
+					<button type="button" wire:click={ w.Change } class={ link } data-secret-change>Ändern</button>
+					if w.Remove != "" {
+						<button type="button" wire:click={ w.Remove } class="text-sm font-medium text-red-700 hover:underline dark:text-red-400">Entfernen</button>
+					}
+				</div>
+			default:
+				if w.Lines {
+					<div wire:ignore wire:key={ "secret-" + w.ID }>
+						<textarea rows="3" autocomplete="off" class={ look, "font-mono text-xs" } { input... }></textarea>
+					</div>
+				} else {
+					<div wire:ignore wire:key={ "secret-" + w.ID } class="relative" x-data="{ show: false }">
+						<input type="password" x-bind:type="show ? 'text' : 'password'" autocomplete="new-password" class={ look, "pr-10" } { input... }/>
+						<button type="button" x-on:click="show = !show" tabindex="-1" x-bind:aria-label="show ? 'Eingabe verbergen' : 'Eingabe anzeigen'" class="absolute inset-y-0 right-0 flex items-center px-3 text-gray-400 hover:text-cerulean-600 focus:outline-hidden dark:text-gray-500 dark:hover:text-gray-300">
+							@Icon(I{Name: "eye", Class: "h-5 w-5", Stroke: "1.7", Attrs: A{"x-show": "!show"}})
+							@Icon(I{Name: "eye-off", Class: "h-5 w-5", Stroke: "1.7", Attrs: A{"x-show": "show", "x-cloak": true}})
+						</button>
+					</div>
+				}
+				if w.State == SecretOpen {
+					<button type="button" wire:click={ w.Restore } class={ "mt-1", link } wire:key="keep">Gespeicherten Wert behalten</button>
+				}
 		}
 	</div>
 }

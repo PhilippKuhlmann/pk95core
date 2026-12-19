@@ -32,6 +32,8 @@ No release tag before the owner has seen every page and agreed: a tag installs i
 - `internal/apps` install, control, back up, restore and update apps, the maintenance window and Core's own update
 - `internal/automation`, `internal/notify` links between apps and notifications; `internal/certsync` the keys
   of the SFTP user for certificates
+- `internal/modules` what all app pages share: loading with a skeleton, requests to the app and its errors at the
+  fields, lists kept per version, states in words, write-only secrets, warnings, sections, charts
 - `internal/modules/<app>` the pages of one app (from `app/Modules/<App>` and `resources/views/modules/<app>`)
 - `internal/figures` the numbers of the apps for the dashboard and the list of problems; `internal/chart` the
   geometry of the bar charts; `internal/country` names and flags
@@ -69,6 +71,7 @@ No release tag before the owner has seen every page and agreed: a tag installs i
 - Requests without a known country no longer count as a country reached.
 - A new password also counts wrong attempts, together with the question for the password before passkeys change.
 - With an IP address as `APP_URL` there are no passkeys (browsers refuse them), the account page says why.
+- "Adresse ändern" of PK95 Time says so when the network of the app cannot be read, instead of an empty form.
 
 ## Rules for moving a page
 
@@ -77,6 +80,8 @@ No release tag before the owner has seen every page and agreed: a tag installs i
 - Every public method the browser calls goes into `Options.Actions`. Nothing else is callable.
 - Arguments from the browser are input: check them, also ids.
 - Conditional elements next to each other need a `wire:key` (Blade marked them for the script, templ does not).
+- A typed secret is never a field: the script sends it as the argument of `save` (`modules.Secrets`).
+- Look at a page after changing to it with a link, too (`wire:navigate`), not only after loading it.
 - Texts are taken over word by word. A page is done when its PHP tests exist in Go and its picture
   matches the old one in light, dark and at 390 px.
 

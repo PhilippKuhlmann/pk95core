@@ -90,7 +90,7 @@ func (o offset) own() bool { return o.State == "local" || o.State == "unsynced" 
 
 func (o offset) tip(period string) string {
 	return fmt.Sprintf("%s\nAbweichung %s\nSchwankung %s\nFrequenz %s\nStratum %d · %s", tipTime(o.At, period), format.Drift(&o.Offset), format.Milliseconds(o.RMS), ppm(o.Frequency),
-		o.Stratum, syncStates.of(o.State).label)
+		o.Stratum, syncStates.Of(o.State).Label)
 }
 
 func signed(ms float64) string { return format.Drift(&ms) }

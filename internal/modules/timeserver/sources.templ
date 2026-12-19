@@ -15,14 +15,11 @@ templ sourcesView(p *sources) {
 			wire:poll.30s
 		}
 	>
-		@ui.Header(p.Env, ui.H{Title: "Zeitquellen", Logo: p.App, Sub: ui.Text("Die Server, gegen die PK95 Time die Uhr misst. Mehrere unabhängige Quellen machen die Zeit robust gegen einen falsch gehenden Server.")}) {
-			if p.Editing == "" && p.failed == nil {
-				@modules.New("Zeitquelle hinzufügen", "create")
-			}
-		}
+		@ui.Header(p.Env, ui.H{Title: "Zeitquellen", Logo: p.App, Actions: createSource(p),
+			Sub: ui.Text("Die Server, gegen die PK95 Time die Uhr misst. Mehrere unabhängige Quellen machen die Zeit robust gegen einen falsch gehenden Server.")})
 		@modules.Silent(app, p.failed)
 		if p.failed == nil {
-			@warningList(&p.Page, p.warnings, sourceWarnings, "sources")
+			@modules.Warnings(&p.Page, p.warnings, nil)
 		}
 		if p.Editing != "" {
 			@sourceModal(p)
@@ -46,6 +43,12 @@ templ sourcesView(p *sources) {
 			}
 		}
 	</div>
+}
+
+templ createSource(p *sources) {
+	if p.Editing == "" && p.failed == nil {
+		@modules.New("Zeitquelle hinzufügen", "create")
+	}
 }
 
 templ testResult(t *tested, closable bool) {
@@ -72,8 +75,8 @@ templ testResult(t *tested, closable bool) {
 
 templ sourceModal(p *sources) {
 	{{
-	isNew := p.Editing == "new"
-	known := find(p.presets, p.Form.Preset)
+		isNew := p.Editing == "new"
+		known := find(p.presets, p.Form.Preset)
 	}}
 	@ui.Modal(ui.M{Key: "source-form-" + p.Editing, Submit: "save", SaveLabel: ui.When(isNew, "Hinzufügen", "Speichern"),
 		Title: ui.When(isNew, "Zeitquelle hinzufügen", "Zeitquelle „"+p.Form.label(p.presets)+"“")}) {
@@ -133,7 +136,7 @@ templ sourceModal(p *sources) {
 			}
 			@ui.TextField(ui.T{Model: "form.name", ID: "ts-name", Label: "Bezeichnung (optional)", Help: "Höchstens 60 Zeichen. Leer: der Name des Servers oder der Vorlage.", Attrs: ui.A{"maxlength": "60"}})
 			if p.Form.pool(p.presets) {
-				@number("form.max_sources", "ts-max", "Server aus dem Pool", "1 bis 16, Standard 4", 1, 16, "w-28")
+				@modules.Number("form.max_sources", "ts-max", "Server aus dem Pool", "1 bis 16, Standard 4", 1, 16, "w-28")
 			}
 			@ui.Choice(ui.T{Model: "form.min_poll", ID: "ts-minpoll", Label: "Abfrage höchstens alle"}, polls)
 			@ui.Choice(ui.T{Model: "form.max_poll", ID: "ts-maxpoll", Label: "Abfrage mindestens alle"}, polls)
@@ -151,17 +154,10 @@ templ sourceModal(p *sources) {
 	}
 }
 
-// number is a field for a whole number.
-templ number(model, id, label, help string, least, most int, width string) {
-	@ui.Field(ui.F{Label: label, For: id, Field: model, Help: help}) {
-		@ui.Input(ui.In{Field: model, Class: "mt-1 " + width, Attrs: ui.A{"id": id, "type": "number", "min": fmt.Sprint(least), "max": fmt.Sprint(most), "wire:model": model}})
-	}
-}
-
 templ sourcePanel(p *sources, s source) {
 	{{
-	id, name := fmt.Sprint(s.ID), s.label(p.presets)
-	state := sourceStates.of(s.State)
+		id, name := fmt.Sprint(s.ID), s.label(p.presets)
+		state := sourceStates.Of(s.State)
 	}}
 	@ui.Panel(ui.P{Flat: true, Class: "m-3", Attrs: ui.A{"wire:key": "source-" + id, "data-source": id}}) {
 		<div class="flex flex-wrap items-start justify-between gap-3 px-5 py-3">
@@ -170,7 +166,7 @@ templ sourcePanel(p *sources, s source) {
 				<div class="min-w-0">
 					<div class="flex flex-wrap items-center gap-2">
 						<button type="button" wire:click={ "edit(" + id + ")" } class="text-left font-DINPro-bold text-gray-900 hover:text-cerulean-700 hover:underline dark:text-gray-100 dark:hover:text-cerulean-300">{ name }</button>
-						@ui.Tag(state.label, state.tone, ui.A{"data-source-state": s.State})
+						@ui.Tag(state.Label, state.Tone, ui.A{"data-source-state": s.State})
 						if s.Prefer {
 							@ui.Tag("bevorzugt", "blue", nil)
 						}
@@ -216,7 +212,7 @@ templ serverTable(list []server) {
 			</thead>
 			<tbody class="divide-y divide-gray-100 dark:divide-gray-700">
 				for _, x := range list {
-					{{ state := selectStates.of(x.State) }}
+					{{ state := selectStates.Of(x.State) }}
 					<tr class={ ui.When(x.State == "selected", "bg-cerulean-50/60 dark:bg-cerulean-900/15", "") } data-server={ x.Name }>
 						<td class="px-5 py-2 align-top">
 							<span class="font-medium break-all text-gray-900 dark:text-gray-100">{ ui.When(x.Name == "", "–", x.Name) }</span>
@@ -230,7 +226,7 @@ templ serverTable(list []server) {
 							}
 						</td>
 						<td class="px-2 py-2 align-top">
-							@ui.Tag(state.label, state.tone, nil)
+							@ui.Tag(state.Label, state.Tone, nil)
 						</td>
 						<td class="hidden px-2 py-2 align-top tabular-nums sm:table-cell">{ stratum(x.Stratum) }</td>
 						<td class="px-2 py-2 align-top">

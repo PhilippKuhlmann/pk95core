@@ -25,14 +25,14 @@ type sources struct {
 	Form    sourceForm `live:"form"`
 	Tested  *tested    `live:"tested,locked"` // the last test
 
-	known *presetCache
+	known *modules.Kept[preset]
 
 	failed   *modules.Failure
 	items    []source
 	minimum  int // sources chrony wants to reach
 	presets  []preset
 	used     []string // presets that are sources already, without the one being edited
-	warnings []warning
+	warnings []modules.Warning
 }
 
 // sourceForm are the fields of a source; the app uses the same names.
@@ -92,10 +92,10 @@ type tested struct {
 }
 
 var (
-	sourceStates = states{"ok": {"Erreichbar", "green"}, "pending": {"Wartet auf Antwort", "blue"}, "unreachable": {"Nicht erreichbar", "rose"},
+	sourceStates = modules.States{"ok": {"Erreichbar", "green"}, "pending": {"Wartet auf Antwort", "blue"}, "unreachable": {"Nicht erreichbar", "rose"},
 		"nts_failed": {"NTS fehlgeschlagen", "rose"}, "disabled": {"Ausgeschaltet", "gray"}}
 
-	selectStates = states{"selected": {"Ausgewählt", "green"}, "candidate": {"Kandidat", "blue"}, "outlier": {"Ausreißer", "amber"},
+	selectStates = modules.States{"selected": {"Ausgewählt", "green"}, "candidate": {"Kandidat", "blue"}, "outlier": {"Ausreißer", "amber"},
 		"falseticker": {"Falschläufer", "rose"}, "unusable": {"Unbrauchbar", "gray"}, "unreachable": {"Nicht erreichbar", "rose"}}
 
 	kinds     = []ui.Option{{Value: "preset", Label: "Vorlage"}, {Value: "pool", Label: "Pool"}, {Value: "server", Label: "Server"}}
@@ -113,7 +113,7 @@ var (
 func (p *sources) Render(c *live.Ctx) (templ.Component, error) {
 	var failed *modules.Failure
 	p.items, p.minimum, p.failed = p.list(c)
-	if p.presets, failed = p.known.get(c, &p.Page); p.failed == nil {
+	if p.presets, failed = p.known.Get(c, &p.Page); p.failed == nil {
 		p.failed = failed
 	}
 	for _, s := range p.items {
@@ -123,7 +123,7 @@ func (p *sources) Render(c *live.Ctx) (templ.Component, error) {
 	}
 	var st status
 	p.Load(c, "/api/status", nil, &st) // without it there are just no warnings
-	p.warnings = st.Warnings
+	p.warnings = warnings(st.Warnings, sourceWarnings...)
 	return sourcesView(p), nil
 }
 
@@ -197,7 +197,7 @@ func (s server) lastRx() string {
 
 func (p *sources) create(c *live.Ctx, _ live.Args) error {
 	c.ClearErrors()
-	presets, _ := p.known.get(c, &p.Page)
+	presets, _ := p.known.Get(c, &p.Page)
 	list, _, _ := p.list(c)
 	p.Form, p.Editing = blankSource(), "new"
 	free := slices.IndexFunc(presets, func(k preset) bool {
@@ -248,7 +248,7 @@ func (p *sources) Updated(c *live.Ctx, path string) error {
 			c.ClearErrors()
 		}
 	case "form.preset":
-		presets, _ := p.known.get(c, &p.Page)
+		presets, _ := p.known.Get(c, &p.Page)
 		p.Form.NTS = p.Form.NTS && find(presets, p.Form.Preset).NTS
 	}
 	return nil
@@ -265,7 +265,7 @@ func (p *sources) save(c *live.Ctx, _ live.Args) error {
 		return nil
 	}
 	c.ClearErrors()
-	presets, _ := p.known.get(c, &p.Page)
+	presets, _ := p.known.Get(c, &p.Page)
 	label, isNew := p.Form.label(presets), p.Editing == "new"
 	r := modules.Request{Method: http.MethodPut, Path: modules.Path("/api/sources/%s", p.Editing), Body: p.Form.body(isNew, presets), Done: "Zeitquelle „" + label + "“ gespeichert."}
 	if isNew {
@@ -326,7 +326,7 @@ func (p *sources) test(c *live.Ctx, args live.Args) error {
 	}
 	address := form.Address
 	if form.Kind == "preset" {
-		presets, _ := p.known.get(c, &p.Page)
+		presets, _ := p.known.Get(c, &p.Page)
 		address = find(presets, form.Preset).first()
 	}
 	return p.probe(c, address, form.NTS, "")
@@ -336,7 +336,7 @@ func (p *sources) test(c *live.Ctx, args live.Args) error {
 func (p *sources) testForm(c *live.Ctx, _ live.Args) error {
 	address := strings.ToLower(strings.TrimSpace(p.Form.Address))
 	if p.Form.Kind == "preset" {
-		presets, _ := p.known.get(c, &p.Page)
+		presets, _ := p.known.Get(c, &p.Page)
 		address = find(presets, p.Form.Preset).first()
 	}
 	if address == "" {

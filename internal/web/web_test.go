@@ -186,6 +186,36 @@ func (b *browser) cookie(name string) string {
 	return ""
 }
 
+// wire:navigate swaps the page inside the same window: the script may not start again, and new files of an
+// update load the page anew.
+func TestPagesCanBeSwapped(t *testing.T) {
+	_, body := signedInAt(t, noon).get("/apps")
+	for _, want := range []string{`<script [^>]*livewire\.min\.js[^>]* data-navigate-once="true">`, `<script type="module" [^>]*data-navigate-track="reload">`, `<link rel="stylesheet" [^>]*data-navigate-track="reload">`} {
+		if !regexp.MustCompile(want).MatchString(body) {
+			t.Errorf("es fehlt %s", want)
+		}
+	}
+}
+
+// Only X and "Abbrechen" close a window, not Esc and not a click beside it.
+func TestWindowsCloseOnlyWithTheirButtons(t *testing.T) {
+	p := uptimePages(t, nil).page("uptime", "monitors").call("create")
+	if n := strings.Count(p.html, "requestClose()"); n != 2 || len(regexp.MustCompile(`<button[^>]*requestClose\(\)`).FindAllString(p.html, -1)) != 2 {
+		t.Errorf("das Formular schließt auf %d Wegen", n)
+	}
+	_, page := p.b.get("/apps")
+	if n := strings.Count(page, "$store.confirm.cancel()"); n != 1 {
+		t.Errorf("die Rückfrage schließt auf %d Wegen", n)
+	}
+	for _, html := range []string{p.html, page} {
+		for _, tag := range regexp.MustCompile(`<[^>]*keydown\.escape[^>]*>`).FindAllString(html, -1) {
+			if strings.Contains(tag, "requestClose") || strings.Contains(tag, "confirm") {
+				t.Errorf("Esc schließt: %s", tag)
+			}
+		}
+	}
+}
+
 func TestWrongPasswordsAreLimited(t *testing.T) {
 	b := start(t, map[string]string{"TRUSTED_PROXIES": "127.0.0.1"})
 	b.user("admin", "lang-genug-1")

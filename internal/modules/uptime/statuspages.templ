@@ -95,8 +95,8 @@ templ publicAddress(p *statusPages) {
 
 templ statusPageRow(p *statusPages, page statusPage) {
 	{{
-	call := "(" + ui.JS(page.ID) + ")"
-	address := p.base + "/status/" + url.PathEscape(page.Slug)
+		call := "(" + ui.JS(page.ID) + ")"
+		address := p.base + "/status/" + url.PathEscape(page.Slug)
 	}}
 	<div class="flex flex-wrap items-center gap-3 px-4 py-3" wire:key={ "sp-" + page.ID }>
 		// min-w-48: on phones the buttons move to a line of their own instead of squeezing the title

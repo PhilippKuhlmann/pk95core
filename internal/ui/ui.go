@@ -114,6 +114,7 @@ func (e *Env) icon(id string) string {
 type I struct {
 	Name, Class string
 	Stroke      string // width of the lines, 1.5 without
+	Own         bool   // Class has the size
 	Attrs       A
 }
 

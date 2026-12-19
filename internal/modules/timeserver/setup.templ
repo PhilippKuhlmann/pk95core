@@ -37,7 +37,7 @@ templ toOverview(p *setup) {
 
 templ addressPanel(p *setup, i *setupInfo) {
 	@ui.Panel(ui.P{Class: "m-3", Attrs: ui.A{"data-server-address": true}}) {
-		<div class={ cardTitle }>Adresse des Zeitservers</div>
+		<div class={ modules.Title }>Adresse des Zeitservers</div>
 		<dl class="mt-2 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
 			if i.DNSName != "" {
 				@entry("DNS-Name") {
@@ -59,11 +59,10 @@ templ addressPanel(p *setup, i *setupInfo) {
 		</dl>
 		<p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
 			Nur Clients aus den erlaubten Netzen bekommen eine Antwort (<a href={ templ.URL(p.Link("settings")) } wire:navigate class={ modules.Inline }>Einstellungen</a>).
-			In den Anleitungen steht { ui.When(i.DNSName != "", "der DNS-Name", "die IPv4-Adresse") }
+			In den Anleitungen steht { ui.When(i.DNSName != "", "der DNS-Name", "die IPv4-Adresse") + ui.When(i.IPv6 != "", "; statt dessen geht auch die IPv6-Adresse ", ".") }
 			if i.IPv6 != "" {
-				; statt dessen geht auch die IPv6-Adresse <span class="font-mono">{ i.IPv6 }</span>
+				<span class="font-mono">{ i.IPv6 }</span>.
 			}
-			.
 			if i.DNSName == "" {
 				Mit einem DNS-Namen (Einstellungen → Netzwerk) lassen sich die Clients später leichter umziehen.
 			}
@@ -214,7 +213,7 @@ const (
 
 templ system(id, title string) {
 	@ui.Panel(ui.P{Class: "m-3", Attrs: ui.A{"data-setup-os": id}}) {
-		<div class={ cardTitle }>{ title }</div>
+		<div class={ modules.Title }>{ title }</div>
 		{ children... }
 	}
 }

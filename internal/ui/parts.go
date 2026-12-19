@@ -155,6 +155,30 @@ type T struct {
 
 func (t T) model() string { return when(t.Live, "wire:model.live", "wire:model") }
 
+// W is a write-only field: a password or key the app never hands out, only that it has one. The input is
+// not bound to the page, a typed value goes along with the form (M.Secrets) and nowhere else.
+type W struct {
+	Name, ID, Field         string
+	State                   string // "" = the app has none
+	Change, Remove, Restore string // actions; without Remove it is required
+	Lines                   bool   // a text of several lines
+	Placeholder             string
+}
+
+// states of a secret the app has
+const (
+	SecretSet     = "set"
+	SecretOpen    = "open"    // it gets a new value
+	SecretCleared = "cleared" // it goes when the form is saved
+)
+
+func (w W) shown() string {
+	if w.State == "" || w.State == SecretOpen {
+		return "input"
+	}
+	return w.State
+}
+
 // C is a dropdown with a search field.
 type C struct {
 	Model, Label, Placeholder, Class string

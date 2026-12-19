@@ -230,7 +230,7 @@ func TestTimeSources(t *testing.T) {
 	p.shows("Google verschmiert Schaltsekunden, die anderen Quellen nicht.", "NTP-Pool Deutschland", "Erreichbar", "Vorlage: de.pool.ntp.org", "203.0.113.41", "Kandidat", "+0,611 ms", "± 3,10 ms",
 		"vor 2 min", "alle 17 min", "203.0.113.42", "noch keine Antwort", "PTB (amtliche Zeit Deutschlands)", "bevorzugt", "198.51.100.17", "Ausgewählt", "ntp.example.com", "Server ntp.example.com",
 		"chrony verlangt eine erreichbare Quelle (Einstellungen)")
-	p.has("7 von 8 letzten Abfragen beantwortet", "wire:poll.30s")
+	p.has("7 von 8 letzten Abfragen beantwortet", "wire:poll.30s", `wire:click="create"`)
 	p.hides("Zu den Zeitquellen")
 
 	// the first preset that is no source yet; the form does not reload by itself
@@ -282,7 +282,7 @@ func TestTimeClients(t *testing.T) {
 	p := w.page("time", "clients")
 	p.shows("2 Clients · 1.476 Anfragen, 4 abgewiesen", "192.0.2.51", "pc-01.muster.internal · IPv4", "1.440", "alle 64 s", "98.211 (3 abgewiesen)", "vor 10 s",
 		"2001:db8:5:1::77", "IPv6", "–", "vor 10 Minuten")
-	p.has("1.712 Anfragen, 3 abgewiesen\n25 Clients")
+	p.has("1.712 Anfragen, 3 abgewiesen\n25 Clients", "$wire.clearCounters()")
 	if n := strings.Count(p.html, `class="fill-amber-500"`); n != 1 {
 		t.Errorf("%d Balken mit abgewiesenen Anfragen", n)
 	}
