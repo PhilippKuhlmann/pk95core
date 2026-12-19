@@ -391,8 +391,8 @@ func (v values) clone() values {
 
 func (p *policies) addScript(_ *live.Ctx, args live.Args) error {
 	key := args.String(0)
-	if list := p.Settings.scripts(key); p.Settings[key] != nil && len(list) < 100 {
-		p.Settings[key] = append(list, script{})
+	if p.Settings[key] != nil {
+		p.Settings[key] = append(p.Settings.scripts(key), script{})
 	}
 	return nil
 }
