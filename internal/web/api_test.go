@@ -31,7 +31,7 @@ func (noNetwork) RoundTrip(*http.Request) (*http.Response, error) {
 }
 
 // appNet are the apps on the network: answers by "dns /api/stats" or, for changes, "dns PUT /api/settings",
-// as JSON, as the code of an error, a refusal or a function of what was sent. An app without any answer does not react at all.
+// as JSON, as the code of an error, a refusal, an error of the network or a function of what was sent or asked. An app without any answer does not react at all.
 type appNet struct {
 	mu      sync.Mutex
 	list    *catalog.Catalog
@@ -86,7 +86,12 @@ func (n *appNet) RoundTrip(r *http.Request) (*http.Response, error) {
 				answer = reply(body)
 			}
 		}
+		if reply, ok := answer.(func(*http.Request) any); ok {
+			answer = reply(r)
+		}
 		switch v := answer.(type) {
+		case error:
+			return nil, v
 		case nil:
 			status, answer = 404, map[string]any{"error": "unbekannt"}
 		case int:

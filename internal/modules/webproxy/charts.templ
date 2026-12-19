@@ -1,0 +1,146 @@
+package webproxy
+
+import (
+	"pk95core/internal/chart"
+	"pk95core/internal/figures"
+	"pk95core/internal/format"
+)
+
+// graph is a bar chart with its axis.
+type graph struct {
+	*chart.Chart
+	Label string
+	Tips  []string
+	Parts []string // colors, from below
+	Axis  func(float64) string
+	Below float64 // how far the times stand above the lower edge
+	Thin  float64 // widest bar, 0 = as computed
+}
+
+func (g graph) width(bar float64) float64 {
+	if g.Thin > 0 {
+		return min(g.Thin, bar)
+	}
+	return bar
+}
+
+// corner rounds the upper end of a bar, not the parts below.
+func corner(b chart.Bar, i int) string {
+	if i < len(b.Parts)-1 {
+		return "0"
+	}
+	return chart.N(min(4, b.Width/2))
+}
+
+templ graphView(g graph, class string) {
+	<svg viewBox={ "0 0 " + chart.N(g.Width) + " " + chart.N(g.Height) } class={ class, "w-full text-gray-400" } role="img" aria-label={ g.Label }>
+		for i, line := range g.Grid {
+			<line
+				x1={ chart.N(g.Left) }
+				x2={ chart.N(g.Width - 4) }
+				y1={ chart.N(line.Y) }
+				y2={ chart.N(line.Y) }
+				class={ templ.KV("stroke-gray-300 dark:stroke-gray-600", i == 0), templ.KV("stroke-gray-100 dark:stroke-gray-700", i > 0) }
+			></line>
+			<text x={ chart.N(g.Left - 8) } y={ chart.N(line.Y + 4) } text-anchor="end" class="fill-current text-[11px]">{ g.Axis(line.Value) }</text>
+		}
+		for _, l := range g.Labels {
+			<text x={ chart.N(l.X) } y={ chart.N(g.Height - g.Below) } text-anchor="middle" class="fill-current text-[11px]">{ l.Text }</text>
+		}
+		for i, b := range g.Bars {
+			<g class="group" data-tip={ g.Tips[i] }>
+				<rect x={ chart.N(b.SlotX) } y={ chart.N(g.Top) } width={ chart.N(b.SlotWidth) } height={ chart.N(g.PlotHeight + 1) } class="fill-transparent group-hover:fill-gray-100 dark:group-hover:fill-gray-700/50"></rect>
+				for n, part := range b.Parts {
+					<rect x={ chart.N(b.X) } y={ chart.N(part.Y) } width={ chart.N(g.width(b.Width)) } height={ chart.N(part.Height) } rx={ corner(b, n) } class={ g.Parts[part.Key] } pointer-events="none"></rect>
+				}
+			</g>
+		}
+	</svg>
+}
+
+func (d *logStats) requestGraph() graph {
+	c := figures.ChartProxy(d.Series, d.BucketMS, 1000, 240, 46, 4)
+	g := graph{Chart: c.Chart, Label: "Anfragen im Zeitverlauf nach Statusklasse", Parts: figures.ProxyParts, Axis: thousands, Below: 6}
+	for _, b := range d.Series {
+		g.Tips = append(g.Tips, d.requestTip(b))
+	}
+	return g
+}
+
+func (d *logStats) trafficGraph(t dataChart) graph {
+	g := graph{Chart: figures.ChartTraffic(d.Series, t.Of, d.BucketMS, 600, 150, 58, 3), Label: t.Title + " im Zeitverlauf", Parts: []string{"fill-cerulean-500"}, Axis: format.Traffic, Below: 5, Thin: 16}
+	for _, b := range d.Series {
+		g.Tips = append(g.Tips, d.trafficTip(t, b))
+	}
+	return g
+}
+
+templ requestPanel(d *logStats) {
+	@panel() {
+		// the legend may shrink (min-w-0) and wraps instead of running out of the panel
+		<div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+			<div class={ cardTitle, "shrink-0" }>Anfragen im Zeitverlauf</div>
+			<div class="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-xs text-gray-500">
+				for _, k := range statusClasses {
+					<span class="flex items-center gap-1.5 whitespace-nowrap"><i class={ "h-2.5 w-2.5 shrink-0 rounded-sm", k.Swatch }></i>{ k.Label }</span>
+				}
+			</div>
+		</div>
+		@graphView(d.requestGraph(), "mt-3")
+		<details class="mt-2">
+			<summary class="cursor-pointer text-sm text-cerulean-700 dark:text-cerulean-300">Als Tabelle anzeigen</summary>
+			<div class="mt-2 max-h-72 overflow-auto">
+				<table class="w-full text-right text-xs tabular-nums">
+					<thead class="text-gray-500">
+						<tr>
+							<th class="py-1 text-left">Zeitraum</th>
+							<th>Gesamt</th>
+							for _, k := range statusClasses {
+								<th>{ k.Short }</th>
+							}
+							<th>Download</th>
+							<th>Upload</th>
+						</tr>
+					</thead>
+					<tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+						for _, b := range d.used() {
+							<tr>
+								<td class="whitespace-nowrap py-1 text-left">{ b.Span(d.BucketMS) }</td>
+								<td>{ format.Count(b.Requests) }</td>
+								for i := range statusClasses {
+									<td>{ format.Count(ofClass(b, i)) }</td>
+								}
+								<td>{ format.Traffic(float64(b.Out)) }</td>
+								<td>
+									if d.uploaded(b) {
+										{ format.Traffic(float64(b.In)) }
+									} else {
+										–
+									}
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		</details>
+	}
+}
+
+// trafficPanel has an own scale per chart: the upload would vanish next to the download.
+templ trafficPanel(d *logStats) {
+	@panel() {
+		<div class="flex flex-wrap items-center justify-between gap-2">
+			<div class={ cardTitle }>Datenmenge im Zeitverlauf</div>
+			<span class="text-xs text-gray-500">Jedes Diagramm hat eine eigene Skala</span>
+		</div>
+		<div class="mt-3 grid grid-cols-1 gap-6 lg:grid-cols-2">
+			for _, t := range d.traffic() {
+				<figure>
+					<figcaption class="flex justify-between text-sm"><span class="font-medium">{ t.Title }</span><span class="text-gray-500">{ format.Traffic(float64(t.Total)) }</span></figcaption>
+					@graphView(d.trafficGraph(t), "mt-2")
+				</figure>
+			}
+		</div>
+	}
+}

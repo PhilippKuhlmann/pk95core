@@ -39,6 +39,8 @@ type ProxyBucket struct {
 	Moved    int64  `json:"s3xx"`
 	Client   int64  `json:"s4xx"`
 	Server   int64  `json:"s5xx"`
+	Out      int64  `json:"bytes"` // to the visitors
+	In       int64  `json:"bytes_in"`
 }
 
 type DownHost struct{ Domain, Error string }
@@ -93,12 +95,13 @@ type WAFStatus struct {
 	Hosts   []struct {
 		ID     int64  `json:"host_id"`
 		Domain string `json:"domain"`
+		Mode   string `json:"mode"`
 		Error  string `json:"error"`
 	} `json:"hosts"`
 }
 
-// known says whether this Proxy has a web firewall at all: a Caddy without the module reports so.
-func (w *WAFStatus) known() bool {
+// Known says whether this Proxy has a web firewall at all: a Caddy without the module reports so.
+func (w *WAFStatus) Known() bool {
 	if w.Module != nil {
 		return *w.Module
 	}
@@ -176,7 +179,7 @@ func (s *Service) proxy(ctx context.Context, src *source) (*Figures, error) {
 	wait.Go(func() { certs = bonus[certificates](ctx, src, "/api/certificates", nil) })
 	wait.Go(func() { update = bonus[updates](ctx, src, "/api/updates", nil) })
 	wait.Go(func() {
-		if status = bonus[WAFStatus](ctx, src, "/api/waf/status", nil); status == nil || !status.known() {
+		if status = bonus[WAFStatus](ctx, src, "/api/waf/status", nil); status == nil || !status.Known() {
 			status = nil
 			return
 		}
@@ -266,26 +269,46 @@ func ChartProxy(series []ProxyBucket, bucketMS int64, width, height, left float6
 		values[i] = []float64{float64(b.OK), float64(b.Moved), float64(b.Client), float64(b.Server)}
 		out.Tips = append(out.Tips, b.Span(bucketMS)+"\n"+format.Count(b.Requests)+" Anfragen")
 	}
-	out.Chart = chart.Stack(values, chart.Look{Width: width, Height: height, Left: left, Ticks: ticks, Gap: 3, TightGap: 1, Min: 2, Seam: true})
+	out.Chart = overTime(series, values, bucketMS, width, height, left, ticks)
+	return out
+}
+
+// ChartTraffic draws one amount of data.
+func ChartTraffic(series []ProxyBucket, value func(ProxyBucket) int64, bucketMS int64, width, height, left float64, ticks int) *chart.Chart {
+	values := make([][]float64, len(series))
+	for i, b := range series {
+		values[i] = []float64{float64(value(b))}
+	}
+	return overTime(series, values, bucketMS, width, height, left, ticks)
+}
+
+// overTime stacks the values of each section, with its time below.
+func overTime(series []ProxyBucket, values [][]float64, bucketMS int64, width, height, left float64, ticks int) *chart.Chart {
+	c := chart.Stack(values, chart.Look{Width: width, Height: height, Left: left, Ticks: ticks, Gap: 3, TightGap: 1, Min: 2, Seam: true})
 	layout := "15:04"
 	if bucketMS >= 3*time.Hour.Milliseconds() {
 		layout = "02.01."
 	}
-	for i := 0; i < len(series); i += out.Every(70) {
-		out.Label(i, format.Millis(series[i].At).Format(layout))
+	for i := 0; i < len(series); i += c.Every(70) {
+		c.Label(i, format.Millis(series[i].At).Format(layout))
 	}
-	return out
+	return c
+}
+
+// Until is the end of the section. Days on which the clocks change have longer and shorter ones; a Proxy
+// before 1.1.1 does not say so.
+func (b ProxyBucket) Until(bucketMS int64) int64 {
+	if b.End != nil {
+		return *b.End
+	}
+	return b.At + bucketMS
 }
 
 // Span writes the time of the section: "08.11. 14:00 bis 15:00".
 func (b ProxyBucket) Span(bucketMS int64) string {
-	end := b.At + bucketMS
-	if b.End != nil {
-		end = *b.End
-	}
 	layout := "15:04"
 	if bucketMS >= time.Hour.Milliseconds() {
 		layout = "02.01. 15:04"
 	}
-	return format.Millis(b.At).Format(layout) + " bis " + format.Millis(end).Format("15:04")
+	return format.Millis(b.At).Format(layout) + " bis " + format.Millis(b.Until(bucketMS)).Format("15:04")
 }
