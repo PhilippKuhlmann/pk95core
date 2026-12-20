@@ -61,15 +61,15 @@ func runTitle(run *apps.Run) string {
 // figure is a tile of the row on top; tone "" = blue, "green", "amber", "gray".
 templ figure(key, label, icon string, value int, tone string) {
 	{{
-		look := "bg-cerulean-50 text-cerulean-600 dark:bg-gray-700 dark:text-cerulean-400"
-		switch tone {
-		case "green":
-			look = "bg-green-50 text-green-600 dark:bg-gray-700 dark:text-green-400"
-		case "amber":
-			look = "bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-300"
-		case "gray":
-			look = "bg-gray-50 text-gray-500 dark:bg-gray-700 dark:text-gray-400"
-		}
+	look := "bg-cerulean-50 text-cerulean-600 dark:bg-gray-700 dark:text-cerulean-400"
+	switch tone {
+	case "green":
+		look = "bg-green-50 text-green-600 dark:bg-gray-700 dark:text-green-400"
+	case "amber":
+		look = "bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-300"
+	case "gray":
+		look = "bg-gray-50 text-gray-500 dark:bg-gray-700 dark:text-gray-400"
+	}
 	}}
 	<div
 		class={ "flex min-w-0 items-center gap-2.5 rounded-xl border border-gray-200 bg-white px-3 py-2.5 shadow-xs dark:border-gray-700 dark:bg-gray-800",
@@ -97,10 +97,10 @@ const updateAllText = "Core aktualisiert die Apps nacheinander, jede mit Sicheru
 
 templ appsView(p *appsPage) {
 	{{
-		updatesTone := "gray"
-		if p.updates > 0 {
-			updatesTone = "amber"
-		}
+	updatesTone := "gray"
+	if p.updates > 0 {
+		updatesTone = "amber"
+	}
 	}}
 	<div
 		if p.polling {
@@ -246,9 +246,9 @@ const updateAppText = "Core sichert die Daten, lädt das neue Image und startet 
 
 templ installedCard(p *appsPage, a appCard) {
 	{{
-		call := func(action string) ui.A { return ui.A{"wire:click": action + "('" + a.AppID + "')"} }
-		idle := !a.Transitional() || a.Status == apps.Starting
-		up := a.Status == apps.Running || a.Status == apps.Unhealthy || a.Status == apps.Starting
+	call := func(action string) ui.A { return ui.A{"wire:click": action + "('" + a.AppID + "')"} }
+	idle := !a.Transitional() || a.Status == apps.Starting
+	up := a.Status == apps.Running || a.Status == apps.Unhealthy || a.Status == apps.Starting
 	}}
 	@ui.Panel(ui.P{Class: "flex flex-col", Attrs: ui.A{"wire:key": "app-" + a.AppID, "data-app-card": a.AppID, "x-data": "{ details: false }"}}) {
 		<div class="flex items-start gap-3">
@@ -355,12 +355,12 @@ func imageName(ref string) string {
 // the new Core and loads the page again.
 templ coreCard(p *appsPage) {
 	{{
-		core, now := p.core, p.server.now()
-		running := core.Running != nil
-		attrs := ui.A{"wire:key": "app-core", "x-data": "coreRestart(" + strconv.FormatBool(running) + ")", "x-on:core-restarting.window": "start()", "data-core-card": true}
-		if running {
-			attrs["data-running"] = "data-running"
-		}
+	core, now := p.core, p.server.now()
+	running := core.Running != nil
+	attrs := ui.A{"wire:key": "app-core", "x-data": "coreRestart(" + strconv.FormatBool(running) + ")", "x-on:core-restarting.window": "start()", "data-core-card": true}
+	if running {
+		attrs["data-running"] = "data-running"
+	}
 	}}
 	@ui.Panel(ui.P{Class: "flex flex-col", Attrs: attrs}) {
 		<div class="flex flex-wrap items-center gap-x-4 gap-y-3">
@@ -462,7 +462,7 @@ templ coreCard(p *appsPage) {
 					}
 				}
 				@detail("Gestartet", false) {
-					switch  {
+					switch {
 						case !core.InDocker:
 							ohne Docker
 						case core.Compose != nil:

@@ -26,10 +26,10 @@ const mono = "font-mono"
 
 templ channelModal(p *notifications) {
 	{{
-		title := "Kanal bearbeiten"
-		if p.Editing == "new" {
-			title = "Neuer Kanal"
-		}
+	title := "Kanal bearbeiten"
+	if p.Editing == "new" {
+		title = "Neuer Kanal"
+	}
 	}}
 	@ui.Modal(ui.M{Key: "channel-form", Title: title, Submit: "save"}) {
 		<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -117,11 +117,11 @@ templ notificationsView(p *notifications) {
 			@ui.Panel(ui.P{Flat: true, Class: "m-3 divide-y divide-gray-100 dark:divide-gray-700", Attrs: ui.A{"wire:key": "channels"}}) {
 				for _, ch := range p.list {
 					{{
-						call := "(" + id(ch.ID) + ")"
-						toggle, icon := "Einschalten", "play"
-						if ch.Enabled {
-							toggle, icon = "Ausschalten", "stop"
-						}
+					call := "(" + id(ch.ID) + ")"
+					toggle, icon := "Einschalten", "play"
+					if ch.Enabled {
+						toggle, icon = "Ausschalten", "stop"
+					}
 					}}
 					<div class="flex flex-wrap items-center gap-3 px-4 py-3" wire:key={ "ch-" + id(ch.ID) }>
 						<div class="min-w-0 flex-1">

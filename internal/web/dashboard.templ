@@ -215,6 +215,7 @@ templ problemsView(s *Server, list []figures.Problem) {
 }
 
 // ---- tiles -------------------------------------------------------------------------------------
+
 templ number(label, value, class string) {
 	<div>
 		<div class={ figureLabel }>{ label }</div>
@@ -240,7 +241,7 @@ templ panelView(p panel) {
 					<span class="min-w-0 shrink truncate text-xs text-gray-500 dark:text-gray-400">{ v }</span>
 				}
 			</a>
-			switch  {
+			switch {
 				case p.Error != "":
 					@panelWarning(p.Error, "", "")
 				case p.DNS != nil:
@@ -574,12 +575,13 @@ templ timePanel(p panel) {
 }
 
 // ---- countries ---------------------------------------------------------------------------------
+
 templ countriesView(dns *figures.DNS) {
 	<div wire:poll.60s>
 		if dns != nil && dns.Countries != nil {
 			{{
-				all, split := dns.Countries, dns.Countries.Split
-				rows := all.Rows[:min(countriesShown, len(all.Rows))]
+			all, split := dns.Countries, dns.Countries.Split
+			rows := all.Rows[:min(countriesShown, len(all.Rows))]
 			}}
 			@ui.Panel(ui.P{Class: "mt-4", Attrs: ui.A{"data-countries-card": true}}) {
 				<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -615,7 +617,7 @@ templ countriesView(dns *figures.DNS) {
 									<span class="shrink-0 text-xs tabular-nums text-gray-600 dark:text-gray-300">
 										<span class="text-green-700 dark:text-green-300">{ format.Count(r.Passed) }</span>
 										if split {
-											<span class="text-gray-400">· </span><span class="text-rose-700 dark:text-rose-300">{ format.Count(r.Blocked) }</span>
+											<span class="text-gray-400"> · </span><span class="text-rose-700 dark:text-rose-300">{ format.Count(r.Blocked) }</span>
 										}
 									</span>
 								</div>
