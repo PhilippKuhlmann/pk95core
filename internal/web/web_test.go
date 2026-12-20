@@ -34,6 +34,13 @@ type browser struct {
 
 func start(t *testing.T, env map[string]string) *browser {
 	t.Helper()
+	return startWith(t, env, connect)
+}
+
+// startWith takes what Core is connected to: connect, or the sample data of the demo.
+func startWith(t *testing.T, env map[string]string,
+	connect func(*testing.T, *config.Config, *store.Store, *engine, *appNet) (Services, *tasks.Queue)) *browser {
+	t.Helper()
 	wrongPasswordDelay = 0
 	dir := t.TempDir()
 	cfg, err := config.Load(func(key string) string {

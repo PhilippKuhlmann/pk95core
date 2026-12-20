@@ -1,0 +1,304 @@
+[
+  {
+    "id": "forgejo",
+    "name": "Forgejo",
+    "summary": "Eigener Git-Server mit Issues, Pull Requests, Wiki und CI.",
+    "description": "Forgejo ist ein gemeinschaftlich entwickelter Git-Server, kompatibel zu Gitea.",
+    "category": "Entwicklung",
+    "website": "https://forgejo.org/docs/latest/",
+    "source": "https://codeberg.org/forgejo/forgejo",
+    "hostname": "forgejo",
+    "template": "debian-13-standard",
+    "resources": {"cores": 2, "memory": 1024, "swap": 512, "disk": 20},
+    "tags": [],
+    "parameters": [
+      {"key": "ADMIN_USER", "label": "Admin-Benutzer", "type": "text", "default": "forgejo", "required": true, "help": "Name des ersten Administrator-Kontos."},
+      {"key": "ADMIN_PASSWORD", "label": "Admin-Passwort", "type": "password", "required": true, "help": "Leer lassen, um ein sicheres Passwort zu erzeugen.", "generate": true, "min_length": 12},
+      {"key": "WEB_PORT", "label": "Port", "type": "number", "default": "3000", "help": "Port im Container-LXC (Ziel für den Reverse Proxy).", "min": 1, "max": 65535}
+    ],
+    "ports": [
+      {"port": "{WEB_PORT}", "proto": "tcp", "label": "Forgejo (HTTP)"}
+    ],
+    "proxy": true
+  },
+  {
+    "id": "gitea",
+    "name": "Gitea",
+    "summary": "Schlanker Git-Server mit Issues, Pull Requests, Paketen und Actions.",
+    "description": "Gitea ist ein selbst gehosteter Git-Dienst in einer einzigen Binärdatei. PK95 ProxApps installiert das offizielle Release mit PostgreSQL,\nlegt das Admin-Konto an und richtet Git über SSH auf Port 22 ein.",
+    "category": "Entwicklung",
+    "website": "https://docs.gitea.com",
+    "source": "https://github.com/go-gitea/gitea",
+    "hostname": "gitea",
+    "template": "debian-13-standard",
+    "resources": {"cores": 2, "memory": 1024, "swap": 512, "disk": 20},
+    "tags": [],
+    "parameters": [
+      {"key": "ADMIN_USER", "label": "Admin-Benutzer", "type": "text", "default": "gitadmin", "required": true, "help": "Name des ersten Administrator-Kontos."},
+      {"key": "ADMIN_PASSWORD", "label": "Admin-Passwort", "type": "password", "required": true, "help": "Leer lassen, um ein sicheres Passwort zu erzeugen.", "generate": true, "min_length": 12},
+      {"key": "WEB_PORT", "label": "Port", "type": "number", "default": "3000", "help": "Port im Container-LXC (Ziel für den Reverse Proxy).", "min": 1, "max": 65535},
+      {"key": "ROOT_URL", "label": "Öffentliche Adresse (optional)", "type": "text", "default": "", "help": "z. B. https://git.example.de – für Klon-Links und E-Mails."}
+    ],
+    "ports": [
+      {"port": "{WEB_PORT}", "proto": "tcp", "label": "Gitea (HTTP)"},
+      {"port": "22", "proto": "tcp", "label": "Git über SSH"}
+    ],
+    "proxy": true
+  },
+  {
+    "id": "rustdesk-server",
+    "name": "RustDesk Server",
+    "summary": "Eigener ID- und Relay-Server für RustDesk-Fernwartung.",
+    "description": "Fernwartung über den eigenen Server: Verbindungen laufen nicht über fremde Relays.",
+    "category": "Fernwartung",
+    "website": "https://rustdesk.com/docs/de/self-host/",
+    "source": "https://github.com/rustdesk/rustdesk-server",
+    "hostname": "rustdesk",
+    "template": "debian-13-standard",
+    "resources": {"cores": 1, "memory": 512, "swap": 512, "disk": 4},
+    "tags": [],
+    "parameters": [],
+    "ports": [
+      {"port": "21115-21119", "proto": "tcp", "label": "ID- und Relay-Server"},
+      {"port": "21116", "proto": "udp", "label": "NAT-Erkennung"}
+    ],
+    "proxy": false
+  },
+  {
+    "id": "immich",
+    "name": "Immich",
+    "summary": "Fotos und Videos vom Handy sichern und durchsuchen – der Ersatz für Google Fotos.",
+    "description": "Immich sichert Fotos und Videos automatisch vom Smartphone, erkennt Gesichter und Orte und macht die Sammlung durchsuchbar.",
+    "category": "Medien",
+    "website": "https://immich.app",
+    "source": "https://github.com/immich-app/immich",
+    "hostname": "immich",
+    "template": "debian-13-standard",
+    "resources": {"cores": 4, "memory": 6144, "swap": 2048, "disk": 64},
+    "tags": [],
+    "parameters": [
+      {"key": "WEB_PORT", "label": "Port", "type": "number", "default": "2283", "help": "Port im Container-LXC (Ziel für den Reverse Proxy).", "min": 1, "max": 65535},
+      {"key": "UPLOAD_PATH", "label": "Ablage für Fotos", "type": "text", "default": "/srv/immich/library", "help": "Pfad im Container, gern ein eingebundenes NAS-Verzeichnis."}
+    ],
+    "ports": [
+      {"port": "{WEB_PORT}", "proto": "tcp", "label": "Immich (HTTP)"}
+    ],
+    "proxy": true
+  },
+  {
+    "id": "jellyfin",
+    "name": "Jellyfin",
+    "summary": "Eigener Medienserver für Filme, Serien, Musik und Fotos.",
+    "description": "Jellyfin streamt Filme, Serien und Musik auf Smart-TV, Browser und Smartphone – ohne Abo und ohne Konto beim Hersteller.",
+    "category": "Medien",
+    "website": "https://jellyfin.org/docs/",
+    "source": "https://github.com/jellyfin/jellyfin",
+    "hostname": "jellyfin",
+    "template": "debian-13-standard",
+    "resources": {"cores": 2, "memory": 2048, "swap": 1024, "disk": 16},
+    "tags": [],
+    "parameters": [
+      {"key": "WEB_PORT", "label": "Port", "type": "number", "default": "8096", "help": "Port im Container-LXC (Ziel für den Reverse Proxy).", "min": 1, "max": 65535},
+      {"key": "MEDIA_PATH", "label": "Medienverzeichnis", "type": "text", "default": "/srv/media", "help": "Wird als Bibliothek angelegt."}
+    ],
+    "ports": [
+      {"port": "{WEB_PORT}", "proto": "tcp", "label": "Jellyfin (HTTP)"}
+    ],
+    "proxy": true
+  },
+  {
+    "id": "adguard-home",
+    "name": "AdGuard Home",
+    "summary": "Netzwerkweiter Werbe- und Tracker-Blocker mit eigenem DNS-Server.",
+    "description": "AdGuard Home filtert Werbung und Tracker für alle Geräte im Netz, ganz ohne Software auf den Clients.",
+    "category": "Netzwerk",
+    "website": "https://adguard.com/adguard-home/overview.html",
+    "source": "https://github.com/AdguardTeam/AdGuardHome",
+    "hostname": "adguard",
+    "template": "debian-13-standard",
+    "resources": {"cores": 1, "memory": 512, "swap": 512, "disk": 4},
+    "tags": [],
+    "parameters": [
+      {"key": "WEB_PORT", "label": "Port", "type": "number", "default": "3000", "help": "Port im Container-LXC (Ziel für den Reverse Proxy).", "min": 1, "max": 65535}
+    ],
+    "ports": [
+      {"port": "{WEB_PORT}", "proto": "tcp", "label": "Web-Oberfläche"},
+      {"port": "53", "proto": "udp", "label": "DNS"}
+    ],
+    "proxy": true
+  },
+  {
+    "id": "bookstack",
+    "name": "BookStack",
+    "summary": "Wiki und Dokumentation in Regalen, Büchern, Kapiteln und Seiten.",
+    "description": "BookStack ordnet Wissen wie eine Bibliothek: Regale, Bücher, Kapitel, Seiten. Mit WYSIWYG-Editor, Suche und Rechten pro Buch.",
+    "category": "Produktivität",
+    "website": "https://www.bookstackapp.com/docs/",
+    "source": "https://github.com/BookStackApp/BookStack",
+    "hostname": "bookstack",
+    "template": "debian-13-standard",
+    "resources": {"cores": 1, "memory": 1024, "swap": 512, "disk": 10},
+    "tags": [],
+    "parameters": [
+      {"key": "APP_URL", "label": "Adresse", "type": "text", "default": "", "help": "z. B. https://wiki.example.de – BookStack baut damit alle Links."},
+      {"key": "ADMIN_PASSWORD", "label": "Admin-Passwort", "type": "password", "required": true, "help": "Leer lassen, um ein sicheres Passwort zu erzeugen.", "generate": true, "min_length": 12},
+      {"key": "WEB_PORT", "label": "Port", "type": "number", "default": "80", "help": "Port im Container-LXC (Ziel für den Reverse Proxy).", "min": 1, "max": 65535}
+    ],
+    "ports": [
+      {"port": "{WEB_PORT}", "proto": "tcp", "label": "BookStack (HTTP)"}
+    ],
+    "proxy": true
+  },
+  {
+    "id": "nextcloud",
+    "name": "Nextcloud",
+    "summary": "Dateien, Kalender, Kontakte, Office und Talk aus einem Guss.",
+    "description": "Nextcloud ist die Kollaborationsplattform für Dateien, Kalender, Kontakte, Office und Videokonferenzen.\nPK95 ProxApps installiert Nextcloud mit PostgreSQL, Redis und PHP-FPM, aktiviert Kalender, Kontakte und Talk\nund richtet die Hintergrundjobs per systemd-Timer ein.",
+    "category": "Produktivität",
+    "website": "https://nextcloud.com",
+    "source": "https://github.com/nextcloud/server",
+    "hostname": "nextcloud",
+    "template": "debian-13-standard",
+    "resources": {"cores": 4, "memory": 6144, "swap": 2048, "disk": 64},
+    "tags": [],
+    "parameters": [
+      {"key": "ADMIN_USER", "label": "Admin-Benutzer", "type": "text", "default": "admin", "required": true, "help": "Name des ersten Administrator-Kontos."},
+      {"key": "ADMIN_PASSWORD", "label": "Admin-Passwort", "type": "password", "required": true, "help": "Leer lassen, um ein sicheres Passwort zu erzeugen.", "generate": true, "min_length": 12},
+      {"key": "TRUSTED_DOMAINS", "label": "Zusätzliche Domains", "type": "text", "default": "", "help": "Durch Leerzeichen getrennt, z. B. cloud.example.de."},
+      {"key": "PHP_MEMORY_LIMIT", "label": "PHP-Speicherlimit", "type": "select", "default": "1G", "help": "Mehr für große Uploads und Office.", "options": [{"value": "512M", "label": "512 MB"}, {"value": "1G", "label": "1 GB (empfohlen)"}, {"value": "2G", "label": "2 GB"}]}
+    ],
+    "ports": [
+      {"port": "443", "proto": "tcp", "label": "Nextcloud (HTTPS)"}
+    ],
+    "proxy": true
+  },
+  {
+    "id": "paperless-ngx",
+    "name": "Paperless-ngx",
+    "summary": "Dokumente scannen, per OCR durchsuchbar machen und automatisch ablegen.",
+    "description": "Paperless-ngx macht aus Papier ein durchsuchbares Archiv: Scans landen im Eingangsordner, werden per OCR gelesen, verschlagwortet und abgelegt.",
+    "category": "Produktivität",
+    "website": "https://docs.paperless-ngx.com",
+    "source": "https://github.com/paperless-ngx/paperless-ngx",
+    "hostname": "paperless",
+    "template": "debian-13-standard",
+    "resources": {"cores": 2, "memory": 3072, "swap": 1024, "disk": 32},
+    "tags": [],
+    "parameters": [
+      {"key": "ADMIN_USER", "label": "Admin-Benutzer", "type": "text", "default": "admin", "required": true, "help": "Name des ersten Administrator-Kontos."},
+      {"key": "ADMIN_PASSWORD", "label": "Admin-Passwort", "type": "password", "required": true, "help": "Leer lassen, um ein sicheres Passwort zu erzeugen.", "generate": true, "min_length": 12},
+      {"key": "OCR_LANGUAGE", "label": "OCR-Sprachen", "type": "select", "default": "deu+eng", "help": "Sprachen der Texterkennung.", "options": [{"value": "deu", "label": "Deutsch"}, {"value": "deu+eng", "label": "Deutsch und Englisch"}, {"value": "eng", "label": "Englisch"}]},
+      {"key": "WEB_PORT", "label": "Port", "type": "number", "default": "8000", "help": "Port im Container-LXC (Ziel für den Reverse Proxy).", "min": 1, "max": 65535}
+    ],
+    "ports": [
+      {"port": "{WEB_PORT}", "proto": "tcp", "label": "Paperless-ngx (HTTP)"}
+    ],
+    "proxy": true
+  },
+  {
+    "id": "stirling-pdf",
+    "name": "Stirling-PDF",
+    "summary": "PDF-Werkzeugkasten im Browser – zusammenfügen, teilen, OCR, umwandeln.",
+    "description": "Über 50 PDF-Werkzeuge im Browser, die Dokumente verlassen dabei nie das eigene Netz.",
+    "category": "Produktivität",
+    "website": "https://docs.stirlingpdf.com",
+    "source": "https://github.com/Stirling-Tools/Stirling-PDF",
+    "hostname": "stirling-pdf",
+    "template": "debian-13-standard",
+    "resources": {"cores": 2, "memory": 4096, "swap": 1024, "disk": 16},
+    "tags": [],
+    "parameters": [
+      {"key": "WEB_PORT", "label": "Port", "type": "number", "default": "8080", "help": "Port im Container-LXC (Ziel für den Reverse Proxy).", "min": 1, "max": 65535}
+    ],
+    "ports": [
+      {"port": "{WEB_PORT}", "proto": "tcp", "label": "Stirling-PDF (HTTP)"}
+    ],
+    "proxy": true
+  },
+  {
+    "id": "vaultwarden",
+    "name": "Vaultwarden",
+    "summary": "Schlanker, Bitwarden-kompatibler Passwort-Server für Familie und Team.",
+    "description": "Vaultwarden ist eine ressourcenschonende Server-Implementierung der Bitwarden-API. Alle offiziellen Bitwarden-Apps\nfunktionieren damit. PK95 ProxApps betreibt das offizielle Image im LXC und erzeugt den Admin-Token.",
+    "category": "Sicherheit",
+    "website": "https://github.com/dani-garcia/vaultwarden/wiki",
+    "source": "https://github.com/dani-garcia/vaultwarden",
+    "hostname": "vaultwarden",
+    "template": "debian-13-standard",
+    "resources": {"cores": 1, "memory": 1024, "swap": 512, "disk": 8},
+    "tags": [],
+    "parameters": [
+      {"key": "ADMIN_TOKEN", "label": "Admin-Token", "type": "password", "required": true, "help": "Leer lassen, um ein sicheres Passwort zu erzeugen.", "generate": true, "min_length": 12},
+      {"key": "TLS_MODE", "label": "HTTPS", "type": "select", "default": "proxy", "required": true, "help": "Die Web-Oberfläche und die Apps funktionieren nur über HTTPS.", "options": [{"value": "proxy", "label": "Über meinen Reverse Proxy (empfohlen)"}, {"value": "self_signed", "label": "Selbstsigniertes Zertifikat (nur LAN)"}]},
+      {"key": "DOMAIN", "label": "Öffentliche Adresse (optional)", "type": "text", "default": "", "help": "z. B. https://vault.example.de – wird für Links in E-Mails und für WebAuthn benötigt."},
+      {"key": "WEB_PORT", "label": "Port", "type": "number", "default": "8000", "help": "Port im Container-LXC (Ziel für den Reverse Proxy).", "min": 1, "max": 65535},
+      {"key": "SIGNUPS_ALLOWED", "label": "Registrierung erlauben", "type": "boolean", "default": true, "help": "Nach dem Anlegen der Konten in der Admin-Seite abschalten."}
+    ],
+    "ports": [
+      {"port": "{WEB_PORT}", "proto": "tcp", "label": "Vaultwarden (HTTP oder HTTPS)"}
+    ],
+    "proxy": true
+  },
+  {
+    "id": "authentik",
+    "name": "authentik",
+    "summary": "Single Sign-On und Identitätsanbieter (OIDC, SAML, LDAP, Forward Auth).",
+    "description": "authentik bündelt die Anmeldung an allen selbst betriebenen Diensten: ein Konto, Zwei-Faktor-Anmeldung und zentrale Rechte.",
+    "category": "Sicherheit",
+    "website": "https://docs.goauthentik.io",
+    "source": "https://github.com/goauthentik/authentik",
+    "hostname": "authentik",
+    "template": "debian-13-standard",
+    "resources": {"cores": 2, "memory": 2048, "swap": 1024, "disk": 16},
+    "tags": [],
+    "parameters": [
+      {"key": "ADMIN_EMAIL", "label": "Admin-E-Mail", "type": "text", "default": "admin@example.de", "help": "Adresse des Kontos akadmin."},
+      {"key": "ADMIN_PASSWORD", "label": "Admin-Passwort", "type": "password", "required": true, "help": "Leer lassen, um ein sicheres Passwort zu erzeugen.", "generate": true, "min_length": 12},
+      {"key": "WEB_PORT", "label": "Port", "type": "number", "default": "9000", "help": "Port im Container-LXC (Ziel für den Reverse Proxy).", "min": 1, "max": 65535}
+    ],
+    "ports": [
+      {"port": "{WEB_PORT}", "proto": "tcp", "label": "authentik (HTTP)"}
+    ],
+    "proxy": true
+  },
+  {
+    "id": "home-assistant",
+    "name": "Home Assistant",
+    "summary": "Smart Home zentral steuern und automatisieren – lokal, ohne Cloud.",
+    "description": "Home Assistant verbindet tausende Geräte und Dienste und automatisiert sie lokal im eigenen Netz.",
+    "category": "Smart Home",
+    "website": "https://www.home-assistant.io",
+    "source": "https://github.com/home-assistant/core",
+    "hostname": "homeassistant",
+    "template": "debian-13-standard",
+    "resources": {"cores": 2, "memory": 2048, "swap": 1024, "disk": 32},
+    "tags": [],
+    "parameters": [
+      {"key": "WEB_PORT", "label": "Port", "type": "number", "default": "8123", "help": "Port im Container-LXC (Ziel für den Reverse Proxy).", "min": 1, "max": 65535}
+    ],
+    "ports": [
+      {"port": "{WEB_PORT}", "proto": "tcp", "label": "Home Assistant (HTTP)"}
+    ],
+    "proxy": true
+  },
+  {
+    "id": "node-red",
+    "name": "Node-RED",
+    "summary": "Automationen und Datenflüsse im Browser zusammenklicken – ideal neben Home Assistant.",
+    "description": "Node-RED verbindet Geräte, APIs und Dienste mit grafischen Abläufen.",
+    "category": "Smart Home",
+    "website": "https://nodered.org",
+    "source": "https://github.com/node-red/node-red",
+    "hostname": "nodered",
+    "template": "debian-13-standard",
+    "resources": {"cores": 1, "memory": 1024, "swap": 512, "disk": 8},
+    "tags": [],
+    "parameters": [
+      {"key": "WEB_PORT", "label": "Port", "type": "number", "default": "1880", "help": "Port im Container-LXC (Ziel für den Reverse Proxy).", "min": 1, "max": 65535}
+    ],
+    "ports": [
+      {"port": "{WEB_PORT}", "proto": "tcp", "label": "Node-RED-Editor"}
+    ],
+    "proxy": true
+  }
+]

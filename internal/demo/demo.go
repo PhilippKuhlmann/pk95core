@@ -25,7 +25,9 @@ type (
 var samples = []struct {
 	id  string
 	new func() sample
-}{}
+}{
+	{"proxapps", func() sample { return proxapps{} }},
+}
 
 // Backend is the network of Core in the demo.
 type Backend struct {
@@ -52,7 +54,7 @@ func New(list *catalog.Catalog) *Backend {
 }
 
 // These writes only show a made-up result, so visitors may try them.
-var harmless = regexp.MustCompile(`^/api/((sources|upstreams|monitors|settings/fritzbox|accounts/\d+|connections|mail)/test|ip/detect)$`)
+var harmless = regexp.MustCompile(`^/api/((sources|upstreams|monitors|settings/fritzbox|accounts/\d+)/test|ip/detect|apps/[\w-]+/form|profiles/preview|connections/fingerprint)$`)
 
 // RoundTrip answers a request to Docker or an app. Registries, notification services and everything else
 // outside do not exist in the demo.
