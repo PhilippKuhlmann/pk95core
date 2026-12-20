@@ -41,7 +41,7 @@ function seed(): array
 
     $app = fn (string $id, string $name, array $more) => InstalledApp::create($more + [
         'app_id' => $id, 'tag' => '1.0.0', 'token' => "token-{$id}-äöü", 'version' => '1.0.0', 'update_policy' => 'off', 'auto_backup' => false,
-        'manifest' => ['id' => $id, 'name' => $name, 'version' => '1.0.0', 'protocol' => 1, 'icon' => 'cloud', 'capabilities' => ['events'],
+        'manifest' => ['id' => $id, 'name' => $name, 'version' => '1.0.0', 'protocol' => 1, 'icon' => 'cloud', 'capabilities' => ['events'], 'events' => [],
             'menu' => [['key' => 'overview', 'label' => 'Übersicht', 'icon' => 'home']]],
     ]);
     $app('dns', 'PK95 DNS', ['status' => 'failed', 'error' => 'Port 53 ist belegt: „systemd-resolved“', 'available_version' => '1.6.0',

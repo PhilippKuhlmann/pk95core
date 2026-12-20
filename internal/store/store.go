@@ -133,6 +133,14 @@ func (s *Store) keepCopy(ctx context.Context, target string) error {
 	if err := os.Remove(half); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
+	// password hashes and keys of the apps: never readable by others, not even while it is written
+	f, err := os.OpenFile(half, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o640)
+	if err != nil {
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
 	if _, err := s.DB.ExecContext(ctx, `VACUUM INTO ?`, half); err != nil {
 		return err
 	}

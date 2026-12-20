@@ -228,7 +228,11 @@ func TestUpgradeAndBack(t *testing.T) {
 	p.want("proxy", false)
 	p.want("lanIp", "192.0.2.10")
 	p.sees("wiki.apps.example.com")
-	x.open("/apps", "apps").sees("Port 53 ist belegt: „systemd-resolved“", "Unterbrochen durch einen Neustart von Core")
+	if x.docker { // both versions look for the containers, and these two apps have none
+		x.open("/apps", "apps").sees("Der Container existiert nicht mehr. App neu aktivieren.")
+	} else {
+		x.open("/apps", "apps").sees("Port 53 ist belegt: „systemd-resolved“", "Unterbrochen durch einen Neustart von Core")
+	}
 	x.passkey(laptop, "Laptop in 2.0")
 
 	// ---- and it is used
@@ -348,6 +352,9 @@ func (x *crossing) compare(before, after step) {
 		now := row(t, after, "apps", "app_id", r["app_id"])
 		switch r["app_id"] {
 		case "dns":
+			if x.docker {
+				r["error"] = "Der Container existiert nicht mehr. App neu aktivieren."
+			}
 			kept(t, "PK95 DNS", r, now, "update_policy", "updated_at", "available_version", "available_build", "update_checked_at")
 			if now["update_policy"] != "patch" {
 				t.Error("Update-Regel von PK95 DNS:", now["update_policy"])

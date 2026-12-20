@@ -28,15 +28,28 @@ jobs:
           go run github.com/a-h/templ/cmd/templ@$(go list -m -f '{{.Version}}' github.com/a-h/templ) generate
           git diff --exit-code
       - run: go vet ./...
-      # two at a time: internal/web takes as long as all others together
-      - run: |
-          go test -race -timeout 20m ./internal/web & web=$!
-          go test -race -timeout 20m $(go list ./... | grep -v 'internal/web$')
-          wait $web
+      - run: go test -race -timeout 10m $(go list ./... | grep -v 'internal/web$')
+
+  # The pages take longer than everything else together: every fourth test in each part.
+  web:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        part: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Test
+        run: |
+          tests="$(go test -list '^Test' ./internal/web | grep '^Test' | awk 'NR % 4 == ${{ matrix.part }}' | paste -sd'|' -)"
+          test -n "$tests"
+          go test -race -timeout 15m ./internal/web -run "^($tests)\$"
 
   # Pull requests build the image too (without pushing), so a broken Dockerfile shows before the release tag.
   image:
-    needs: [test, upgrade]
+    needs: [test, web, upgrade]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

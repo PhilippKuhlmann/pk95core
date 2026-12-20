@@ -59,6 +59,9 @@ func TestKeepsACopyOfTheOldDatabase(t *testing.T) {
 		}
 		return users, own
 	}
+	if info, err := os.Stat(copied); err != nil || info.Mode().Perm()&0o007 != 0 {
+		t.Errorf("die Kopie ist für andere lesbar: %v %v", info, err)
+	}
 	if users, own := look(); users != 1 || own != 0 {
 		t.Errorf("die Kopie hat %d Konten und %d Tabellen von 2.x", users, own)
 	}
