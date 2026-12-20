@@ -1,12 +1,15 @@
 package web
 
 import (
+	"bytes"
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"html"
 	"io"
+	"log/slog"
 	"net/http"
+	"os"
 	"regexp"
 	"slices"
 	"strings"
@@ -213,6 +216,31 @@ func visible(page string) string {
 	return gaps.ReplaceAllString(html.UnescapeString(tags.ReplaceAllString(page, " ")), " ")
 }
 
+// logged is what the program wrote into its log during all tests.
+var logged = func() *protocol {
+	p := &protocol{}
+	slog.SetDefault(slog.New(slog.NewTextHandler(p, &slog.HandlerOptions{Level: slog.LevelDebug})))
+	return p
+}()
+
+type protocol struct {
+	sync.Mutex
+	text bytes.Buffer
+}
+
+func (p *protocol) Write(b []byte) (int, error) {
+	p.Lock()
+	defer p.Unlock()
+	os.Stderr.Write(b)
+	return p.text.Write(b)
+}
+
+func (p *protocol) String() string {
+	p.Lock()
+	defer p.Unlock()
+	return p.text.String()
+}
+
 // forgets checks that a secret stays nowhere: in the pages with their state, in the log or in the database.
 func (b *browser) forgets(secret string, pages ...*screen) {
 	b.t.Helper()
@@ -225,6 +253,7 @@ func (b *browser) forgets(secret string, pages ...*screen) {
 	for _, p := range pages {
 		clean("der Seite", p.html+p.snapshot+fmt.Sprint(p.effects))
 	}
+	clean("dem Protokoll", logged.String())
 	table := func(query string) (out [][]any) {
 		b.t.Helper()
 		rows, err := b.server.store.DB.Query(query)

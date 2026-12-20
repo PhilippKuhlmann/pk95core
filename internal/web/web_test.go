@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/cookiejar"
@@ -239,6 +240,27 @@ func TestWrongPasswordsAreLimited(t *testing.T) {
 	b.leads(b.login("admin", "lang-genug-1"), "/")
 }
 
+func TestWrongPasswordsAreCountedPerName(t *testing.T) {
+	b := start(t, map[string]string{"TRUSTED_PROXIES": "127.0.0.1"})
+	b.user("admin", "lang-genug-1")
+	from := func(address, name, password string) *http.Response {
+		_, body := b.get("/login")
+		form := url.Values{"_token": {csrf.FindStringSubmatch(body)[1]}, "username": {name}, "password": {password}}
+		r, err := http.NewRequest(http.MethodPost, b.base+"/login", strings.NewReader(form.Encode()))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		r.Header.Set("X-Forwarded-For", address)
+		res, _ := b.do(r, err)
+		return res
+	}
+	for i := range 8 {
+		from(fmt.Sprintf("203.0.113.%d", i+1), []string{"admin", "ADMIN"}[i%2], "falsch")
+	}
+	b.leads(from("203.0.113.99", "Admin", "lang-genug-1"), "/login")
+	if _, body := b.get("/login"); !strings.Contains(body, "Zu viele Fehlversuche") {
+		t.Error("eine neue Adresse hilft gegen die Sperre")
+	}
+}
+
 func TestFormsNeedTheirToken(t *testing.T) {
 	b := start(t, nil)
 	b.user("admin", "lang-genug-1")
@@ -266,13 +288,30 @@ func TestUnusedBrowserIsSignedOut(t *testing.T) {
 	r, err := http.NewRequest(http.MethodPost, b.base+b.server.live.Prefix+"/update", strings.NewReader(`{}`))
 	r.Header.Set("X-Livewire", "1") // reloading by itself is no use
 	b.do(r, err)
+	b.get("/apps/proxapps/icon/nextcloud") // nor are the pictures a page loads
 	b.now = b.now.Add(11 * time.Minute)
-	res, _ := b.get("/settings")
+	res, _ := b.get("/events")
 	b.leads(res, "/login")
 	if _, body := b.get("/login"); !strings.Contains(body, "länger nicht bedient") {
 		t.Fatal("die Anmeldeseite sagt nicht, warum")
 	}
+	if _, body := b.get("/login"); strings.Contains(body, "länger nicht bedient") {
+		t.Error("der Hinweis kommt ein zweites Mal")
+	}
+	b.leads(b.login("admin", "lang-genug-1"), "/events") // back to the page that was wanted
+	_, body := b.get("/settings")
+	b.now = b.now.Add(50 * time.Minute)
+	r, err = http.NewRequest(http.MethodPost, b.base+"/activity", nil) // a click or a key
+	r.Header.Set("X-CSRF-TOKEN", csrf.FindStringSubmatch(body)[1])
+	if res, _ := b.do(r, err); res.StatusCode >= 400 {
+		t.Error("Benutzung melden:", res.StatusCode)
+	}
+	b.now = b.now.Add(50 * time.Minute)
+	if res, _ := b.get("/settings"); res.StatusCode != 200 {
+		t.Error("trotz Benutzung abgemeldet")
+	}
 
+	b.clean()
 	b.login("admin", "lang-genug-1", "remember")
 	b.now = b.now.Add(5 * time.Hour)
 	if res, body := b.get("/settings"); res.StatusCode != 200 || !strings.Contains(body, `data-idle="0"`) {
@@ -336,6 +375,52 @@ func TestFirstAccountNeedsTheCode(t *testing.T) {
 	b.clean()
 	res, _ = b.get("/setup")
 	b.leads(res, "/login")
+}
+
+func TestSetupCode(t *testing.T) {
+	b := start(t, nil)
+	cfg, ctx := b.server.cfg, context.Background()
+	file := filepath.Join(cfg.Storage, "app", "private", "setup.token")
+	code, err := EnsureSetupCode(ctx, cfg, b.server.store)
+	if err != nil || !regexp.MustCompile(`^[A-HJKMNP-Z2-9]{5}(-[A-HJKMNP-Z2-9]{5}){3}$`).MatchString(code) {
+		t.Fatalf("Code %q, %v", code, err)
+	}
+	if info, err := os.Stat(file); err != nil || info.Mode().Perm() != 0o600 {
+		t.Error("Rechte:", info, err)
+	}
+	if again, err := EnsureSetupCode(ctx, cfg, b.server.store); err != nil || again != code {
+		t.Errorf("nach einem Neustart %q statt %q, %v", again, code, err)
+	}
+
+	// what is wrong stands at its field, and nothing is created
+	_, page := b.post("/setup", "/setup", url.Values{"username": {"a!"}, "password": {"kurz"}, "password2": {"kurz"}, "code": {code}})
+	_, page = b.get("/setup")
+	if !strings.Contains(page, "mindestens 10") && !strings.Contains(page, "10 Zeichen") {
+		t.Error("ein kurzes Passwort ohne Meldung")
+	}
+	form := url.Values{"username": {"admin"}, "password": {"lang-genug-1"}, "password2": {"anders-genug-1"}, "code": {code}}
+	res, _ := b.post("/setup", "/setup", form)
+	b.leads(res, "/setup")
+
+	// an emptied file opens nothing
+	if err := os.WriteFile(file, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	form.Set("password2", "lang-genug-1")
+	form.Set("code", "")
+	res, _ = b.post("/setup", "/setup", form)
+	b.leads(res, "/setup")
+	if has, err := b.server.store.HasUsers(ctx); has || err != nil {
+		t.Fatal("ein Konto ohne gültigen Code:", err)
+	}
+
+	b.user("admin", "lang-genug-1")
+	if code, err := EnsureSetupCode(ctx, cfg, b.server.store); code != "" || err != nil {
+		t.Errorf("mit Konto noch ein Code: %q, %v", code, err)
+	}
+	if _, err := os.Stat(file); !os.IsNotExist(err) {
+		t.Error("der Code liegt noch da")
+	}
 }
 
 func TestAddressBehindAProxy(t *testing.T) {

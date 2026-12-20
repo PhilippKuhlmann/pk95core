@@ -258,7 +258,7 @@ func validToken(r *http.Request, token string) bool {
 
 // Requests the pages make by themselves do not count as use.
 func (s *Server) background(r *http.Request) bool {
-	return r.Header.Get("X-Livewire") != "" || r.URL.Path == "/logout/idle" || strings.HasPrefix(r.URL.Path, "/apps/") && strings.Contains(r.URL.Path, "/icons/")
+	return r.Header.Get("X-Livewire") != "" || r.URL.Path == "/logout/idle" || strings.HasPrefix(r.URL.Path, "/apps/") && strings.Contains(r.URL.Path, "/icon/")
 }
 
 // session finds or starts the session, ends an unused one and checks the token of forms.

@@ -2,6 +2,7 @@ package apps
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -264,6 +265,10 @@ func TestContainerSpec(t *testing.T) {
 	host := spec["HostConfig"].(docker.M)
 	eq(t, "Image", spec["Image"].(string), "x/tool:1.4.0")
 	eq(t, "Netz", host["NetworkMode"].(string), "pk95")
+	for _, want := range []string{"PK95_CORE_MODE=1", "PK95_CORE_URL=http://pk95core:8080", "PK95_CORE_TOKEN=geheim"} {
+		eq(t, want, slices.Contains(spec["Env"].([]string), want), true)
+	}
+	eq(t, "Merkmal", fmt.Sprint(spec["Labels"]), "map[pk95.app:tool pk95.managed:1]")
 	eq(t, "Neustart", host["RestartPolicy"].(docker.M)["Name"].(string), "unless-stopped")
 	eq(t, "Sysctl", host["Sysctls"].(map[string]string)["net.ipv4.ping_group_range"], "0 65535")
 	eq(t, "Name im Netz", spec["NetworkingConfig"].(docker.M)["EndpointsConfig"].(docker.M)["pk95"].(docker.M)["Aliases"].([]string)[0], "pk95-tool")
@@ -328,6 +333,49 @@ func TestContainerSpecsOfDnsAndFile(t *testing.T) {
 	eq(t, "Vorschlag", slices.Contains(env("file"), "PK95FILE_DEFAULT_IP=192.168.1.21"), true)
 	b.setting("file_default_ip", "files.example.com")
 	eq(t, "kein Name", slices.Contains(env("file"), "PK95FILE_DEFAULT_IP="), true)
+}
+
+func TestContainerSpecsOfTimeDyndnsAndUptime(t *testing.T) {
+	b := setup(t, shipped)
+	for _, c := range []struct{ id, base, network, rights, target, env string }{
+		{"time", "http://host.docker.internal:8123", "host", "[NET_ADMIN NET_RAW]", "/var/lib/pk95time", "PK95TIME_LISTEN=0.0.0.0:8123"},
+		{"dyndns", "http://host.docker.internal:8470", "host", "[]", "/var/lib/pk95dyndns", "PK95DYNDNS_LISTEN=0.0.0.0:8470"},
+		{"ad", "http://host.docker.internal:8389", "host", "[]", "/var/lib/samba", "PK95AD_DNS_PORT=5300"},
+		{"uptime", "http://pk95-uptime:3001", "pk95", "[]", "/data", "DATA_DIR=/data"},
+	} {
+		app := b.catalog.Find(c.id)
+		spec := b.spec(b.ctx, app, "geheim", "x")
+		host := spec["HostConfig"].(docker.M)
+		rights, _ := host["CapAdd"].([]string)
+		eq(t, c.id+", Adresse", app.BaseURL(), c.base)
+		eq(t, c.id+", Netz", host["NetworkMode"].(string), c.network)
+		eq(t, c.id+", Rechte", fmt.Sprint(rights), c.rights)
+		eq(t, c.id+", Volume", host["Mounts"].([]docker.M)[0]["Target"].(string), c.target)
+		eq(t, c.id+", Umgebung", slices.Contains(spec["Env"].([]string), c.env), true)
+		for _, e := range spec["Env"].([]string) {
+			if strings.HasPrefix(e, "PK95DYNDNS_SECRET_KEY") {
+				t.Error("den Schlüssel seiner Zugangsdaten macht DynDNS selbst")
+			}
+		}
+	}
+	time := func() []string { return b.spec(b.ctx, b.catalog.Find("time"), "geheim", "x")["Env"].([]string) }
+	b.setting("time_default_ip", "192.168.1.22")
+	eq(t, "Vorschlag", slices.Contains(time(), "PK95TIME_DEFAULT_IP=192.168.1.22"), true)
+	b.setting("time_default_ip", "ntp.example.com")
+	eq(t, "kein Name", slices.Contains(time(), "PK95TIME_DEFAULT_IP="), true)
+}
+
+func TestManifest(t *testing.T) {
+	const good = `{"id": "demo", "name": " Demo ", "version": "1.0.0", "protocol": 1, "menu": [{"key": "host-list", "label": "Hosts"}], "neu": true}`
+	m, err := parseManifest([]byte(good))
+	if err != nil || m.Name != "Demo" || m.Icon != "box" || m.Menu[0].Icon != "box" || m.Capabilities == nil || m.Events == nil {
+		t.Errorf("%+v, %v", m, err)
+	}
+	for _, c := range [][2]string{{`"demo"`, `""`}, {`" Demo "`, `" "`}, {`"1.0.0"`, `""`}, {`1,`, `"eins",`}, {`1,`, `0,`}, {`host-list`, `../geheim`}, {`host-list`, `Host`}, {`"Hosts"`, `""`}, {`}`, `]`}} {
+		if m, err := parseManifest([]byte(strings.Replace(good, c[0], c[1], 1))); err == nil {
+			t.Errorf("%s als %s wird angenommen: %+v", c[0], c[1], m)
+		}
+	}
 }
 
 // ---- backups -------------------------------------------------------------------------------------

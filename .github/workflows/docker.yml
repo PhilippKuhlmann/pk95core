@@ -30,12 +30,12 @@ jobs:
       - run: go vet ./...
       - run: go test -race -timeout 10m $(go list ./... | grep -v 'internal/web$')
 
-  # The pages take longer than everything else together: every fourth test in each part.
+  # The pages take longer than everything else together: every eighth test in each part.
   web:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        part: [0, 1, 2, 3]
+        part: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -43,7 +43,7 @@ jobs:
           go-version-file: go.mod
       - name: Test
         run: |
-          tests="$(go test -list '^Test' ./internal/web | grep '^Test' | awk 'NR % 4 == ${{ matrix.part }}' | paste -sd'|' -)"
+          tests="$(go test -list '^Test' ./internal/web | grep '^Test' | awk 'NR % 8 == ${{ matrix.part }}' | paste -sd'|' -)"
           test -n "$tests"
           go test -race -timeout 15m ./internal/web -run "^($tests)\$"
 

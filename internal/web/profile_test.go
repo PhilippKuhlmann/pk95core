@@ -238,6 +238,9 @@ func TestSigningInWithAPasskey(t *testing.T) {
 	b.wants(422, "POST", "/passkeys/login", step{"credential": answer})
 	b.options("/passkeys/login/options")
 	b.wants(422, "POST", "/passkeys/login", step{"credential": answer})
+	if strings.Contains(logged.String(), "Passkey nicht verarbeitet") {
+		t.Error("ein abgelehnter Passkey steht im Protokoll")
+	}
 	if b.signedIn() {
 		t.Error("alte Antwort angenommen")
 	}

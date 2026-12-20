@@ -266,6 +266,13 @@ func TestADPolicyTakesDriveFromFile(t *testing.T) {
 	p.call("saveSettings").want("settingsFor", "")
 	if items := w.sentItems("gp-1/drives"); len(items) != 1 {
 		t.Errorf("gesendet: %v", items)
+	} else {
+		sent := step{"letter": "H", "first_available": false, "path": `\\nas.example.com\fotos$`, "label": "fotos", "action": "update", "reconnect": true, "target": nil}
+		for field, want := range sent {
+			if got := items[0].(step)[field]; got != want {
+				t.Errorf("gesendet, %s: %#v statt %#v", field, got, want)
+			}
+		}
 	}
 	p.call("openSettings", "gp-2").want("gppEditing", "") // only once
 
