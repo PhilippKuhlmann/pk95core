@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -17,6 +18,7 @@ import (
 
 	"pk95core/internal/apps"
 	"pk95core/internal/automation"
+	"pk95core/internal/boot"
 	"pk95core/internal/catalog"
 	"pk95core/internal/certsync"
 	"pk95core/internal/config"
@@ -46,6 +48,13 @@ var catalogFiles embed.FS
 var version = "dev"
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "health" { // HEALTHCHECK of the image
+		if err := healthy(); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	if err := run(); err != nil {
 		slog.Error("PK95 Core beendet sich", "err", err)
 		os.Exit(1)
@@ -64,12 +73,16 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	if err := boot.Prepare(cfg); err != nil {
+		return err
+	}
 	format.Zone = cfg.Location
 	crypt, err := laravel.NewCrypt(cfg.AppKey)
 	if err != nil {
 		return err
 	}
 	if cfg.Demo {
+		slog.Info("Demo-Modus: Beispieldaten, bei jedem Start neu")
 		dir, err := os.MkdirTemp("", "pk95-demo-")
 		if err != nil {
 			return err
@@ -156,6 +169,27 @@ func run() error {
 	}
 	if !queue.Wait(5 * time.Second) {
 		slog.Warn("Ein Auftrag läuft noch und wird abgebrochen")
+	}
+	return nil
+}
+
+// healthy asks the running Core whether it answers.
+func healthy() error {
+	listen := os.Getenv("PK95_LISTEN")
+	if listen == "" {
+		listen = ":8080"
+	}
+	_, port, err := net.SplitHostPort(listen)
+	if err != nil {
+		return err
+	}
+	res, err := (&http.Client{Timeout: 4 * time.Second}).Get("http://" + net.JoinHostPort("127.0.0.1", port) + "/up")
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return errors.New(res.Status)
 	}
 	return nil
 }

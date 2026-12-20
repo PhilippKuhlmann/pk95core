@@ -116,7 +116,7 @@ func (p *screen) send(updates step, calls ...step) *screen {
 	if err != nil {
 		p.b.t.Fatal(err)
 	}
-	r, err := http.NewRequest("POST", p.b.base+p.b.server.live.Prefix+"/update", strings.NewReader(string(body)))
+	r, err := http.NewRequest("POST", p.b.base+p.b.prefix+"/update", strings.NewReader(string(body)))
 	if err == nil {
 		r.Header.Set("X-Livewire", "1")
 		r.Header.Set("Content-Type", "application/json")

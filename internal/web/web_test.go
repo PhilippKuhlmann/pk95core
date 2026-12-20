@@ -25,6 +25,7 @@ type browser struct {
 	t      *testing.T
 	server *Server
 	base   string
+	prefix string // of the live pages
 	http   *http.Client
 	now    time.Time
 	docker *engine
@@ -78,7 +79,7 @@ func startWith(t *testing.T, env map[string]string,
 	st.SetClock(s.now)
 	ts := httptest.NewServer(s.Handler())
 	t.Cleanup(func() { ts.Close(); st.Close() })
-	b.base = ts.URL
+	b.base, b.prefix = ts.URL, s.live.Prefix
 	b.clean()
 	return b
 }

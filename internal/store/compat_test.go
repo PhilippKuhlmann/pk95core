@@ -2,6 +2,8 @@ package store
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -36,6 +38,55 @@ func openPHP(t *testing.T) *Store {
 	}
 	t.Cleanup(func() { s.Close() })
 	return s
+}
+
+func TestKeepsACopyOfTheOldDatabase(t *testing.T) {
+	s, ctx := openPHP(t), context.Background()
+	var path string
+	if err := s.DB.QueryRow(`SELECT file FROM pragma_database_list WHERE name = 'main'`).Scan(&path); err != nil {
+		t.Fatal(err)
+	}
+	copied := filepath.Join(filepath.Dir(path), CopyOf1x)
+	look := func() (users, own int) {
+		t.Helper()
+		db, err := sql.Open("sqlite", copied)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer db.Close()
+		if err := db.QueryRow(`SELECT (SELECT count(*) FROM users), (SELECT count(*) FROM sqlite_master WHERE name = 'web_sessions')`).Scan(&users, &own); err != nil {
+			t.Fatal(err)
+		}
+		return users, own
+	}
+	if users, own := look(); users != 1 || own != 0 {
+		t.Errorf("die Kopie hat %d Konten und %d Tabellen von 2.x", users, own)
+	}
+
+	// the next start leaves it alone
+	if _, err := s.DB.ExecContext(ctx, `DELETE FROM users`); err != nil {
+		t.Fatal(err)
+	}
+	s.Close()
+	again, err := Open(path, s.Crypt, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	again.Close()
+	if users, _ := look(); users != 1 {
+		t.Error("ein weiterer Start hat die Kopie überschrieben")
+	}
+
+	// a new installation has nothing to keep
+	fresh := filepath.Join(t.TempDir(), "core.sqlite")
+	n, err := Open(fresh, s.Crypt, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n.Close()
+	if _, err := os.Stat(filepath.Join(filepath.Dir(fresh), CopyOf1x)); !errors.Is(err, os.ErrNotExist) {
+		t.Error("Kopie ohne alte Datenbank:", err)
+	}
 }
 
 func TestReadsTheDataOfPHPCore(t *testing.T) {

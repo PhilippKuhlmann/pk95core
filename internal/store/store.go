@@ -11,6 +11,8 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -94,6 +96,10 @@ func Open(path string, crypt *laravel.Crypt, defaults map[string]any) (*Store, e
 		return nil, err
 	}
 	s := &Store{DB: db, Crypt: crypt, defaults: defaults, now: time.Now}
+	if err := s.keepCopy(context.Background(), filepath.Join(filepath.Dir(path), CopyOf1x)); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("Sicherheitskopie der Datenbank vor dem Umstieg: %w", err)
+	}
 	if err := s.migrate(context.Background()); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("Datenbank vorbereiten: %w", err)
@@ -108,6 +114,30 @@ func (s *Store) Now() time.Time { return s.now() }
 
 // SetClock replaces the clock in tests.
 func (s *Store) SetClock(now func() time.Time) { s.now = now }
+
+// CopyOf1x is the database as 1.x left it, next to the one in use.
+const CopyOf1x = "database-vor-2.0.sqlite"
+
+// keepCopy saves the database of 1.x once, before 2.x changes anything in it. Without the copy Core does not
+// start, and its update returns to 1.x by itself. Going back does not need it: it is for the worst case.
+func (s *Store) keepCopy(ctx context.Context, target string) error {
+	var old, taken int
+	if err := s.DB.QueryRowContext(ctx, `SELECT coalesce(sum(name = 'migrations'), 0), coalesce(sum(name = 'web_sessions'), 0)
+		FROM sqlite_master WHERE type = 'table'`).Scan(&old, &taken); err != nil || old == 0 || taken > 0 {
+		return err
+	}
+	if _, err := os.Stat(target); !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	half := target + ".teil"
+	if err := os.Remove(half); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	if _, err := s.DB.ExecContext(ctx, `VACUUM INTO ?`, half); err != nil {
+		return err
+	}
+	return os.Rename(half, target)
+}
 
 func (s *Store) migrate(ctx context.Context) error {
 	return s.Tx(ctx, func(tx *sql.Tx) error {

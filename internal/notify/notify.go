@@ -15,6 +15,7 @@ import (
 	"net/url"
 	"path"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -327,7 +328,14 @@ func (s *Service) find(ctx context.Context, where string, args ...any) ([]*Chann
 
 // Save creates the channel (ID 0) or changes it.
 func (s *Service) Save(ctx context.Context, c *Channel) error {
-	raw, err := json.Marshal(c.Config)
+	stored := map[string]any{}
+	for key, value := range c.Config {
+		stored[key] = value
+		if n, err := strconv.Atoi(value); key == "port" && err == nil {
+			stored[key] = n // a number in 1.x
+		}
+	}
+	raw, err := json.Marshal(stored)
 	if err != nil {
 		return err
 	}

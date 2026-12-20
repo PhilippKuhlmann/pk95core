@@ -3,8 +3,10 @@ package web
 
 import (
 	"context"
+	"crypto/sha256"
 	"crypto/subtle"
 	_ "embed"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io/fs"
@@ -82,6 +84,9 @@ func New(cfg *config.Config, st *store.Store, public fs.FS, services Services) (
 		Services: services, reports: newLimiter(120, time.Minute), asks: newLimiter(30, time.Minute)}
 	s.passkeys = passkeys.New(st, cfg.AppURL, cfg.AppKey, func() time.Time { return s.now() })
 	s.live = live.New(st.Crypt.Derive("live"))
+	// The address 1.x had: a page still open after an update, or after going back, is asked to reload (419).
+	address := sha256.Sum256([]byte(cfg.AppKey + "livewire-endpoint"))
+	s.live.Prefix = "/livewire-" + hex.EncodeToString(address[:4])
 	s.live.CheckToken = func(r *http.Request, token string) bool { return validToken(r, token) }
 	s.live.Locked = lockedAction
 	env.LivePrefix, env.Version, env.Demo = s.live.Prefix, cfg.VersionLabel(), cfg.Demo
