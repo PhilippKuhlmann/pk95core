@@ -329,3 +329,13 @@ func ticking(now time.Time) string {
         destroy() { clearInterval(this.timer) },
     }`, now.UnixMilli(), format.Clock(now), format.Zone)
 }
+
+// tileTones are the colors of a Tile's icon: "" is blue.
+var tileTones = map[string]string{
+	"":      "bg-cerulean-50 text-cerulean-600 group-hover:bg-cerulean-100 dark:text-cerulean-400",
+	"green": "bg-green-50 text-green-600 group-hover:bg-green-100 dark:text-green-400",
+	"red":   "bg-rose-50 text-rose-600 group-hover:bg-rose-100 dark:text-rose-400",
+}
+
+// Icons are all icons by name, for the UI kit.
+func Icons() map[string]string { return maps.Clone(icons) }

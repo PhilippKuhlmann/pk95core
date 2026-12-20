@@ -457,3 +457,16 @@ templ Tag(text, tone string, attrs A) {
 templ Clock(now time.Time, class string) {
 	<time class={ cls(class, "tabular-nums") } data-ad-clock x-data={ ticking(now) } x-text="t">{ format.Clock(now) }</time>
 }
+
+// Tile is a figure that leads to its page; the label wraps, it is never cut off.
+templ Tile(href, icon, value, label, tone string) {
+	<a href={ templ.URL(href) } class="group flex items-center gap-2 px-2.5 py-2 bg-white rounded-lg border border-gray-200 shadow-xs transition hover:border-cerulean-300 hover:shadow-md dark:bg-gray-800 dark:border-gray-700 dark:hover:border-cerulean-500">
+		<span class={ "flex items-center justify-center w-7 h-7 rounded-md transition-colors shrink-0 dark:bg-gray-700", tileTones[tone] }>
+			@Icon(I{Name: icon, Class: "w-4 h-4", Stroke: "1.8"})
+		</span>
+		<span class="flex min-w-0 flex-col">
+			<span class="text-base font-bold leading-none text-chathams-blue-800 dark:text-gray-100">{ value }</span>
+			<span class="mt-0.5 text-xs leading-tight break-words hyphens-auto text-gray-500 dark:text-gray-400">{ label }</span>
+		</span>
+	</a>
+}

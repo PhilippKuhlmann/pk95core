@@ -123,7 +123,7 @@ textarea::placeholder {
 /* Deployment log console */
 .log-console { font-variant-ligatures: none; tab-size: 4; }
 
-/* Loading skeletons (resources/views/partials/skeleton.blade.php): invisible for the first
+/* Loading skeletons (internal/ui/skeleton.templ): invisible for the first
    150 ms, so a fast page never flashes it, then a short fade in and a soft shimmer that runs
    across all bars at once (fixed background). In a layer, so utilities still win. */
 @layer components {

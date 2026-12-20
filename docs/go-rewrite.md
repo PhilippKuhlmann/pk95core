@@ -25,6 +25,7 @@ No release tag before the owner has seen every page and agreed: a tag installs i
 - `internal/store` database, settings, users, sessions
 - `internal/live` interactive pages
 - `internal/ui` templ components (from `resources/views/components` and `layouts`)
+- `internal/uikit` the UI kit of the other apps: templates from the same components, icons, logos, drawings
 - `internal/web` routes, sign-in, pages of Core
 - `internal/docker`, `internal/registry`, `internal/catalog`, `internal/version` Docker, the image registry
   and what is in the catalog
@@ -53,7 +54,7 @@ No release tag before the owner has seen every page and agreed: a tag installs i
      cluster of the old app and run against the new ProxApps, also while it deploys, updates,
      rolls back and removes on a made-up cluster. Not yet with a real one.
    - PK95 AD and PK95 File stay Python because of Samba.
-5. Demo mode (done) and UI kit
+5. Demo mode and UI kit (done): `npm run ui-kit` needs Node and Go, no PHP
 6. Image, update from 1.43 and back (done), comparison of old and new, release
 
 ## Demo mode

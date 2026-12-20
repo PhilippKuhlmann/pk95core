@@ -6,7 +6,7 @@ its pages in Core.
 
 Core itself uses the same sources: `src/theme.css` (colours, radii, component classes) and
 `src/pk95.js` (theme toggle, tooltips, confirm dialog, form dialogs, toasts, combobox). The
-templates are rendered from Core's Blade components, so they never drift from Core.
+templates are drawn with Core's own components (`internal/ui/kit.templ`), so they never drift from Core.
 
 ## Contents
 
@@ -51,11 +51,11 @@ templates are rendered from Core's Blade components, so they never drift from Co
    active classes on the current one), between `<!-- PK95:CONTENT -->` the page.
 
 3. **The pages are the pages of Core.** Every app has its pages in Core
-   (`app/Modules/<App>/`, `resources/views/modules/<app>/`): same titles, sections, columns,
-   texts and order. They are the specification. In Core a Livewire method does the work; in the
+   (`internal/modules/<app>/`): same titles, sections, columns,
+   texts and order. They are the specification. In Core an action of the live page does the work; in the
    app the page calls its own API with `pk95.api()`, or renders on the server and posts forms.
 
-4. **Classes**: use the classes from the templates and Core's views; they are all in
+4. **Classes**: use the classes from the templates and Core's pages; they are all in
    `pk95.css`. An app that needs a missing class builds its own CSS with Tailwind 4 from
    `ui-kit/src/theme.css` (`@import 'tailwindcss'; @plugin '@tailwindcss/forms';
    @source "<its templates>"; @import '<copy of theme.css>';`).
@@ -212,6 +212,6 @@ npm run ui-kit
 ```
 
 Vite builds `dist/pk95.css` and `dist/pk95.js` (`ui-kit/vite.config.js`), then
-`php artisan pk95:ui-kit` adds fonts, `theme.js`, icons and logos and renders the templates.
-`tests/Feature/UiKitTest.php` fails when the committed templates no longer match Core's
+`go run ./tools/uikit` adds fonts, `theme.js`, icons and logos and renders the templates.
+The tests in `internal/uikit` fail when the committed templates no longer match Core's
 components: run `npm run ui-kit` and commit.

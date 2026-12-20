@@ -1,6 +1,7 @@
 package proxapps
 
 import (
+	"strconv"
 	"cmp"
 	"fmt"
 	"pk95core/internal/live"
@@ -15,11 +16,11 @@ templ startView(c *live.Ctx, p *start) {
 			@rollOut(p.Link("apps"), "App ausrollen")
 		</div>
 		<div class="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
-			@tile(p.Link("connections"), "server", "Verbindungen", len(p.connections), "bg-cerulean-50 text-cerulean-600 group-hover:bg-cerulean-100 dark:text-cerulean-400")
-			@tile(p.Link("apps"), "apps", "Apps im Katalog", len(p.apps), "bg-cerulean-50 text-cerulean-600 group-hover:bg-cerulean-100 dark:text-cerulean-400")
-			@tile(p.Link("deployments"), "check", "Erfolgreich ausgerollt", p.counts["success"], "bg-green-50 text-green-600 group-hover:bg-green-100 dark:text-green-400")
-			@tile(p.Link("deployments"), "clock", "Laufend", p.counts["queued"]+p.counts["running"], "bg-cerulean-50 text-cerulean-600 group-hover:bg-cerulean-100 dark:text-cerulean-400")
-			@tile(p.Link("deployments"), "warn", "Fehlgeschlagen", p.counts["failed"], "bg-rose-50 text-rose-600 group-hover:bg-rose-100 dark:text-rose-400")
+			@ui.Tile(p.Link("connections"), "server", strconv.Itoa(len(p.connections)), "Verbindungen", "")
+			@ui.Tile(p.Link("apps"), "apps", strconv.Itoa(len(p.apps)), "Apps im Katalog", "")
+			@ui.Tile(p.Link("deployments"), "check", strconv.Itoa(p.counts["success"]), "Erfolgreich ausgerollt", "green")
+			@ui.Tile(p.Link("deployments"), "clock", strconv.Itoa(p.counts["queued"]+p.counts["running"]), "Laufend", "")
+			@ui.Tile(p.Link("deployments"), "warn", strconv.Itoa(p.counts["failed"]), "Fehlgeschlagen", "red")
 		</div>
 		if len(p.connections) == 0 {
 			@ui.Callout(ui.Note{Title: "Noch keine Proxmox-Verbindung", Class: "mb-5", Actions: plusLink(p.Link("connection-form"), "Verbindung anlegen"), Attrs: ui.A{"wire:key": "no-connection"}}) {
@@ -93,18 +94,6 @@ templ newest(p *start, d *deployment) {
 			</span>
 		</span>
 		@ui.Pill(d.Status, "shrink-0")
-	</a>
-}
-
-templ tile(href, icon, label string, n int, tone string) {
-	<a href={ templ.URL(href) } class="group flex items-center gap-2 px-2.5 py-2 bg-white rounded-lg border border-gray-200 shadow-xs transition hover:border-cerulean-300 hover:shadow-md dark:bg-gray-800 dark:border-gray-700 dark:hover:border-cerulean-500">
-		<span class={ "flex items-center justify-center w-7 h-7 rounded-md transition-colors shrink-0 dark:bg-gray-700", tone }>
-			@ui.Icon(ui.I{Name: icon, Class: "w-4 h-4", Stroke: "1.8"})
-		</span>
-		<span class="flex min-w-0 flex-col">
-			<span class="text-base font-bold leading-none text-chathams-blue-800 dark:text-gray-100">{ fmt.Sprint(n) }</span>
-			<span class="mt-0.5 text-xs leading-tight break-words hyphens-auto text-gray-500 dark:text-gray-400">{ label }</span>
-		</span>
 	</a>
 }
 

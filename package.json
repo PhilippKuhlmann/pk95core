@@ -5,7 +5,7 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
-        "ui-kit": "vite build -c ui-kit/vite.config.js && php artisan pk95:ui-kit"
+        "ui-kit": "vite build -c ui-kit/vite.config.js && go run ./tools/uikit"
     },
     "devDependencies": {
         "@simplewebauthn/browser": "^14.2.0",

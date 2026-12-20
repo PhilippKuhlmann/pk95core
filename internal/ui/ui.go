@@ -220,6 +220,21 @@ func initials(name string) string {
 	return string(r[:min(2, len(r))])
 }
 
+// bar is the top bar: Core's own or, in the UI kit, that of an app.
+type bar struct {
+	Name, Logo, Start string // Start names the page the logo leads to
+	User, Initials    string
+	Links             [][3]string // of the user menu: address, icon, text
+	Token, CSRF       string      // field of the form that signs out
+}
+
+func (p Page) bar() bar {
+	return bar{Name: "Core", Logo: "/img/logo.svg", Start: "Dashboard", User: p.User, Initials: initials(p.User), Token: "_token", CSRF: p.CSRF,
+		Links: [][3]string{{"/profile", "key", "Passwort und Passkeys"}, {"/apps", "apps", "Apps verwalten"}}}
+}
+
+type sheetOf struct{ Head, Name, Logo, Version, Foot, Picture string }
+
 // ---- drawing on the sign-in page ----------------------------------------------------------------
 
 type planBox struct {

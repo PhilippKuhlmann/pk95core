@@ -1,4 +1,4 @@
-/* The drawings on the login pages (ui-kit/src/plans/*.svg). php artisan pk95:ui-kit puts this
+/* The drawings on the login pages (ui-kit/src/plans/*.svg). tools/uikit puts this
    sheet and one of the two palettes into every file, because an <img> sees no other CSS. */
 text { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
 .l { stroke: var(--l); stroke-width: 1.7; fill: none; }
