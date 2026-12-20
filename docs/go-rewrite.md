@@ -52,7 +52,7 @@ No release tag before the owner has seen every page and agreed: a tag installs i
      cluster of the old app and run against the new ProxApps, also while it deploys, updates,
      rolls back and removes on a made-up cluster. Not yet with a real one.
    - PK95 AD and PK95 File stay Python because of Samba.
-5. Demo mode and UI kit
+5. Demo mode (done) and UI kit
 6. Comparison of old and new, update from 1.43 and back, image, release
 
 ## Demo mode
