@@ -26,7 +26,9 @@ var samples = []struct {
 	id  string
 	new func() sample
 }{
+	{"uptime", func() sample { return uptime{} }},
 	{"proxapps", func() sample { return proxapps{} }},
+	{"time", func() sample { return timeserver{} }},
 }
 
 // Backend is the network of Core in the demo.
