@@ -387,7 +387,11 @@ func (x *crossing) compare(before, after step) {
 	}
 	for _, table := range []string{"events", "links", "logs"} {
 		for _, r := range rows(before, table) {
-			kept(t, table, r, row(t, after, table, "id", r["id"]))
+			var own []string
+			if table == "links" { // the automation is on since 2.0 and runs every five minutes, perhaps just now
+				own = []string{"updated_at", "dns_message"}
+			}
+			kept(t, table, r, row(t, after, table, "id", r["id"]), own...)
 		}
 	}
 	for _, r := range rows(before, "backups") {
