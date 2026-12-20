@@ -28,6 +28,8 @@ var samples = []struct {
 }{
 	{"dns", func() sample { return dns{} }},
 	{"dyndns", func() sample { return dyndns{} }},
+	{"ad", func() sample { return ad{} }},
+	{"file", func() sample { return file{} }},
 	{"uptime", func() sample { return uptime{} }},
 	{"proxapps", func() sample { return proxapps{} }},
 	{"time", func() sample { return timeserver{} }},
