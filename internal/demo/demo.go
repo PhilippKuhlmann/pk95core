@@ -25,7 +25,10 @@ type (
 var samples = []struct {
 	id  string
 	new func() sample
-}{}
+}{
+	{"ad", func() sample { return ad{} }},
+	{"file", func() sample { return file{} }},
+}
 
 // Backend is the network of Core in the demo.
 type Backend struct {
