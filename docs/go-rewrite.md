@@ -39,7 +39,7 @@ No release tag before the owner has seen every page and agreed: a tag installs i
   geometry of the bar charts; `internal/country` names and flags
 - `internal/passkeys` passkeys in the table and format of 1.x; the checks come from
   [go-webauthn](https://github.com/go-webauthn/webauthn)
-- `internal/demo` sample data
+- `internal/demo` sample data, `internal/readonly` marks the requests of a demo's visitors
 
 ## Order
 
@@ -54,6 +54,24 @@ No release tag before the owner has seen every page and agreed: a tag installs i
    - PK95 AD and PK95 File stay Python because of Samba.
 5. Demo mode and UI kit
 6. Comparison of old and new, update from 1.43 and back, image, release
+
+## Demo mode
+
+`PK95_DEMO=1 go run .` starts Core with sample data, all eight apps included; nothing leaves the process.
+Database, key and files lie in a new temporary directory, so every start is fresh, and an existing
+installation is never touched.
+
+- `demo.Backend` replaces the network: it answers for Docker and for the API of every app. Any other address
+  is a 404. The data is that of 1.x, also the random numbers (`random.go` is the generator of PHP), so the
+  pages of both can be compared. Only PK95 ProxApps is new, for the API of its version 2.0.
+- Visitors change nothing. A request is refused in four places that do not rely on each other: routes and
+  actions (`internal/web/demo.go`), `store.PutSetting`, and the backend for everything that would reach an app
+  or Docker. Actions of Core's own pages are locked unless `openActions` names them, so a new one starts locked.
+  An action on the page of an app that stores something in Core itself belongs into `lockedActions`.
+- `PK95_DEMO_WRITABLE=1` takes the lock off for development. Changes are then remembered until the next start.
+  Never set it on a public server.
+- A new app gets a `sample` in `internal/demo/<app>.go` and an entry in `samples`; the test that opens every
+  page of every app finds it by itself.
 
 ## What the services do differently from 1.x
 
