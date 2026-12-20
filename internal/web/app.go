@@ -249,13 +249,13 @@ func (s *Server) showAppPage(w http.ResponseWriter, r *http.Request) {
 
 // modulePage is the live component of a page and its title, "" when there is none now.
 func (s *Server) modulePage(a *apps.App, page string) (name, title string) {
+	if sub, ok := s.modules.Subs[a.AppID][page]; ok && s.shows(a) {
+		return sub.Component, sub.Title
+	}
 	for _, m := range s.pagesOf(a) {
 		if m.Key == page {
 			return s.modules.Pages[a.AppID][page], m.Label
 		}
-	}
-	if sub, ok := s.modules.Subs[a.AppID][page]; ok && s.shows(a) {
-		return sub.Component, sub.Title
 	}
 	return "", ""
 }
