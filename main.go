@@ -132,7 +132,7 @@ func run() error {
 		return err
 	}
 	if code != "" {
-		fmt.Printf("\n  Einrichtungscode für das erste Konto: %s\n\n", code)
+		fmt.Printf("==> Einrichtungscode: %s\n", code) // install/proxmox.sh looks for this line
 	}
 
 	if err := services.Apps.Recover(ctx); err != nil {

@@ -39,6 +39,7 @@ No release tag before the owner has seen every page and agreed: a tag installs i
   geometry of the bar charts; `internal/country` names and flags
 - `internal/passkeys` passkeys in the table and format of 1.x; the checks come from
   [go-webauthn](https://github.com/go-webauthn/webauthn)
+- `internal/boot` rights of the files and the Docker socket; after that Core gives up root
 - `internal/demo` sample data, `internal/readonly` marks the requests of a demo's visitors
 
 ## Order
@@ -53,7 +54,7 @@ No release tag before the owner has seen every page and agreed: a tag installs i
      rolls back and removes on a made-up cluster. Not yet with a real one.
    - PK95 AD and PK95 File stay Python because of Samba.
 5. Demo mode (done) and UI kit
-6. Comparison of old and new, update from 1.43 and back, image, release
+6. Image, update from 1.43 and back (done), comparison of old and new, release
 
 ## Demo mode
 
@@ -72,6 +73,21 @@ installation is never touched.
   Never set it on a public server.
 - A new app gets a `sample` in `internal/demo/<app>.go` and an entry in `samples`; the test that opens every
   page of every app finds it by itself.
+
+## Update from 1.43 and back
+
+- 2.0 adds the tables `web_sessions` and `tasks` and changes nothing else. `store.keepCopy` saves the database
+  once before that (`database-vor-2.0.sqlite`); without the copy Core does not start, and the helper of the
+  update brings 1.43 back.
+- Work 1.43 had queued (`jobs`) is not continued. An interrupted activation or backup counts as failed, as after
+  every restart of 1.x.
+- The live pages keep the address they had in 1.x, so a page that stayed open asks to reload in both directions.
+- `TestUpgradeAndBack` (`internal/web/upgrade_test.go`) runs both versions on the same data: 1.43 fills every
+  table (`tools/upgrade/old.php`), 2.0 takes over, is used, 1.43 reads everything again, 2.0 starts once more.
+  The job "upgrade" on GitHub does it with the images, the update button of 1.43 and PK95 Uptime as a container
+  (`tools/upgrade/ci.sh`).
+- 1.43 installs neither Core 2.0 nor ProxApps 2.0 by itself: a new major version, and its module wants ProxApps
+  below 2.0.
 
 ## What the services do differently from 1.x
 

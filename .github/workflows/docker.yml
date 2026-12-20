@@ -85,6 +85,18 @@ jobs:
           logs="$(docker logs demo 2>&1)"
           grep -q 'Demo-Modus' <<< "$logs" || { echo "$logs"; exit 1; }
           docker rm -f demo
+      # A new installation: files for Core alone, and the line install/proxmox.sh waits for.
+      - name: First start
+        run: |
+          docker run -d --name fresh -v fresh:/app/storage -v /var/run/docker.sock:/var/run/docker.sock pk95core:smoke
+          for i in $(seq 1 60); do docker exec fresh pk95core health 2>/dev/null && break; sleep 1; done
+          logs="$(docker logs fresh 2>&1)"
+          code="$(grep -o 'Einrichtungscode: [A-Za-z0-9-]*' <<< "$logs" | tail -n1 | cut -d' ' -f2)"
+          test ${#code} -gt 10 || { echo "$logs"; exit 1; }
+          modes="$(docker exec fresh sh -c 'cd /app/storage && stat -c "%a %u %n" . database.sqlite app/private/app.key app/private/setup.token')"
+          test "$modes" = "$(printf '750 82 .\n640 82 database.sqlite\n600 82 app/private/app.key\n600 82 app/private/setup.token')" || { echo "$modes"; exit 1; }
+          docker exec fresh test ! -e /app/storage/database-vor-2.0.sqlite
+          docker rm -f fresh
 
   # The last release of 1.x, its data and PK95 Uptime as a real container: to 2.0 with the button, back, forward.
   upgrade:

@@ -218,3 +218,29 @@ Von Hand im LXC:
 ```bash
 cd /opt/pk95 && docker compose pull && docker compose up -d
 ```
+
+### Von 1.43 auf 2.0 und zurück
+
+Core 2.0 ist neu geschrieben, benutzt aber dieselben Daten: Konten, Passkeys, „Angemeldet bleiben“,
+Einstellungen, Kanäle, Ereignisse, Sicherungen und die Zugänge zu den Apps bleiben. Die Apps laufen währenddessen
+weiter. Weil es eine neue Hauptversion ist, installiert Core sie nie von selbst, auch nicht mit der Regel
+„Automatisch: alle Versionen“. Du startest das Update mit **Aktualisieren**.
+
+- Andere angemeldete Browser ohne „Angemeldet bleiben“ melden sich einmal neu an.
+- Vor dem ersten Start legt 2.0 eine Kopie der alten Datenbank an: `/opt/pk95/core/database-vor-2.0.sqlite`.
+  Sie enthält Passwort-Hashes und verschlüsselte Zugänge und ist nur für Core lesbar. Sobald du sicher bei 2.0
+  bleibst, kannst du sie löschen.
+- PK95 ProxApps braucht unter Core 2.0 ebenfalls Version 2.0. Aktualisiere zuerst Core, dann ProxApps.
+
+Zurück geht es jederzeit. Trage in `/opt/pk95/docker-compose.yml` die alte Version ein und starte Core neu:
+
+```yaml
+    image: ghcr.io/philippkuhlmann/pk95core:1.43.1
+```
+
+```bash
+cd /opt/pk95 && docker compose up -d
+```
+
+Was du in 2.0 geändert hast, kennt auch 1.43, die Kopie brauchst du dafür nicht. Läuft ProxApps schon in
+Version 2.0, bleiben seine Seiten unter 1.43 gesperrt.
