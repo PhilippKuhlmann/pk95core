@@ -73,7 +73,8 @@ func (s *Server) pagesOf(a *apps.App) []apps.Menu {
 	}
 	var out []apps.Menu
 	for _, m := range a.Manifest.Menu {
-		if s.modules.Pages[a.AppID][m.Key] != "" {
+		// a sub page the app names is in the menu too, like the countries of PK95 DNS
+		if s.modules.Pages[a.AppID][m.Key] != "" || s.modules.Subs[a.AppID][m.Key].Component != "" {
 			out = append(out, m)
 		}
 	}

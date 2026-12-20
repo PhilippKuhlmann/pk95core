@@ -22,6 +22,7 @@ import (
 	"pk95core/internal/demo"
 	"pk95core/internal/docker"
 	"pk95core/internal/events"
+	"pk95core/internal/modules"
 	"pk95core/internal/notify"
 	"pk95core/internal/readonly"
 	"pk95core/internal/registry"
@@ -375,6 +376,7 @@ func TestDemoShowsEveryPageOfEveryApp(t *testing.T) {
 	if len(list) != 8 {
 		t.Error(len(list), "Apps laufen, es sind 8")
 	}
+	_, home := b.get("/")
 	var all []sight
 	for _, a := range list {
 		if text := b.server.Apps.Locked(a); text != "" {
@@ -393,6 +395,9 @@ func TestDemoShowsEveryPageOfEveryApp(t *testing.T) {
 		for _, key := range menu {
 			if !slices.Contains(pages, key) && b.server.modules.Subs[a.AppID][key].Component == "" {
 				t.Errorf("%s: die Seite %s fehlt", a.AppID, key)
+			}
+			if !strings.Contains(home, `href="`+modules.Link(a.AppID, key)+`"`) {
+				t.Errorf("%s: %s fehlt im Menü", a.AppID, key)
 			}
 		}
 		for _, key := range pages {
