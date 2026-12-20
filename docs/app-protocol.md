@@ -58,7 +58,7 @@ Core nutzt den Endpunkt nach dem Start, nach Updates und jede Minute zur Statusp
 | `id` | ja | muss der `id` im Core-Katalog entsprechen |
 | `name`, `version` | ja | Anzeige. `version` ist SemVer und steuert, ob das Core-Modul diese Version versteht. |
 | `protocol` | ja | Protokollversion, aktuell `1` |
-| `icon` | nein | Icon-Name aus Core (`resources/views/components/icon.blade.php`) |
+| `icon` | nein | Icon-Name aus Core (`internal/ui/icons.go`) |
 | `menu[]` | nein | Seiten, die die App in der Seitenleiste haben möchte. `key`: `a-z0-9-`. Core zeigt nur Einträge, für die sein Modul eine Seite hat. |
 | `capabilities[]` | nein | `events`, `backup` (siehe unten) |
 | `events[]` | nein | Ereignistypen, die die App senden kann (für Benachrichtigungsregeln) |
@@ -119,7 +119,7 @@ image: ghcr.io/philippkuhlmann/pk95-uptime
 tag: latest
 port: 3001
 icon: signal
-module: uptime          # Core-Modul (config/pk95.php → modules)
+module: uptime          # Core-Modul (internal/apps/modules.go)
 health: /core/health    # Standard
 network_mode: bridge    # oder host (PK95 Proxy, PK95 DNS)
 cap_add: []             # z. B. [NET_ADMIN, NET_RAW]
@@ -140,6 +140,6 @@ env:
 
 ## 6. Versionierung
 
-- Inkompatible Änderungen am Protokoll erhöhen `protocol`. Core gibt in `config/pk95.php → protocols` an, welche Versionen es spricht.
+- Inkompatible Änderungen am Protokoll erhöhen `protocol`. Core gibt in `internal/apps/app.go` (`protocols`) an, welche Versionen es spricht.
 - Jedes Core-Modul gibt die unterstützten App-Versionen an (`minVersion` einschließlich, `maxVersion` ausschließlich).
   Liegt eine App-Version außerhalb, bleibt die App sichtbar, aber ihre Seiten sind gesperrt, bis Core oder App aktualisiert sind.

@@ -5,7 +5,7 @@
  */
 
 // ---- theme toggle (same behaviour as DokuVault) ---------------------------------
-// The theme itself is set by window.pk95ApplyTheme (layouts/partials/theme.blade.php).
+// The theme itself is set by window.pk95ApplyTheme (internal/ui/layout.templ; in an app theme.js).
 function initThemeToggle() {
     const d = document.getElementById('theme-toggle-dark-icon');
     const l = document.getElementById('theme-toggle-light-icon');

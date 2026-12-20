@@ -1,0 +1,196 @@
+package webproxy
+
+import (
+	"pk95core/internal/format"
+	"pk95core/internal/live"
+	"pk95core/internal/ui"
+	"strings"
+)
+
+// tuned is the form of the settings a host takes from the central ones: for the host, for the central
+// settings and, not to change, for a host that inherits.
+type tuned struct {
+	Model, ID string // field of the page, start of the ids
+	Form      *tuningForm
+	Groups    []ruleGroup
+	Defaults  *limitValues // nil = unknown, a new host has no limits yet
+	Suggested limitNumbers
+	Fixed     bool
+}
+
+// folded are the fields below "Erweitert"
+var folded = []string{"detection_paranoia", "anomaly_threshold", "body_limit_kb", "disabled_groups", "limits"}
+
+// wrong tells whether a field in the folded part has an error; it is open then.
+func (t *tuned) wrong(errors live.Errors) bool {
+	if t.Fixed {
+		return false
+	}
+	for name := range errors {
+		for _, f := range folded {
+			if field := t.Model + "." + f; name == field || strings.HasPrefix(name, field+".") {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// above are the levels from the one that blocks on.
+func (t *tuned) above() []ui.Option {
+	var out []ui.Option
+	for _, l := range wafLevels {
+		switch level := string(t.Form.Paranoia); {
+		case l.Value == level:
+			out = append(out, ui.Option{Value: l.Value, Label: "Stufe " + l.Value + " (wie Blockieren)"})
+		case l.Value > level:
+			out = append(out, ui.Option{Value: l.Value, Label: "Stufe " + l.Value})
+		}
+	}
+	return out
+}
+
+func (t *tuned) groups(kind string) (out []ruleGroup) {
+	for _, g := range t.Groups {
+		if g.Kind == kind {
+			out = append(out, g)
+		}
+	}
+	return out
+}
+
+func (t *tuned) suggestion(key string) string {
+	if n := t.Suggested.of(key).Int(); n != nil {
+		return ", Vorschlag: " + format.Count(*n)
+	}
+	return ""
+}
+
+// formTitle is a small title in a form.
+const formTitle = "text-sm font-medium text-gray-700 dark:text-gray-300"
+
+templ tuning(t tuned) {
+	{{ wrong := t.wrong(live.ErrorsFrom(ctx)) }}
+	<div class={ templ.KV("opacity-70", t.Fixed) } data-waf-tuning={ t.Model }>
+		<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+			@ui.Choice(ui.T{Model: t.Model + ".paranoia", ID: t.ID + "-paranoia", Label: "Strenge beim Blockieren", Live: true, Attrs: ui.A{"disabled": t.Fixed},
+				Help: "Höhere Stufen finden mehr, melden aber auch öfter harmlose Anfragen. Ab Stufe 3 brauchen die meisten Anwendungen Ausnahmen."}, wafLevels)
+		</div>
+		<div x-data={ "{ open: " + ui.JS(wrong) + " }" } wire:key={ t.ID + "-advanced-" + ui.When(wrong, "error", "ok") } data-waf-advanced class="mt-3 rounded-lg border border-gray-200 dark:border-gray-700">
+			<button type="button" x-on:click="open = ! open" x-bind:aria-expanded="open.toString()" aria-controls={ t.ID + "-advanced" } class="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm font-medium text-gray-700 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-700/40 max-md:min-h-11">
+				<span>
+					Erweitert
+					if n := t.Form.adjusted(t.Defaults); n > 0 {
+						<span class="font-normal text-cerulean-700 dark:text-cerulean-300" data-waf-adjusted>{ "· " + format.Count(int64(n)) + " angepasst" }</span>
+					}
+				</span>
+				@ui.Icon(ui.I{Name: "chevron-down", Class: "h-4 w-4 shrink-0 transition-transform", Attrs: ui.A{"x-bind:class": "open && 'rotate-180'"}})
+			</button>
+			<div id={ t.ID + "-advanced" } x-show="open" x-cloak class="space-y-5 border-t border-gray-200 px-3 py-3 dark:border-gray-700">
+				<div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+					@ui.Choice(ui.T{Model: t.Model + ".detection_paranoia", ID: t.ID + "-detect", Label: "Zusätzlich nur erkennen bis", Attrs: ui.A{"disabled": t.Fixed},
+						Help: "Regeln oberhalb der Blockstufe protokollieren nur. So siehst du, was eine strengere Stufe treffen würde."}, t.above())
+					@tuningNumber(t, "anomaly_threshold", "threshold", "Schwelle", "Punktzahl ab der eine Anfrage als Angriff gilt, 2 bis 100. Standard 5.", "w-32", ui.A{"min": "2", "max": "100"})
+					@tuningNumber(t, "body_limit_kb", "body", "Body prüfen bis (KB)", "0 bis 8192, 0 = Body nicht prüfen. Standard 1024.", "w-32", ui.A{"min": "0", "max": "8192"})
+				</div>
+				if len(t.Groups) > 0 {
+					@ui.Field(ui.F{Label: "Regelgruppen abschalten", Field: t.Model + ".disabled_groups", Help: "Nur was es sicher nicht gibt, etwa Java bei PHP-Anwendungen. Eine Angriffsart abzuschalten schwächt den Schutz deutlich."}) {
+						<div class="mt-1 grid grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-2" data-waf-groups>
+							@groupBoxes(t, "Technik", t.groups("technology"))
+							@groupBoxes(t, "Angriffsart", t.groups("attack"))
+						</div>
+					}
+				}
+				<div data-waf-limits>
+					<div class={ formTitle }>Grenzwerte und Erlaubtes</div>
+					if t.Defaults == nil {
+						<p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Grenzwerte stellst du nach dem Anlegen des Hosts ein.</p>
+					} else {
+						<p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Vorbelegt mit dem Standard der OWASP-Regeln. Was dem Standard entspricht, folgt auch künftigen Änderungen daran.</p>
+						@limits(t)
+					}
+				</div>
+			</div>
+		</div>
+	</div>
+}
+
+templ limits(t tuned) {
+	@ui.Field(ui.F{Label: "Erlaubte Methoden", Field: t.Model + ".limits.allowed_methods", Class: "mt-3"}) {
+		<div class="mt-1 grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4 md:grid-cols-6" data-waf-methods>
+			for _, method := range wafMethods {
+				<label class="inline-flex items-center gap-2 font-mono text-xs text-gray-700 dark:text-gray-300">
+					<input type="checkbox" value={ method } wire:model={ t.Model + ".limits.allowed_methods" } disabled?={ t.Fixed } class="rounded border-gray-300 text-cerulean-600 focus:ring-cerulean-500 disabled:opacity-60 dark:border-gray-600 dark:bg-gray-700"/>
+					{ method }
+				</label>
+			}
+		</div>
+	}
+	<div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
+		@ui.TextArea(ui.T{Model: t.Model + ".limits.allowed_content_types", ID: t.ID + "-ctypes", Label: "Erlaubte Content-Types", Help: "Einer pro Zeile, ohne Parameter. Leer = Standard.", Attrs: ui.A{"disabled": t.Fixed}}, 4)
+		@ui.TextArea(ui.T{Model: t.Model + ".limits.restricted_extensions", ID: t.ID + "-ext", Label: "Verbotene Dateiendungen", Help: "Eine pro Zeile, etwa .bak. Ganz leer = keine verboten.", Attrs: ui.A{"disabled": t.Fixed}}, 4)
+	</div>
+	<div class="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+		for _, f := range limitFields {
+			@tuningNumber(t, "limits."+f.key, f.key, f.label, f.unit+". Leer = kein Limit (Standard)"+t.suggestion(f.key)+".", "w-full", ui.A{"min": "1", "placeholder": "kein Limit"})
+		}
+	</div>
+}
+
+templ tuningNumber(t tuned, field, id, label, help, width string, attrs ui.A) {
+	@ui.Field(ui.F{Label: label, For: t.ID + "-" + id, Field: t.Model + "." + field, Help: help}) {
+		@ui.Input(ui.In{Field: t.Model + "." + field, Class: "mt-1 " + width, Attrs: ui.With(ui.A{"id": t.ID + "-" + id, "type": "number", "wire:model": t.Model + "." + field, "disabled": t.Fixed}, attrs)})
+	}
+}
+
+templ groupBoxes(t tuned, title string, groups []ruleGroup) {
+	if len(groups) > 0 {
+		<div>
+			<div class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{ title }</div>
+			<div class="mt-1 flex flex-col gap-1">
+				for _, g := range groups {
+					@choiceBox(g.ID, g.Label, g.Description, ui.A{"wire:key": t.ID + "-g-" + g.ID}, ui.A{"wire:model.live": t.Model + ".disabled_groups", "disabled": t.Fixed})
+				}
+			</div>
+		</div>
+	}
+}
+
+// choiceBox is an entry of a list of which several can be ticked.
+templ choiceBox(value, label, text string, attrs, input ui.A) {
+	<label class="inline-flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300" { attrs... }>
+		<input type="checkbox" value={ value } class="mt-0.5 rounded border-gray-300 text-cerulean-600 focus:ring-cerulean-500 disabled:opacity-60 dark:border-gray-600 dark:bg-gray-700" { input... }/>
+		<span>
+			{ ui.When(label == "", value, label) }
+			if text != "" {
+				<span class="block text-xs text-gray-500 dark:text-gray-400">{ text }</span>
+			}
+		</span>
+	</label>
+}
+
+// exceptionList shows what the rules leave out. ask is the question before one goes.
+templ exceptionList(list []wafException, key string, ask func(wafException) ui.Q) {
+	<ul class="divide-y divide-gray-100 rounded-lg border border-gray-200 dark:divide-gray-700 dark:border-gray-700">
+		for _, e := range list {
+			<li class="flex items-start justify-between gap-2 px-3 py-2 text-sm" wire:key={ key + "-" + string(e.ID) }>
+				<div class="min-w-0">
+					<span class="font-mono">{ "Regel " + string(e.Rule) }</span>
+					<span class="text-gray-500 dark:text-gray-400">{ e.where() }</span>
+					if e.Target != "" {
+						<span class="font-mono text-xs text-gray-500 dark:text-gray-400" data-waf-exception-target>{ "· nur " + e.Target }</span>
+					}
+					if e.Note != "" {
+						<span class="block text-xs text-gray-500 dark:text-gray-400">{ e.Note }</span>
+					}
+				</div>
+				@ui.IconButton(ui.IB{Title: "Ausnahme löschen", Icon: "trash", Tone: "red", Attrs: ui.Ask(ask(e))})
+			</li>
+		}
+	</ul>
+}
+
+// forget is the question before an exception goes; again says where the rule checks then.
+func forget(again, ok string) ui.Q {
+	return ui.Q{Title: "Ausnahme löschen?", Text: again, Button: "Löschen", OK: ok}
+}

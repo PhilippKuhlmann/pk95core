@@ -1,0 +1,280 @@
+package directory
+
+import (
+	"cmp"
+	"fmt"
+	"pk95core/internal/automation"
+	"pk95core/internal/format"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+	"strings"
+)
+
+const (
+	cardClass = "rounded-xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-700 dark:bg-gray-800"
+	valueText = "text-sm text-gray-900 dark:text-gray-100"
+	good      = "text-green-700 dark:text-green-300"
+	bad       = "text-rose-700 dark:text-rose-300"
+	quiet     = "text-sm text-gray-600 dark:text-gray-300"
+	logClass  = "mt-2 overflow-auto rounded-lg bg-gray-900 p-3 text-xs text-gray-100"
+)
+
+// While the domain is being set up, the page asks often: progress and log come from there.
+templ domainView(p *domainPage) {
+	<div
+		if p.state() == provisioning {
+			wire:poll.2s
+		} else {
+			wire:poll.30s
+		}
+	>
+		@ui.Header(p.Env, ui.H{Title: "Domäne", Logo: p.App, Sub: ui.Text(p.subtitle())})
+		@modules.Silent(app, p.failed)
+		if p.setup != nil && p.setup.State != ready {
+			@assistant(p)
+		} else if p.domain != nil {
+			@tiles(p.domain)
+			@warnings(p)
+			if p.status != nil {
+				@services(p)
+			}
+			@clockPanel(p)
+			@forwarding(p)
+			<div class="m-3 grid grid-cols-1 gap-3 lg:grid-cols-2" wire:key="settings">
+				@passwordPolicy()
+				<div class="space-y-3">
+					@forwarder()
+					@database(&p.check)
+					@ui.Panel(ui.P{}) {
+						<div class={ modules.Title }>FSMO-Rollen</div>
+						<p class={ "mt-1", quiet }>Alle bei { cmp.Or(p.domain.masters(), "–") + "." }</p>
+					}
+				</div>
+			</div>
+		}
+	</div>
+}
+
+// ---- setup -------------------------------------------------------------------------------------
+templ assistant(p *domainPage) {
+	@ui.Panel(ui.P{Class: "m-3 max-w-3xl", Attrs: ui.A{"data-setup": true, "wire:key": "setup"}}) {
+		<div class="text-lg font-CoconPro text-gray-900 dark:text-gray-100">Domäne einrichten</div>
+		<p class={ modules.Explain }>
+			PK95 AD wird zum ersten Domänencontroller einer neuen Active-Directory-Domäne. Windows-Rechner treten ihr später bei.
+			Die AD-Zone löst PK95 DNS über eine Weiterleitung auf, die PK95 Core danach selbst einträgt.
+		</p>
+		if p.setup.State == provisioning {
+			<div class="mt-4 flex items-center gap-2 text-sm text-cerulean-700 dark:text-cerulean-300" data-setup-running wire:key="running">
+				<span class="h-2 w-2 animate-pulse rounded-full bg-cerulean-500"></span>Die Domäne wird eingerichtet (etwa 30 bis 90 Sekunden) …
+			</div>
+		} else {
+			if p.setup.State == setupFailed {
+				@ui.Callout(ui.Note{Title: "Die Einrichtung ist fehlgeschlagen", Warn: true, Class: "mt-4", Attrs: ui.A{"data-setup-failed": true, "wire:key": "failed"}}) {
+					{ cmp.Or(p.setup.Error, "Ohne Fehlermeldung.") } Prüfe die Angaben und starte die Einrichtung erneut, die halbe Einrichtung wird vorher entfernt.
+				}
+			}
+			@setupFields(p)
+		}
+		if len(p.setup.Log) > 0 {
+			<details class="mt-4" open?={ p.setup.State == provisioning } wire:key="log">
+				<summary class="cursor-pointer text-sm text-cerulean-700 dark:text-cerulean-300">Protokoll der Einrichtung</summary>
+				<pre class={ logClass, "max-h-72" } data-setup-log>{ strings.Join(p.setup.Log, "\n") }</pre>
+			</details>
+		}
+	}
+}
+
+templ setupFields(p *domainPage) {
+	<form x-data="secretFields" wire:submit="startSetup(secrets())" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2" wire:key="form">
+		@ui.Field(ui.F{Label: "Domäne (Realm)", For: "ad-realm", Field: "setupForm.realm", Help: "Eine Subdomain einer eigenen Domain, z. B. ad.example.com. Nicht .local."}) {
+			@ui.Input(ui.In{Field: "setupForm.realm", Class: "mt-1 w-full font-mono", Attrs: ui.A{"id": "ad-realm", "type": "text", "wire:model.blur": "setupForm.realm", "placeholder": "ad.example.com"}})
+		}
+		@ui.TextField(ui.T{Model: "setupForm.netbios_domain", ID: "ad-netbios", Label: "NetBIOS-Name", Mono: true, Look: "uppercase", Attrs: ui.A{"placeholder": "EXAMPLE"},
+			Help: "Kurzname der Domäne, bis 15 Zeichen, anders als der DC-Name."})
+		@ui.TextField(ui.T{Model: "setupForm.hostname", ID: "ad-host", Label: "Name des Domänencontrollers", Mono: true, Help: "Der DC heißt dann <Name>.<Domäne>."})
+		@ui.Choice(ui.T{Model: "setupForm.host_ip", ID: "ad-ip", Label: "IP-Adresse des DC"}, p.setup.addresses())
+		@ui.TextField(ui.T{Model: "setupForm.dns_forwarder", ID: "ad-fwd", Label: "DNS-Weiterleitung für alles außerhalb der AD", Mono: true, Help: "127.0.0.1 = PK95 DNS auf diesem LXC."})
+		@ui.Field(ui.F{Label: "Kennwort für Administrator", For: "ad-pw", Field: "setupForm.admin_password", Help: "8 bis 127 Zeichen, drei von: Groß, klein, Ziffer, Sonderzeichen. PK95 AD speichert es nicht."}) {
+			@ui.Secret(ui.W{Name: "admin_password", ID: "ad-pw", Field: "setupForm.admin_password"})
+		}
+		<div class="sm:col-span-2 flex justify-end">
+			@ui.Button(ui.B{Label: ui.When(p.setup.State == setupFailed, "Erneut einrichten", "Domäne einrichten"), Attrs: ui.A{"wire:loading.attr": "disabled", "wire:target": "startSetup"}})
+		</div>
+	</form>
+}
+
+// ---- overview ----------------------------------------------------------------------------------
+templ tiles(d *domain) {
+	<div class="m-3 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4" wire:key="tiles">
+		<div class={ cardClass }>
+			<div class={ small }>Domäne</div>
+			<div class={ valueText, "font-mono" }>{ d.Realm }</div>
+			<div class={ small, "mt-1" }>Kerberos { d.KerberosRealm } · NetBIOS { d.NetBIOS }</div>
+		</div>
+		<div class={ cardClass }>
+			<div class={ small }>Domänencontroller</div>
+			<div class={ valueText, "font-mono" }>{ d.DC.FQDN }</div>
+			<div class={ small, "mt-1" }>{ d.DC.IP } · { d.Samba }</div>
+		</div>
+		<div class={ cardClass }>
+			<div class={ small }>Funktionsebene</div>
+			<div class={ valueText }>Domäne { cmp.Or(d.DomainLevel, "–") } · Gesamtstruktur { cmp.Or(d.ForestLevel, "–") }</div>
+		</div>
+		<div class={ cardClass }>
+			<div class={ small }>Objekte</div>
+			<div class={ valueText }>{ format.Count(d.Counts.Users) } Benutzer · { format.Count(d.Counts.Groups) } Gruppen · { format.Count(d.Counts.Computers) } Computer</div>
+			<div class={ small, "mt-1" }>{ format.Count(d.Counts.OUs) } OUs · { format.Count(d.Counts.GPOs) } Gruppenrichtlinien</div>
+		</div>
+	</div>
+}
+
+// warnings are what does not stop Samba, but harms the domain.
+templ warnings(p *domainPage) {
+	if n := p.ntp(); n.off() {
+		@ui.Callout(ui.Note{Title: "Zeitdienst (NTP) nicht verfügbar", Warn: true, Class: "m-3", Attrs: ui.A{"data-ntp-warning": true, "wire:key": "ntp-warning"}}) {
+			{ cmp.Or(n.Message, "PK95 AD kann die Zeit nicht an die Domänenmitglieder verteilen.") }
+			Windows-Rechner der Domäne holen ihre Zeit vom Domänencontroller; ohne NTP laufen ihre Uhren auseinander und die Anmeldung (Kerberos) scheitert ab fünf Minuten Abweichung.
+		}
+	}
+	if m := p.domain.IDMap; m.bad() {
+		@ui.Callout(ui.Note{Title: "Unix-IDs der Domäne", Warn: true, Class: "m-3", Attrs: ui.A{"data-idmap-warning": true, "wire:key": "idmap-warning"}}) {
+			{ cmp.Or(m.Message, "Samba vergibt Unix-IDs außerhalb des Bereichs, den der LXC kennt.") }
+			if m.figures() != "" {
+				<span class="mt-1 block text-xs">{ m.figures() }</span>
+			}
+		}
+	}
+}
+
+// light is the dot of a check.
+func light(tone string) string {
+	switch tone {
+	case "ok":
+		return "bg-green-500"
+	case "warn":
+		return "bg-amber-500"
+	case "bad":
+		return "bg-rose-500"
+	}
+	return "bg-gray-400"
+}
+
+templ dot(tone string) {
+	<span class={ "h-2 w-2 rounded-full", light(tone) }></span>
+}
+
+templ services(p *domainPage) {
+	{{
+		samba := p.status.Samba
+		n := p.ntp()
+	}}
+	@ui.Panel(ui.P{Class: "m-3", Attrs: ui.A{"data-status": true, "wire:key": "status"}}) {
+		<div class={ modules.Title }>Dienste</div>
+		<div class="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+			<span>
+				Samba:
+				<span class={ "font-medium", ui.When(samba.State == "running", good, bad) }>{ ui.LabelOf(sambaStates, samba.State) }</span>
+			</span>
+			for _, s := range sambaServices {
+				<span class="inline-flex items-center gap-1.5">
+					@dot(ui.When(samba.Services[s.Value], "ok", "bad"))
+					{ s.Label }
+				</span>
+			}
+			<span
+				class="inline-flex items-center gap-1.5"
+				data-ntp-light={ p.light(n) }
+				if hint := p.lightHint(n); hint != "" {
+					data-tip={ hint }
+				}
+			>
+				@dot(p.light(n))
+				{ "Zeit (NTP)" + ui.When(n.off(), ": nicht verfügbar", "") }
+			</span>
+		</div>
+		if samba.LastExit != "" {
+			<p class={ "mt-2 text-xs", bad }>Zuletzt beendet: { samba.LastExit }</p>
+		}
+	}
+}
+
+// ---- PK95 DNS ----------------------------------------------------------------------------------
+
+// forwarding is the rule that sends the names of the domain from PK95 DNS to Samba.
+templ forwarding(p *domainPage) {
+	{{
+		d, f := p.domain, p.forward
+		rule := d.Realm + " → " + f.Upstream
+	}}
+	@ui.Panel(ui.P{Class: "m-3", Attrs: ui.A{"data-dns-forward": f.State, "wire:key": "dns-forward"}}) {
+		<div class="flex flex-wrap items-center justify-between gap-2">
+			<div class={ modules.Title }>Weiterleitung in PK95 DNS</div>
+			if p.rules != "" {
+				<a href={ templ.URL(p.rules) } class={ "text-sm", modules.Inline } data-dns-forward-link>In PK95 DNS ansehen</a>
+			}
+		</div>
+		switch f.State {
+			case automation.ForwardPresent:
+				<p class={ "mt-1", quiet } wire:key="present">Eingetragen: <span class="font-mono">{ rule }</span>. Rechner, die PK95 DNS nutzen, finden die Domäne.</p>
+			case automation.ForwardOther:
+				<p class="mt-1 text-sm text-amber-700 dark:text-amber-300" wire:key="other">PK95 DNS hat für { d.Realm } schon eine Weiterleitung an <span class="font-mono">{ f.Current }</span>. Sie bleibt unverändert; Samba antwortet auf <span class="font-mono">{ f.Upstream }</span>.</p>
+			case automation.ForwardMissing:
+				<div class={ "mt-1 flex flex-wrap items-center justify-between gap-2", quiet } wire:key="missing">
+					<span>In PK95 DNS fehlt die Weiterleitung <span class="font-mono">{ rule }</span>.</span>
+					@ui.Button(ui.B{Type: "button", Size: "sm", Label: "In PK95 DNS eintragen", Attrs: ui.A{"wire:click": "addDnsForward"}})
+				</div>
+			case automation.ForwardError:
+				<p class={ "mt-1 text-sm", bad } wire:key="error">{ f.Error }</p>
+			default:
+				<p class={ "mt-1", quiet } wire:key="none">PK95 DNS ist nicht installiert. Trage im DNS-Server deines Netzes eine bedingte Weiterleitung ein: <span class="font-mono">{ d.Realm }</span> an <span class="font-mono">{ fmt.Sprintf("%s:%d", d.DC.IP, d.DNSPort) }</span>.</p>
+		}
+	}
+}
+
+// ---- settings ----------------------------------------------------------------------------------
+templ passwordPolicy() {
+	@ui.Panel(ui.P{}) {
+		<form wire:submit="savePolicy">
+			<div class={ modules.Title }>Kennwortrichtlinie</div>
+			<div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+				for _, f := range policyFields {
+					@ui.TextField(ui.T{Model: "policy." + f.Value, ID: "pol-" + f.Value, Label: f.Label, Help: f.Hint, Type: "number", Attrs: ui.A{"min": "0"}})
+				}
+			</div>
+			@ui.Checkbox("Komplexe Kennwörter verlangen", "", ui.A{"wire:model": "policy.complexity"})
+			<div class="mt-3 flex justify-end">
+				@ui.Button(ui.B{Label: "Speichern", Attrs: ui.A{"wire:loading.attr": "disabled", "wire:target": "savePolicy"}})
+			</div>
+		</form>
+	}
+}
+
+templ forwarder() {
+	@ui.Panel(ui.P{}) {
+		<form wire:submit="saveForwarder" class="flex flex-wrap items-end gap-2">
+			@ui.Field(ui.F{Label: "DNS-Weiterleitung der AD (Namen außerhalb der Domäne)", For: "ad-forwarder", Field: "dns_forwarder", Class: "min-w-0 flex-1"}) {
+				@ui.Input(ui.In{Field: "dns_forwarder", Class: "mt-1 w-full font-mono", Attrs: ui.A{"id": "ad-forwarder", "type": "text", "wire:model": "forwarder"}})
+			}
+			@ui.Button(ui.B{Label: "Speichern", Class: "mb-6", Attrs: ui.A{"wire:loading.attr": "disabled", "wire:target": "saveForwarder"}})
+		</form>
+	}
+}
+
+templ database(d *dbcheck) {
+	@ui.Panel(ui.P{Attrs: ui.A{"data-dbcheck": true}}) {
+		<div class="flex flex-wrap items-center justify-between gap-2">
+			<div class={ modules.Title }>Datenbankprüfung</div>
+			<div class="flex gap-2">
+				@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Label: "Prüfen", Attrs: ui.A{"wire:click": "runDbcheck(false)", "disabled": d.Running}})
+				@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Label: "Prüfen und reparieren", Attrs: ui.A{"wire:click": "runDbcheck(true)", "disabled": d.Running}})
+			</div>
+		</div>
+		<p class={ "mt-1", quiet }>{ d.result() }</p>
+		if d.Output != "" {
+			<details class="mt-2" wire:key="output">
+				<summary class="cursor-pointer text-sm text-cerulean-700 dark:text-cerulean-300">Ausgabe</summary>
+				<pre class={ logClass, "max-h-64" }>{ d.Output }</pre>
+			</details>
+		}
+	}
+}

@@ -1,0 +1,54 @@
+package directory
+
+import "pk95core/internal/ui"
+
+templ driveCells(d *drive, l *line) {
+	<td class={ "whitespace-nowrap px-2 py-2 sm:px-3 align-top", templ.KV("border-l-4 border-cerulean-500", l.changed) }>
+		<span class="font-mono font-DINPro-bold">{ d.Letter }:</span>
+		if d.FirstFree {
+			<span class={ "block", small }>erster freier ab { d.Letter }</span>
+		}
+		@changedMark(l)
+	</td>
+	<td class="px-2 py-2 align-top sm:min-w-40 sm:px-3">
+		<span class="font-mono text-xs break-all">{ orDash(d.Path) }</span>
+		if d.Label != "" {
+			<span class={ "block lg:hidden", small }>{ d.Label }</span>
+		}
+		@notes(l)
+	</td>
+	<td class="hidden px-2 py-2 sm:px-3 align-top text-gray-700 lg:table-cell dark:text-gray-300">{ orDash(d.Label) }</td>
+	@audienceCell(l)
+	<td class="hidden px-2 py-2 sm:px-3 align-top text-gray-700 md:table-cell dark:text-gray-300">
+		{ ui.LabelOf(gppActions, d.Action) }
+		if d.Visibility != "unchanged" {
+			<span class={ "block", small }>{ ui.LabelOf(visibilities, d.Visibility) }</span>
+		}
+	</td>
+}
+
+templ driveFields(d *drive, l *line) {
+	<div class="grid grid-cols-1 gap-4 md:grid-cols-[8rem_1fr_1fr]">
+		@ui.Choice(ui.T{Model: l.model("letter"), ID: l.id("d-letter"), Label: "Buchstabe", Live: true}, driveLetters())
+		@ui.TextField(ui.T{Model: l.model("path"), ID: l.id("d-path"), Label: "Pfad", Help: "UNC-Pfad der Freigabe, bis 260 Zeichen.", Required: true, Wait: "500ms", Look: "font-mono text-sm",
+			Attrs: ui.A{"maxlength": "260", "placeholder": `\\nas\freigabe`}})
+		@ui.TextField(ui.T{Model: l.model("label"), ID: l.id("d-label"), Label: "Bezeichnung", Help: "Name im Explorer, leer: der Freigabename.", Wait: "500ms", Attrs: ui.A{"maxlength": "128"}})
+	</div>
+	@condition(l)
+	<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+		@actionChoice(l, "d", d.Action)
+		@ui.Choice(ui.T{Model: l.model("visibility"), ID: l.id("d-vis"), Label: "Im Explorer", Live: true}, visibilities)
+	</div>
+	<div class="mt-2 flex flex-col gap-1">
+		@ui.Checkbox("Ersten freien Buchstaben ab diesem nehmen", "Sonst muss der Buchstabe in dieser Gruppenrichtlinie eindeutig sein.", ui.A{"wire:model.live": l.model("first_available")})
+		@ui.Checkbox("Wieder verbinden", "Das Laufwerk bleibt nach Abmelden und Neustart verbunden.", ui.A{"wire:model.live": l.model("reconnect")})
+	</div>
+}
+
+func driveLetters() []ui.Option {
+	var out []ui.Option
+	for c := 'A'; c <= 'Z'; c++ {
+		out = append(out, ui.Option{Value: string(c), Label: string(c) + ":"})
+	}
+	return out
+}

@@ -1,0 +1,30 @@
+package directory
+
+import "pk95core/internal/ui"
+
+templ printerCells(d *printer, l *line) {
+	<td class={ "px-2 py-2 align-top sm:min-w-48 sm:px-3", templ.KV("border-l-4 border-cerulean-500", l.changed) }>
+		<span class="font-mono text-xs break-all">{ orDash(d.Path) }</span>
+		if d.Default {
+			<span class="ml-1">
+				@ui.Tag("Standard", "blue", nil)
+			</span>
+		}
+		@changedMark(l)
+		@notes(l)
+	</td>
+	@audienceCell(l)
+	<td class="hidden px-2 py-2 sm:px-3 align-top text-gray-700 md:table-cell dark:text-gray-300">{ ui.LabelOf(gppActions, d.Action) }</td>
+}
+
+templ printerFields(d *printer, l *line) {
+	@ui.TextField(ui.T{Model: l.model("path"), ID: l.id("pr-path"), Label: "Drucker", Help: "Freigegebener Drucker eines Druckservers als UNC-Pfad, keine TCP/IP-Drucker.", Required: true, Wait: "500ms", Look: "font-mono text-sm",
+		Attrs: ui.A{"maxlength": "260", "placeholder": `\\druckserver\buero`}})
+	<div class="mt-2">
+		@ui.Checkbox("Als Standarddrucker festlegen", "", ui.A{"wire:model.live": l.model("default")})
+	</div>
+	@condition(l)
+	<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+		@actionChoice(l, "pr", d.Action)
+	</div>
+}

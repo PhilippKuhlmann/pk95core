@@ -1,0 +1,125 @@
+package dnsserver
+
+import (
+	"fmt"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+)
+
+templ rulesView(p *rules) {
+	<div>
+		@ui.Header(p.Env, ui.H{Title: "Eigene Regeln", Logo: p.App, Sub: ui.Text(plural(p.Count, "Regel", "Regeln") + " aktiv")})
+		@notLoaded(p.Failed, true)
+		<div class="grid grid-cols-1 xl:grid-cols-[3fr_2fr]">
+			@ui.Panel(ui.P{Class: "m-3"}) {
+				if p.Loaded {
+					<form wire:submit="save" wire:key="form">
+						@ui.TextArea(ui.T{Model: "text", ID: "r-text", Label: "Regeln", Help: "Eine Regel pro Zeile. Eigene Regeln gehen den Listen vor: eine Erlaubnisregel hier schlägt jede Blockliste.",
+							Attrs: ui.A{"placeholder": "||werbung.example.com^"}}, 18)
+						if len(p.Invalid) > 0 {
+							@ignoredLines(p)
+						}
+						<div class="mt-4">
+							@saveButton()
+						</div>
+					</form>
+				} else {
+					<p class="text-sm text-gray-500 dark:text-gray-400" wire:key="no-form">Die eigenen Regeln konnten nicht geladen werden. Sie lassen sich erst wieder bearbeiten, wenn PK95 DNS antwortet.</p>
+				}
+			}
+			<div>
+				@checkPanel(p)
+				@syntaxPanel()
+			</div>
+		</div>
+	</div>
+}
+
+// notLoaded says why a page with a form has nothing to show; again offers another try.
+templ notLoaded(reason string, again bool) {
+	if reason != "" {
+		{{
+			note := ui.Note{Title: app + " antwortet nicht", Warn: true, Class: "m-3", Attrs: ui.A{"wire:key": "silent"}}
+			if again {
+				note.Actions = modules.Again("retry")
+			}
+		}}
+		@ui.Callout(note) {
+			{ reason }
+		}
+	}
+}
+
+templ saveButton() {
+	@ui.Button(ui.B{Label: "Speichern", Attrs: ui.A{"wire:loading.attr": "disabled"}})
+}
+
+templ ignoredLines(p *rules) {
+	<div class="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-700/60 dark:bg-amber-900/20" wire:key="invalid">
+		<div class="font-DINPro-bold text-amber-900 dark:text-amber-200">{ p.ignored() }</div>
+		<ul class="mt-1 flex flex-col gap-1 text-amber-900 dark:text-amber-100">
+			for _, bad := range p.Invalid {
+				<li><span class="font-semibold">Zeile { fmt.Sprint(bad.Line) }:</span> <code class="break-all font-mono text-xs">{ bad.Text }</code> – { bad.Error }</li>
+			}
+		</ul>
+	</div>
+}
+
+templ checkPanel(p *rules) {
+	@ui.Panel(ui.P{Class: "m-3"}) {
+		<div class={ modules.Title }>Domain prüfen</div>
+		<p class={ modules.Explain }>Zeigt, was mit einer Anfrage passieren würde. Es wird kein Upstream gefragt.</p>
+		<form wire:submit="runCheck" class="mt-3 flex flex-col gap-3">
+			@monoField("check.name", "c-name", "Domain", "", ui.A{"placeholder": "ads.example.net"})
+			<div class="grid grid-cols-[auto_1fr] gap-3">
+				@ui.Choice(ui.T{Model: "check.type", ID: "c-type", Label: "Typ"}, queryTypes)
+				@monoField("check.client", "c-client", "Client (optional)", "", ui.A{"placeholder": "192.168.1.20"})
+			</div>
+			<div>
+				@ui.Button(ui.B{Label: "Prüfen", Attrs: ui.A{"wire:loading.attr": "disabled"}})
+			</div>
+		</form>
+		if r := p.Result; r != nil {
+			<div class="mt-4 rounded-lg border border-gray-200 p-3 text-sm dark:border-gray-700" wire:key="check-result">
+				<div class="flex flex-wrap items-center gap-2">
+					<span class="break-all font-mono text-gray-900 dark:text-gray-100">{ r.Name }</span>
+					<span class={ "rounded px-1.5 py-0.5 text-[11px] font-semibold", badge(r.Status) }>{ ui.When(r.Status == "ok", "Keine Regel greift", ui.LabelOf(statuses, r.Status)) }</span>
+				</div>
+				<dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-gray-900 dark:text-gray-100">
+					if r.ClientIP != "" {
+						@detail("Client", r.client(), false)
+					}
+					if r.Reason != "" {
+						@detail("Grund", r.why(), false)
+					}
+					@detail("Regel", r.Rule, true)
+					@detail("Antwort", r.Answer, true)
+				</dl>
+			</div>
+		}
+	}
+}
+
+templ detail(label, value string, mono bool) {
+	if value != "" {
+		<dt class="text-gray-500 dark:text-gray-400">{ label }</dt>
+		<dd class={ ui.When(mono, "break-all font-mono text-xs", "") }>{ value }</dd>
+	}
+}
+
+templ syntaxPanel() {
+	@ui.Panel(ui.P{Class: "m-3"}) {
+		<div class={ modules.Title }>Schreibweise</div>
+		<table class="mt-2 w-full text-left text-sm">
+			<tbody class={ rowsClass }>
+				for _, s := range syntax {
+					<tr>
+						<td class="whitespace-nowrap py-1.5 pr-3 align-top font-mono text-xs text-gray-900 dark:text-gray-100">{ s[0] }</td>
+						<td class="py-1.5 text-gray-600 dark:text-gray-300">{ s[1] }</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+		<p class="mt-2 text-xs text-gray-500 dark:text-gray-400">Andere $-Optionen und kosmetische Regeln (##) werden nicht unterstützt und ignoriert. Domains mit Umlauten bitte in Punycode (xn--…) schreiben.</p>
+	}
+}

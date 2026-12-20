@@ -1,0 +1,61 @@
+package web
+
+import (
+	"pk95core/internal/format"
+	"pk95core/internal/ui"
+)
+
+func severity(s string) (label, class string) {
+	switch s {
+	case "critical":
+		return "Kritisch", "bg-rose-100 text-rose-800 dark:bg-rose-900 dark:text-rose-100"
+	case "warning":
+		return "Warnung", "bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-100"
+	}
+	return "Info", "bg-cerulean-100 text-cerulean-800 dark:bg-cerulean-900 dark:text-cerulean-200"
+}
+
+templ eventsFilter(p *eventsPage) {
+	@ui.Combobox(ui.C{Model: "app", Label: "App", Options: p.names, Placeholder: "Alle Apps", Reset: "Alle Apps", Class: "w-full sm:w-48", Attrs: ui.A{"wire:model.live": "app"}})
+	@ui.Select(ui.In{Class: "w-44 text-sm", Attrs: ui.A{"wire:model.live": "severity", "aria-label": "Schweregrad"}}) {
+		<option value="">Alle Stufen</option>
+		<option value="warning">ab Warnung</option>
+		<option value="critical">nur Kritisch</option>
+	}
+}
+
+templ eventsView(p *eventsPage) {
+	<div wire:poll.30s>
+		@ui.Header(p.server.env, ui.H{Title: "Ereignisse", Actions: eventsFilter(p), Sub: ui.Text("Was die Apps und Core melden. Benachrichtigungen dafür stellst du unter „Benachrichtigungen“ ein.")})
+		@ui.Loading("app, severity, more", "", false, nil) {
+			if len(p.list) == 0 {
+				@ui.Empty("Keine Ereignisse.")
+			} else {
+				@ui.Panel(ui.P{Flat: true, Class: "m-3 divide-y divide-gray-100 dark:divide-gray-700"}) {
+					for _, e := range p.list {
+						{{ label, class := severity(e.Severity) }}
+						<div class="flex flex-wrap items-start gap-3 px-4 py-3" wire:key={ "ev-" + id(e.ID) }>
+							<span class="w-28 shrink-0 font-mono text-xs text-gray-500 dark:text-gray-400" data-tip={ format.DateSeconds(e.Occurred) }>{ format.DayClock(e.Occurred) }</span>
+							<span class={ "inline-flex shrink-0 rounded px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide", class }>{ label }</span>
+							<div class="min-w-0 flex-1">
+								<div class="text-sm text-gray-900 dark:text-gray-100">
+									@ui.AppLogo(p.server.env, e.App, 16, "mr-1 inline-block align-[-3px]")
+									<span class="font-DINPro-bold">{ p.nameOf(e.App) }:</span> { e.Title }
+								</div>
+								if e.Body != "" {
+									<div class="mt-0.5 whitespace-pre-line text-sm text-gray-500 dark:text-gray-400">{ e.Body }</div>
+								}
+							</div>
+							<span class="shrink-0 font-mono text-xs text-gray-500 dark:text-gray-400">{ e.Type }</span>
+						</div>
+					}
+				}
+				if p.more {
+					<div class="m-3 text-center">
+						@ui.Button(ui.B{Type: "button", Color: "gray", Label: "Ältere laden", Loading: "more", Attrs: ui.A{"wire:click": "more"}})
+					</div>
+				}
+			}
+		}
+	</div>
+}

@@ -1,0 +1,185 @@
+package uptime
+
+import (
+	"fmt"
+	"pk95core/internal/figures"
+	"pk95core/internal/format"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+)
+
+templ monitorsHead(p *monitors) {
+	<label class="relative">
+		<span class="sr-only">Monitore durchsuchen</span>
+		<input type="search" wire:model.live.debounce.250ms="search" placeholder="Suche" class="w-56 rounded-lg border-gray-300 bg-white py-2 pl-3 pr-3 text-sm text-gray-900 focus:border-cerulean-500 focus:ring-cerulean-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"/>
+	</label>
+	if p.Editing == "" {
+		@modules.New("Monitor anlegen", "create")
+	}
+}
+
+templ monitorsView(p *monitors) {
+	<div wire:poll.15s>
+		@ui.Header(p.Env, ui.H{Title: "Monitore", Logo: p.App, Sub: ui.Text(p.sub()), Actions: monitorsHead(p)})
+		@modules.Silent(app, p.failed)
+		if p.Editing != "" {
+			@monitorModal(p)
+		}
+		@ui.Loading("search", "", false, ui.A{"wire:key": "list"}) {
+			if p.failed == nil && p.total == 0 && p.Editing == "" {
+				@ui.Empty(ui.When(p.Search != "", "Kein Monitor passt zur Suche.", "Noch keine Monitore. Lege den ersten an."))
+			}
+			for _, g := range p.groups {
+				<div class="m-3" wire:key={ "group-" + g.name }>
+					if g.name != "" {
+						<div class="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{ g.name }</div>
+					}
+					@ui.Panel(ui.P{Flat: true, Class: "divide-y divide-gray-100 dark:divide-gray-700"}) {
+						for _, m := range g.monitors {
+							<div wire:key={ "mon-" + m.ID }>
+								@monitorRow(p, m)
+								if p.Expanded == m.ID && p.detail != nil {
+									@monitorDetail(p)
+								}
+							</div>
+						}
+					}
+				</div>
+			}
+		}
+	</div>
+}
+
+templ monitorRow(p *monitors, m monitor) {
+	{{
+		l := lookOf(m.Status)
+		id := "(" + ui.JS(m.ID) + ")"
+	}}
+	<div class="flex flex-wrap items-center gap-3 px-4 py-3">
+		<button type="button" wire:click={ "toggle" + id } class="flex min-w-0 flex-1 items-center gap-3 text-left">
+			<span class={ "inline-flex shrink-0 items-center rounded px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide", l.badge }>{ l.label }</span>
+			<span class="min-w-0">
+				<span class="block truncate font-DINPro-bold text-gray-900 dark:text-gray-100">{ m.Name }</span>
+				<span class="block truncate font-mono text-xs text-gray-500 dark:text-gray-400">{ ui.LabelOf(kinds, m.Type) } · { m.Target }</span>
+			</span>
+		</button>
+		if strip := figures.StripOf(m.Bars, p.Now()); strip != nil {
+			// the last 24 h, oldest left; below lg a line of its own under the row, on phones the last 12 h
+			<span class="flex items-end gap-px max-lg:order-last max-lg:basis-full" role="img" aria-label={ strip.Label } data-bars24h>
+				for i, bar := range strip.Bars {
+					<span class={ "h-5 w-1 shrink-0 rounded-sm", bar.Class, templ.KV("max-sm:hidden", i < len(strip.Bars)/2) } data-tip={ bar.Tip }></span>
+				}
+			</span>
+		} else {
+			// an older PK95 Uptime: the latest checks, oldest left
+			<span class="hidden items-end gap-px lg:flex" aria-hidden="true">
+				for _, b := range m.Beats[max(0, len(m.Beats)-30):] {
+					<span class={ "h-5 w-1.5 rounded-sm", lookOf(b.Status).dot } data-tip={ ui.When(b.Message == "", "OK", b.Message) }></span>
+				}
+			</span>
+		}
+		<span class="w-24 text-right text-sm text-gray-700 dark:text-gray-200" data-tip="Verfügbarkeit 24 h"><span class="sr-only">Verfügbarkeit 24 h: </span>{ percent(m.Day) }</span>
+		<span class="w-20 text-right text-sm text-gray-500 dark:text-gray-400" data-tip="Letzte Antwortzeit"><span class="sr-only">Letzte Antwortzeit: </span>{ latency(m.Latency) }</span>
+		<span class="flex shrink-0 gap-1">
+			if m.Type != "push" && m.Status != "paused" {
+				@ui.IconButton(ui.IB{Title: "Jetzt prüfen", Icon: "refresh", Attrs: ui.A{"wire:click": "checkNow" + id, "wire:key": "check"}})
+			}
+			if m.Status == "paused" {
+				@ui.IconButton(ui.IB{Title: "Fortsetzen", Icon: "play", Attrs: ui.A{"wire:click": "resume" + id, "wire:key": "resume"}})
+			} else {
+				@ui.IconButton(ui.IB{Title: "Pausieren", Icon: "stop", Attrs: ui.A{"wire:click": "pause" + id, "wire:key": "pause"}})
+			}
+			@ui.IconButton(ui.IB{Title: "Bearbeiten", Icon: "pencil", Attrs: ui.A{"wire:click": "edit" + id, "wire:key": "edit"}})
+			@ui.IconButton(ui.IB{Title: "Löschen", Icon: "trash", Attrs: ui.With(ui.A{"wire:key": "delete"}, ui.Ask(ui.Q{
+				Title: "Monitor „" + m.Name + "“ löschen?", Text: "Verlauf und Vorfälle des Monitors gehen verloren.", Button: "Löschen", OK: "$wire.delete" + id}))})
+		</span>
+	</div>
+}
+
+templ monitorDetail(p *monitors) {
+	{{ d := p.detail }}
+	<div class="grid grid-cols-1 gap-4 bg-gray-50 px-4 py-4 text-sm md:grid-cols-2 dark:bg-gray-900/40">
+		<table class="w-full">
+			@modules.KV("Status seit", format.DateTime(format.Millis(d.Since)), false)
+			@modules.KV("Letzte Prüfung", d.lastCheck(p.Now()), false)
+			@modules.KV("Meldung", d.Message, false)
+			@modules.KV("Verfügbarkeit", "24 h "+percent(d.Day)+" · 7 T "+percent(d.Week)+" · 30 T "+percent(d.Month), false)
+			@modules.KV("Ø Antwortzeit 24 h", latency(d.Latency), false)
+			@modules.KV("Intervall", fmt.Sprintf("%d s, Zeitlimit %d s, %d Wiederholungen", d.Interval, d.Timeout, d.Retries), false)
+			if d.CertExpiry != 0 {
+				@modules.KV("Zertifikat bis", format.Date(format.Millis(d.CertExpiry)), false)
+			}
+			if d.PushURL != "" {
+				@modules.KV("Push-URL", d.PushURL, true)
+			}
+		</table>
+		<div>
+			<div class="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Letzte Vorfälle</div>
+			for _, i := range p.incidents {
+				<div class="flex gap-3 py-1">
+					<span class="shrink-0 font-mono text-xs text-gray-500 dark:text-gray-400">{ format.DayMinute(format.Millis(i.Started)) }</span>
+					<span class="text-gray-700 dark:text-gray-200">
+						{ i.Cause }
+						<span class="text-gray-500 dark:text-gray-400">– { i.end() }</span>
+					</span>
+				</div>
+			}
+			if len(p.incidents) == 0 {
+				<div class="text-gray-500 dark:text-gray-400">Keine Vorfälle.</div>
+			}
+		</div>
+	</div>
+}
+
+// number is a field of the form for a number.
+templ number(name, id, label, help string) {
+	@ui.TextField(ui.T{Model: "form." + name, ID: id, Label: label, Help: help, Type: "number"})
+}
+
+templ monitorModal(p *monitors) {
+	@ui.Modal(ui.M{Key: "monitor-form", Title: ui.When(p.Editing == "new", "Neuer Monitor", "Monitor bearbeiten"), Submit: "save"}) {
+		<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+			@ui.TextField(ui.T{Model: "form.name", ID: "m-name", Label: "Name", Required: true})
+			@ui.TextField(ui.T{Model: "form.group", ID: "m-group", Label: "Gruppe", Help: "Leer = ohne Gruppe"})
+			@ui.Choice(ui.T{Model: "form.type", Live: true, ID: "m-type", Label: "Typ", Attrs: ui.A{"disabled": p.Editing != "new"}}, kinds)
+		</div>
+		@ui.Section("Ziel", false)
+		<div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-3" wire:key={ "target-" + p.Form.Type }>
+			switch p.Form.Type {
+				case "http":
+					@ui.TextField(ui.T{Model: "form.url", ID: "m-url", Label: "URL", Class: "md:col-span-2", Required: true, Mono: true})
+					@ui.Choice(ui.T{Model: "form.method", ID: "m-method", Label: "Methode"}, ui.Plain("GET", "HEAD"))
+					@ui.TextField(ui.T{Model: "form.acceptedStatus", ID: "m-acc", Label: "Erwartete Statuscodes", Help: "z. B. 200-299,301", Mono: true})
+					@ui.TextField(ui.T{Model: "form.keyword", ID: "m-kw", Label: "Suchwort", Help: "Optional: muss in der Antwort vorkommen"})
+					@number("certWarnDays", "m-cwd", "Zertifikatswarnung (Tage)", "0 = aus")
+					<div class="flex flex-col gap-1 md:col-span-3">
+						@ui.Checkbox("Weiterleitungen folgen", "", ui.A{"wire:model": "form.followRedirects"})
+						@ui.Checkbox("Suchwort darf NICHT vorkommen", "", ui.A{"wire:model": "form.keywordInverted"})
+						@ui.Checkbox("Ungültige Zertifikate akzeptieren", "", ui.A{"wire:model": "form.ignoreTlsErrors"})
+					</div>
+				case "push":
+					@number("graceSeconds", "m-grace", "Kulanzzeit (Sekunden)", "Zusätzlich zum Intervall, bevor der Monitor als ausgefallen gilt")
+				default:
+					@ui.TextField(ui.T{Model: "form.host", ID: "m-host", Label: "Host", Required: true, Mono: true})
+					if p.Form.Type == "tcp" || p.Form.Type == "certificate" {
+						@number("port", "m-port", "Port", "")
+					}
+					if p.Form.Type == "certificate" {
+						@number("warnDays", "m-wd", "Warnen ab (Tage)", "")
+					}
+					if p.Form.Type == "dns" {
+						@ui.Choice(ui.T{Model: "form.recordType", ID: "m-rt", Label: "Eintragstyp"}, ui.Plain("A", "AAAA", "CNAME", "MX", "TXT", "NS"))
+						@ui.TextField(ui.T{Model: "form.expected", ID: "m-exp", Label: "Erwarteter Wert", Help: "Optional", Mono: true})
+						@ui.TextField(ui.T{Model: "form.resolver", ID: "m-res", Label: "Resolver", Help: "Optional, IP-Adresse", Mono: true})
+					}
+			}
+		</div>
+		@ui.Section("Prüfung", false)
+		<div class="mt-3 grid grid-cols-2 gap-4 md:grid-cols-4">
+			@number("intervalSeconds", "m-int", "Intervall (s)", "")
+			@number("timeoutSeconds", "m-to", "Zeitlimit (s)", "")
+			@number("retries", "m-ret", "Wiederholungen", "")
+			@number("retryIntervalSeconds", "m-ri", "Wiederholen nach (s)", "")
+		</div>
+	}
+}

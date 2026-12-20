@@ -1,0 +1,318 @@
+package dnsserver
+
+import (
+	"cmp"
+	"fmt"
+	"pk95core/internal/format"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+	"strings"
+)
+
+templ recordsView(p *records) {
+	<div>
+		@ui.Header(p.Env, ui.H{Title: "DNS-Einträge", Logo: p.App, Actions: recordButtons(p),
+			Sub: ui.Text("Eigene Zonen und Einträge beantwortet PK95 DNS selbst, vor Filtern und Upstreams. Sie gelten auch, wenn der Schutz pausiert ist.")})
+		@modules.Silent(app, p.failed)
+		if p.ZoneEditing != "" {
+			@zoneModal(p)
+		}
+		if p.Editing != "" {
+			@recordModal(p)
+		}
+		if p.failed == nil || len(p.zones) > 0 {
+			@zonePanel(p)
+		}
+		if p.forwards != nil {
+			@forwardPanel(p)
+		}
+		<div class="mx-3 mt-4 flex flex-wrap items-center gap-2" wire:key="filters">
+			@ui.Combobox(ui.C{Model: "zone", Label: "Zone", Options: p.zoneOptions(), Placeholder: "Alle Einträge", Reset: "Alle Einträge", Find: true, Class: "w-full sm:w-56", Attrs: ui.A{"wire:model.live": "zone"}})
+			@ui.Combobox(ui.C{Model: "type", Label: "Typ", Options: ui.Plain("A", "AAAA", "CNAME", "MX", "TXT", "SRV", "PTR"), Placeholder: "Alle Typen", Reset: "Alle Typen", Class: "w-full sm:w-40", Attrs: ui.A{"wire:model.live": "type"}})
+			<input type="search" wire:model.live.debounce.400ms="q" placeholder="Name oder Wert enthält …" aria-label="Suche" class={ filterInput, "w-60" }/>
+			if p.filtered() {
+				@resetLink("resetFilters")
+			}
+		</div>
+		@ui.Loading("zone, type, q, resetFilters, showZone", "", false, ui.A{"wire:key": "records"}) {
+			if len(p.rows) > 0 {
+				@recordTable(p)
+			} else if p.failed == nil {
+				@nothing(ui.When(p.filtered(), "Keine passenden Einträge", "Noch keine DNS-Einträge"), ui.When(p.filtered(), "Ändere die Filter oder setze sie zurück.",
+					"Damit erreichst du Geräte im Netz über einen Namen, etwa nas.home.lan statt 192.168.1.10. Neben A- und AAAA-Einträgen gehen CNAME, MX, TXT, SRV und PTR."), "mx-auto max-w-xl")
+			}
+		}
+	</div>
+}
+
+templ recordButtons(p *records) {
+	if p.Editing == "" && p.ZoneEditing == "" {
+		@ui.Button(ui.B{Type: "button", Color: "gray", Attrs: ui.A{"wire:click": "createZone"}}) {
+			@ui.Icon(ui.I{Name: "plus", Class: "h-4 w-4", Stroke: "2.2"})
+			Zone hinzufügen
+		}
+		@modules.New("Eintrag hinzufügen", "create")
+	}
+}
+
+// ---- forms ----
+
+// digitsField is a field for a whole number without the arrows.
+templ digitsField(model, id, label, help string, attrs ui.A) {
+	@ui.TextField(ui.T{Model: model, ID: id, Label: label, Help: help, Look: "tabular-nums", Attrs: ui.With(ui.A{"inputmode": "numeric"}, attrs)})
+}
+
+templ zoneModal(p *records) {
+	{{ name := strings.ToLower(strings.TrimSpace(p.ZoneForm.Name)) }}
+	@ui.Modal(ui.M{Key: "zone-form", Submit: "saveZone", Title: ui.When(p.ZoneEditing == newEntry, "Zone hinzufügen", "Zone bearbeiten")}) {
+		<p class="mt-1 max-w-3xl text-sm text-gray-500 dark:text-gray-400">Für alle Namen in einer aktiven Zone antwortet PK95 DNS allein: Was hier nicht eingetragen ist, gibt es im Netz nicht. Vorhandene Einzeleinträge unter dem Zonennamen wandern beim Anlegen in die Zone.</p>
+		<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-[2fr_1fr_2fr]">
+			@ui.TextField(ui.T{Model: "zoneForm.name", ID: "z-name", Label: "Zonenname", Help: "Etwa home.lan oder für Rückwärtsauflösung 1.168.192.in-addr.arpa.", Look: "font-mono text-sm", Wait: "500ms",
+				Attrs: ui.A{"placeholder": "home.lan"}})
+			@digitsField("zoneForm.ttl", "z-ttl", "TTL (Sekunden)", "Für SOA, NS und negative Antworten. 0 bis 604800.", nil)
+			@monoField("zoneForm.primary_ns", "z-ns", "Primärer Nameserver", "Name im SOA- und NS-Eintrag. Leer: ns.<Zone>.", ui.A{"placeholder": "ns." + cmp.Or(name, "home.lan")})
+		</div>
+		if publicZone(name) {
+			@ui.Callout(ui.Note{Title: "Öffentliche Domain", Warn: true, Class: "mt-4", Attrs: ui.A{"wire:key": "public"}}) {
+				{ name } gibt es im Internet. Solange die Zone aktiv ist, beantwortet PK95 DNS alle Namen darunter selbst. Namen, die nur im öffentlichen DNS stehen (etwa www oder mail), sind im Netz dann nicht mehr erreichbar. Für einzelne Namen reichen Einträge ohne Zone.
+			}
+		}
+		<div class="contents" wire:key="zone-active">
+			@ui.Checkbox("Aktiv", "Eine ausgeschaltete Zone beantwortet nichts; ihre Namen gehen dann wie gewohnt an die Upstreams.", ui.A{"wire:model": "zoneForm.enabled"})
+		</div>
+	}
+}
+
+const violet = "bg-violet-100 text-violet-800 dark:bg-violet-900/70 dark:text-violet-100"
+
+templ originBadge(origin string) {
+	if origin != "" {
+		<span class={ "inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium font-sans", violet }>{ ui.When(origin == "time", "PK95 Time", "von Core") }</span>
+	}
+}
+
+templ recordModal(p *records) {
+	{{
+		kind, origin := p.Form.Type, p.formOrigin()
+		nameHelp, nameExample := aboutName(kind)
+		value := about[kind]
+	}}
+	@ui.Modal(ui.M{Key: "record-form", Submit: "save", Title: ui.When(p.Editing == newEntry, "Eintrag hinzufügen", "Eintrag bearbeiten"), Badge: originBadge(origin)}) {
+		if origin != "" {
+			<p class="mt-1 max-w-3xl text-sm text-gray-500 dark:text-gray-400">
+				if origin == "time" {
+					PK95 Core pflegt diesen Eintrag für PK95 Time: Ändern sich Adresse oder DNS-Name von PK95 Time, passt Core ihn an. Eine Änderung hier überschreibt der nächste Abgleich.
+				} else {
+					PK95 Core hat diesen Eintrag für eine ausgerollte App angelegt und setzt ihn auf die neue LAN-IP, wenn sie sich ändert.
+				}
+			</p>
+		}
+		<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-[1fr_2fr_1fr]">
+			@ui.Choice(ui.T{Model: "form.type", ID: "r-type", Label: "Typ", Live: true}, recordTypes)
+			@monoField("form.name", "r-name", "Name", nameHelp, ui.A{"placeholder": nameExample})
+			@digitsField("form.ttl", "r-ttl", "TTL (Sekunden)", "Wie lange Geräte die Antwort zwischenspeichern. Standard 300.", nil)
+		</div>
+		<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4">
+			if kind == "MX" || kind == "SRV" {
+				<div class="contents" wire:key="priority">
+					@digitsField("form.priority", "r-prio", "Priorität", "Kleinere Zahl wird zuerst genutzt.", nil)
+				</div>
+			}
+			if kind == "SRV" {
+				<div class="contents" wire:key="service">
+					@digitsField("form.weight", "r-weight", "Gewicht", "Verteilung bei gleicher Priorität.", nil)
+					@digitsField("form.port", "r-port", "Port", "1 bis 65535.", ui.A{"placeholder": "389"})
+				</div>
+			}
+			<div class={ ui.When(kind == "SRV", "md:col-span-1", ui.When(kind == "MX", "md:col-span-3", "md:col-span-4")) } wire:key={ ui.When(kind == "TXT", "text", "value") }>
+				if kind == "TXT" {
+					@ui.TextArea(ui.T{Model: "form.value", ID: "r-value", Label: "Text", Help: value[0], Attrs: ui.A{"maxlength": "4000", "placeholder": value[1]}}, 3)
+				} else {
+					@monoField("form.value", "r-value", ui.When(kind == "A" || kind == "AAAA", "Adresse", "Ziel"), value[0], ui.A{"placeholder": value[1]})
+				}
+			</div>
+		</div>
+		<div class="mt-2 flex flex-col gap-1">
+			if kind == "A" || kind == "AAAA" {
+				<div class="contents" wire:key="ptr">
+					@ui.Checkbox("Rückwärtsauflösung (PTR)", "PK95 DNS beantwortet auch die Frage, welcher Name zu dieser Adresse gehört. Ein eigener PTR-Eintrag für die Adresse hat Vorrang.", ui.A{"wire:model": "form.ptr"})
+				</div>
+			}
+			<div class="contents" wire:key="active">
+				@ui.Checkbox("Aktiv", "", ui.A{"wire:model": "form.enabled"})
+			</div>
+		</div>
+	}
+}
+
+// ---- zones and forwards ----
+templ zonePanel(p *records) {
+	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto", Attrs: ui.A{"wire:key": "zones"}}) {
+		@panelHead("Zonen", "Für Namen in einer aktiven Zone antwortet PK95 DNS allein (autoritativ). Einträge ohne Zone gelten nur für genau ihren Namen, alle anderen Namen gehen weiter an die Upstreams.")
+		if len(p.zones) == 0 {
+			@noRows("Noch keine Zonen. Einzelne Einträge funktionieren auch ohne Zone.")
+		} else {
+			<table class={ topLine, tableClass }>
+				<thead class={ headClass }>
+					<tr>
+						<th class="px-4 py-2">Aktiv</th>
+						<th class="px-4 py-2">Zone</th>
+						<th class="px-4 py-2 text-right">Einträge</th>
+						<th class="hidden px-4 py-2 md:table-cell">Seriennummer</th>
+						<th class="hidden px-4 py-2 lg:table-cell">Nameserver</th>
+						<th class="hidden px-4 py-2 text-right lg:table-cell">TTL</th>
+						<th class="px-4 py-2"><span class="sr-only">Aktionen</span></th>
+					</tr>
+				</thead>
+				<tbody class={ rowsClass }>
+					for _, z := range p.zones {
+						<tr wire:key={ fmt.Sprint("zone-", z.ID) }>
+							<td class="px-4 py-3 align-top">
+								@ui.Switch(z.Enabled, z.Name+" aktiv", "", ui.A{"wire:click": fmt.Sprintf("toggleZone(%d)", z.ID)})
+							</td>
+							<td class="px-4 py-3 align-top">
+								<button type="button" wire:click={ fmt.Sprintf("showZone('%d')", z.ID) } class={ "text-left font-mono", modules.Inline } data-tip="Einträge dieser Zone zeigen">
+									@modules.Breakable(z.Name)
+								</button>
+								if publicZone(z.Name) {
+									<div class="mt-1 max-w-md text-xs text-amber-800 dark:text-amber-200">Öffentliche Domain: Namen, die hier fehlen, sind im Netz nicht erreichbar, auch wenn es sie im Internet gibt.</div>
+								}
+							</td>
+							<td class="px-4 py-3 text-right align-top tabular-nums">{ format.Count(z.Records) }</td>
+							<td class="hidden px-4 py-3 align-top font-mono text-xs md:table-cell">{ fmt.Sprint(z.Serial) }</td>
+							<td class="hidden px-4 py-3 align-top font-mono text-xs lg:table-cell">
+								@modules.Breakable(z.Primary)
+							</td>
+							<td class="hidden px-4 py-3 text-right align-top tabular-nums lg:table-cell">{ fmt.Sprint(z.TTL) }</td>
+							<td class="px-4 py-3 align-top">
+								<div class="flex justify-end gap-1">
+									@editAndDelete(fmt.Sprintf("editZone(%d)", z.ID), z.Name+" entfernen", askDeleteZone(z))
+								</div>
+							</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		}
+	}
+}
+
+// forwardPanel only shows the conditional forwarding, the settings change it.
+templ forwardPanel(p *records) {
+	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto scroll-mt-20", Attrs: ui.A{"id": "weiterleitungen", "data-forwards": true, "wire:key": "forwards"}}) {
+		@panelHead("Weiterleitungen", "Anfragen für diese Domains und ihre Subdomains beantwortet PK95 DNS nicht selbst, sondern fragt den genannten Server, etwa die Active-Directory-Domäne bei PK95 AD.") {
+			@ui.LinkButton(p.Link("settings")+"#weiterleitung", ui.B{Color: "gray", Size: "sm", Attrs: ui.A{"wire:navigate": true}}) {
+				In den Einstellungen bearbeiten
+			}
+		}
+		if len(p.forwards) == 0 {
+			@noRows("Keine Weiterleitungen.")
+		} else {
+			<table class={ topLine, tableClass }>
+				<thead class={ headClass }>
+					<tr>
+						<th class="px-4 py-2">Domain</th>
+						<th class="px-4 py-2">Server</th>
+					</tr>
+				</thead>
+				<tbody class={ rowsClass }>
+					for i, f := range p.forwards {
+						<tr wire:key={ fmt.Sprint("fwd-", i) } data-forward>
+							<td class="px-4 py-3 align-top">
+								<span class="font-mono">
+									@modules.Breakable(f.Domain)
+								</span>
+								if p.adRule.Is(f.Domain, f.Upstream) {
+									@kept("PK95 AD", "von PK95 Core für die Domäne von PK95 AD angelegt", "Von PK95 Core für die Domäne von PK95 AD angelegt", "data-forward-ad")
+								}
+							</td>
+							<td class="px-4 py-3 align-top font-mono">
+								@modules.Breakable(f.Upstream)
+							</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		}
+	}
+}
+
+// kept marks what Core keeps; spoken is for screen readers.
+templ kept(label, spoken, tip, mark string) {
+	<span class={ "ml-1 inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium", violet } data-tip={ tip } { ui.A{mark: true}... }>{ label }<span class="sr-only">: { spoken }</span></span>
+}
+
+// ---- records ----
+templ recordTable(p *records) {
+	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto", Attrs: ui.A{"wire:key": "rows"}}) {
+		<table class={ tableClass }>
+			<thead class={ headClass }>
+				<tr>
+					<th class="px-4 py-3">Aktiv</th>
+					<th class="px-4 py-3">Name</th>
+					<th class="px-4 py-3">Typ</th>
+					<th class="px-4 py-3">Wert</th>
+					<th class="hidden px-4 py-3 text-right md:table-cell">TTL</th>
+					<th class="hidden px-4 py-3 xl:table-cell">Zone</th>
+					<th class="px-4 py-3"><span class="sr-only">Aktionen</span></th>
+				</tr>
+			</thead>
+			<tbody class={ rowsClass }>
+				for _, r := range p.rows {
+					@recordRow(p, r)
+				}
+			</tbody>
+		</table>
+	}
+}
+
+templ recordRow(p *records, r record) {
+	<tr wire:key={ fmt.Sprint("rec-", r.ID) }>
+		<td class="px-4 py-3 align-top">
+			@ui.Switch(r.Enabled, r.Name+" "+r.Type+" aktiv", "", ui.A{"wire:click": fmt.Sprintf("toggle(%d)", r.ID)})
+		</td>
+		<td class="min-w-36 px-4 py-3 align-top">
+			<span class="font-mono">
+				@modules.Breakable(r.Name)
+			</span>
+			<span class="block text-xs text-gray-500 xl:hidden dark:text-gray-400">{ ui.When(r.ZoneID == 0, "", "Zone ") }{ p.zoneLabel(r.ZoneID) }</span>
+			switch p.origin(r.ID, r.ManagedBy) {
+				case "time":
+					@kept("PK95 Time", "von PK95 Core angelegt, folgt der Adresse von PK95 Time", "Von PK95 Core für PK95 Time angelegt; folgt der Adresse von PK95 Time", "data-record-time")
+				case "core":
+					@kept("von Core", "für eine ausgerollte App angelegt", "Von PK95 Core für eine ausgerollte App angelegt", "data-record-core")
+			}
+		</td>
+		<td class="whitespace-nowrap px-4 py-3 align-top">
+			<span class="inline-flex items-center rounded bg-gray-100 px-1.5 py-0.5 font-mono text-xs font-medium text-gray-800 dark:bg-gray-700 dark:text-gray-100">{ r.Type }</span>
+			if r.PTR {
+				<span class="inline-flex items-center rounded bg-cerulean-100 px-1.5 py-0.5 text-xs font-medium text-cerulean-800 dark:bg-cerulean-900 dark:text-cerulean-100" data-tip="Rückwärtsauflösung eingeschaltet">+PTR<span class="sr-only">: Rückwärtsauflösung eingeschaltet</span></span>
+			}
+		</td>
+		<td class="min-w-48 max-w-md px-4 py-3 align-top font-mono">
+			if r.Type == "TXT" {
+				<span class="line-clamp-3 whitespace-pre-wrap break-words text-xs" data-tip={ r.Value }>{ r.Value }</span>
+			} else {
+				<span>
+					@modules.Breakable(r.Value)
+				</span>
+			}
+			if chips := r.chips(); len(chips) > 0 {
+				<span class="mt-1 flex flex-wrap gap-1 font-sans">
+					for _, chip := range chips {
+						<span class="whitespace-nowrap rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-700 dark:bg-gray-700 dark:text-gray-200">{ chip }</span>
+					}
+				</span>
+			}
+		</td>
+		<td class="hidden px-4 py-3 text-right align-top tabular-nums md:table-cell">{ fmt.Sprint(r.TTL) }</td>
+		<td class="hidden px-4 py-3 align-top text-xs text-gray-600 xl:table-cell dark:text-gray-300">
+			@modules.Breakable(p.zoneLabel(r.ZoneID))
+		</td>
+		<td class="px-4 py-3 align-top">
+			<div class="flex justify-end gap-1">
+				@editAndDelete(fmt.Sprintf("edit(%d)", r.ID), r.Name+" "+r.Type+" löschen", p.askDelete(r))
+			</div>
+		</td>
+	</tr>
+}

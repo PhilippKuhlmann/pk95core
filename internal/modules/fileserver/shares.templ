@@ -1,0 +1,406 @@
+package fileserver
+
+import (
+	"cmp"
+	"fmt"
+	"pk95core/internal/format"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+	"strings"
+)
+
+templ sharesView(p *shares) {
+	<div>
+		@ui.Header(p.Env, ui.H{Title: "Freigaben", Logo: p.App, Actions: createShare(p),
+			Sub: ui.Text("Ordner auf dem Dateiserver, die Windows-Rechner als Netzlaufwerk verbinden. Rechte vergibst du über Gruppen von PK95 AD.")})
+		@state(&p.page)
+		if p.Editing != "" {
+			@shareModal(p)
+		}
+		if p.Deleting != "" {
+			@deleteModal(p)
+		}
+		if p.Snapshots != "" {
+			@snapshotModal(p)
+		}
+		if len(p.items) > 0 {
+			@shareCards(p)
+			@shareTable(p)
+		} else if !p.notReady && p.failed == nil {
+			@ui.Empty("Noch keine Freigaben.")
+		}
+	</div>
+}
+
+templ createShare(p *shares) {
+	if !p.notReady && p.Editing == "" {
+		@modules.New("Freigabe anlegen", "create")
+	}
+}
+
+// ---- form --------------------------------------------------------------------------------------
+
+const note = "mt-1 text-xs text-gray-500 dark:text-gray-400"
+
+templ shareModal(p *shares) {
+	{{ isNew := p.Editing == newShare }}
+	@ui.Modal(ui.M{Key: "share-form", Submit: "save", Size: "2xl", SaveLabel: ui.When(isNew, "Anlegen", "Speichern"), Title: ui.When(isNew, "Freigabe anlegen", "Freigabe "+p.Name)}) {
+		<div class="mt-2 grid grid-cols-1 gap-4 md:grid-cols-2">
+			if isNew {
+				@ui.TextField(ui.T{Model: "form.name", ID: "sh-name", Label: "Name", Required: true, Attrs: ui.A{"maxlength": "80", "placeholder": "Projekte"},
+					Help: "Lässt sich später nicht ändern. Endet der Name mit $, ist die Freigabe im Explorer versteckt."})
+			}
+			@ui.TextField(ui.T{Model: "form.description", ID: "sh-desc", Label: "Beschreibung", Class: ui.When(isNew, "", "md:col-span-2"), Attrs: ui.A{"maxlength": "256"}})
+			if p.CanAdopt {
+				@ui.Callout(ui.Note{Title: "Der Ordner existiert bereits", Warn: true, Class: "md:col-span-2", Attrs: ui.A{"data-adopt": true, "wire:key": "adopt"},
+					Actions: ui.Button(ui.B{Type: "button", Size: "sm", Label: "Übernehmen", Attrs: ui.A{"wire:click": "adopt"}})}) {
+					Von einer gelöschten Freigabe mit diesem Namen sind die Daten noch da. Übernehmen behält die Dateien, den Papierkorb, die Vorgängerversionen und die Rechte im Ordner.
+				}
+			}
+			<div class="flex flex-col gap-1 md:col-span-2" wire:key="visible">
+				@ui.Checkbox("Freigabe aktiv", "Ausgeschaltet bleibt der Ordner erhalten, ist aber nicht erreichbar.", ui.A{"wire:model": "form.enabled"})
+				@ui.Checkbox("Nur sichtbar, was man lesen darf", "Ordner und Dateien ohne Leserecht blendet der Explorer aus (Access-based Enumeration).", ui.A{"wire:model": "form.abe"})
+			</div>
+		</div>
+		@permissions(p, isNew)
+		@recycle()
+		@versions(p)
+		@quota()
+	}
+}
+
+templ permissions(p *shares, isNew bool) {
+	@ui.Section("Berechtigungen", false)
+	<p class={ note }>Gruppen aus PK95 AD und ihr Zugriff auf die Freigabe. Ändern = lesen, schreiben und löschen; Vollzugriff darf zusätzlich Rechte ändern.</p>
+	if p.groupHint != "" {
+		<p class="mt-1 text-xs text-amber-800 dark:text-amber-300" data-group-hint wire:key="group-hint">{ p.groupHint }</p>
+	}
+	<div class="mt-2 space-y-2" data-permissions wire:key="permissions">
+		for i := range p.Form.Permissions {
+			{{ row := fmt.Sprintf("form.permissions.%d", i) }}
+			<div class="flex flex-wrap items-start gap-2" wire:key={ fmt.Sprint("perm-", i) }>
+				<div class="min-w-48 flex-1">
+					@ui.Combobox(ui.C{Model: row + ".sid", Label: fmt.Sprint("Gruppe ", i+1), Options: p.groups, Find: true, Placeholder: "Gruppe wählen …", Attrs: ui.A{"wire:model": row + ".sid"}})
+					@ui.FieldError(row+".sid", "", false)
+				</div>
+				<div class="w-40">
+					@ui.Select(ui.In{Field: row + ".access", Attrs: ui.A{"wire:model": row + ".access", "aria-label": "Zugriff"}}) {
+						for _, o := range access {
+							<option value={ o.Value }>{ o.Label }</option>
+						}
+					}
+					@ui.FieldError(row+".access", "", false)
+				</div>
+				@ui.IconButton(ui.IB{Title: "Zeile entfernen", Icon: "trash", Tone: "red", Attrs: ui.A{"wire:click": fmt.Sprintf("removePermission(%d)", i)}})
+			</div>
+		}
+		@ui.FieldError("form.permissions", "", false)
+		@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Attrs: ui.A{"wire:click": "addPermission"}}) {
+			@ui.Icon(ui.I{Name: "plus", Class: "h-4 w-4", Stroke: "2.2"})
+			Gruppe hinzufügen
+		}
+	</div>
+	if len(p.Fixed) > 0 {
+		<ul class="mt-3 space-y-1 text-xs text-gray-600 dark:text-gray-300" data-fixed-permissions wire:key="fixed">
+			for _, r := range p.Fixed {
+				<li class="inline-flex w-full items-center gap-1.5">
+					@ui.Icon(ui.I{Name: "lock", Class: "h-3 w-3"})
+					{ cmp.Or(r.Name, r.SID) + ": " + ui.LabelOf(access, r.Access) }
+					<span class="text-gray-400">(immer)</span>
+				</li>
+			}
+		</ul>
+	}
+	if !isNew {
+		<div class="mt-2" wire:key="propagate">
+			@ui.Checkbox("Auch auf alle Unterordner übertragen", "Setzt die geerbten Rechte darunter neu (läuft im Hintergrund). Eigene Rechte einzelner Ordner bleiben.", ui.A{"wire:model": "form.propagate"})
+		</div>
+	}
+}
+
+templ recycle() {
+	@ui.Section("Papierkorb", false)
+	<div class="mt-2 grid grid-cols-1 gap-4 md:grid-cols-3">
+		<div class="md:col-span-3">
+			@ui.Checkbox("Gelöschte Dateien in den Papierkorb", "", ui.A{"wire:model": "form.recycle.enabled"})
+		</div>
+		@ui.TextField(ui.T{Model: "form.recycle.keep_days", ID: "sh-keep", Label: "Aufbewahren", Help: "Tage, 1 bis 365", Type: "number", Attrs: ui.A{"min": "1", "max": "365"}})
+		@ui.TextField(ui.T{Model: "form.recycle.max_file_mb", ID: "sh-max", Label: "Größte Datei", Help: "MB, 0 = ohne Grenze", Type: "number", Attrs: ui.A{"min": "0"}})
+		@ui.TextField(ui.T{Model: "form.recycle.exclude", ID: "sh-excl", Label: "Nicht aufheben", Help: "Muster, durch Komma getrennt", Mono: true})
+	</div>
+}
+
+templ versions(p *shares) {
+	@ui.Section("Vorgängerversionen", false)
+	<p class={ note } data-snapshot-note>
+		Vorgängerversionen brauchen etwa das Doppelte an Platz.
+		if p.Estimate > 0 {
+			Für diese Freigabe rechnet PK95 File mit etwa { format.Size(p.Estimate) } zusätzlich.
+		}
+		Benutzer holen ältere Stände selbst zurück: Explorer → Eigenschaften → Vorgängerversionen.
+	</p>
+	<div class="mt-2 grid grid-cols-1 gap-4 md:grid-cols-3">
+		<div class="md:col-span-3">
+			@ui.Checkbox("Vorgängerversionen anlegen", "", ui.A{"wire:model": "form.snapshots.enabled"})
+		</div>
+		@ui.TextField(ui.T{Model: "form.snapshots.times", ID: "sh-times", Label: "Uhrzeiten", Help: "HH:MM, durch Komma getrennt", Mono: true, Class: "md:col-span-2", Attrs: ui.A{"placeholder": "07:00, 12:00, 17:00"}})
+		@ui.Field(ui.F{Label: "Tage", Field: "form.snapshots.weekdays"}) {
+			<div class="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+				for _, d := range weekdays {
+					<label class="inline-flex items-center gap-1 text-sm text-gray-700 dark:text-gray-300">
+						<input type="checkbox" value={ d.Value } wire:model="form.snapshots.weekdays" class="rounded border-gray-300 text-cerulean-600 focus:ring-cerulean-500 dark:border-gray-600 dark:bg-gray-700"/>
+						{ d.Label }
+					</label>
+				}
+			</div>
+		}
+		@ui.TextField(ui.T{Model: "form.snapshots.keep.recent", ID: "sh-recent", Label: "Letzte behalten", Help: "1 bis 100", Type: "number", Attrs: ui.A{"min": "1"}})
+		@ui.TextField(ui.T{Model: "form.snapshots.keep.daily", ID: "sh-daily", Label: "Tägliche behalten", Help: "Tage, 0 bis 365", Type: "number", Attrs: ui.A{"min": "0"}})
+		@ui.TextField(ui.T{Model: "form.snapshots.keep.weekly", ID: "sh-weekly", Label: "Wöchentliche behalten", Help: "Wochen, 0 bis 104", Type: "number", Attrs: ui.A{"min": "0"}})
+	</div>
+}
+
+templ quota() {
+	@ui.Section("Kontingent (Warnung)", false)
+	<p class={ note }>Kein hartes Limit: Der Explorer zeigt die Freigabe mit dieser Größe, PK95 File warnt ab dem Schwellwert. Viele kleine Dateien kommen trotzdem durch.</p>
+	<div class="mt-2 grid grid-cols-1 gap-4 md:grid-cols-3">
+		@ui.TextField(ui.T{Model: "form.soft_quota.size_gb", ID: "sh-quota", Label: "Größe", Help: "GB, leer = kein Kontingent", Attrs: ui.A{"inputmode": "decimal", "placeholder": "100"}})
+		@ui.TextField(ui.T{Model: "form.soft_quota.warn_percent", ID: "sh-warn", Label: "Warnen ab", Help: "Prozent, 50 bis 99", Type: "number", Attrs: ui.A{"min": "50", "max": "99"}})
+		<div class="md:col-span-3">
+			@ui.Checkbox("Bei Überschreitung schreibgeschützt schalten",
+				"Erst die nächste Prüfung der Belegung schaltet um, bis dahin kann die Freigabe weiter wachsen. Danach können Benutzer auch nichts mehr löschen.",
+				ui.A{"wire:model": "form.soft_quota.lock_when_exceeded"})
+		</div>
+	</div>
+}
+
+templ deleteModal(p *shares) {
+	@ui.Modal(ui.M{Key: "share-delete", Submit: "deleteShare", Size: "md", Title: "Freigabe " + p.Deleting + " löschen", SaveLabel: ui.When(p.WithData, "Mit allen Daten löschen", "Freigabe entfernen")}) {
+		<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
+			Die Freigabe verschwindet vom Dateiserver, verbundene Laufwerke funktionieren nicht mehr. Ohne Häkchen bleiben der Ordner,
+			sein Papierkorb und die Vorgängerversionen erhalten; eine neue Freigabe mit diesem Namen kann sie übernehmen.
+		</p>
+		<div class="mt-3">
+			@ui.Checkbox("Auch alle Daten löschen", "Ordner, Papierkorb und Vorgängerversionen. Das lässt sich nicht rückgängig machen.", ui.A{"wire:model.live": "deleteData"})
+		</div>
+		if p.WithData {
+			@ui.TextField(ui.T{Model: "deleteConfirm", ID: "sh-del", Label: "Zum Bestätigen den Namen der Freigabe eintippen", Class: "mt-3", Mono: true, Attrs: ui.A{"autocomplete": "off"}})
+		}
+	}
+}
+
+// ---- snapshots ---------------------------------------------------------------------------------
+templ snapshotModal(p *shares) {
+	@ui.Modal(ui.M{Key: "share-snapshots", Title: "Vorgängerversionen von " + p.Snapshots}) {
+		<div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+			<p class="text-sm text-gray-600 dark:text-gray-300" data-restore-hint>
+				Wiederherstellen über Windows-Explorer → Vorgängerversionen
+				<span class="text-gray-500 dark:text-gray-400">(Rechtsklick auf die Datei oder den Ordner → Eigenschaften).</span>
+			</p>
+			if !p.versions.byHost() {
+				@ui.Button(ui.B{Type: "button", Size: "sm", Label: "Jetzt sichern", Attrs: ui.A{"wire:click": "snapshotNow", "wire:loading.attr": "disabled", "wire:target": "snapshotNow", "data-snapshot-now": true}})
+			}
+		</div>
+		if p.versions.byHost() {
+			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Die Snapshots verwaltet der Proxmox-Host.</p>
+		}
+		if p.versionsFailed != nil {
+			<p class="mt-3 text-sm text-amber-800 dark:text-amber-300">{ p.versionsFailed.Text }</p>
+		} else if len(p.versions.Items) == 0 {
+			<p class="mt-3 text-sm text-gray-500 dark:text-gray-400">Noch keine Vorgängerversionen.</p>
+		} else {
+			@snapshotTable(p)
+		}
+	}
+}
+
+templ snapshotTable(p *shares) {
+	<div class="relative mt-3 overflow-x-auto" wire:key="snapshots">
+		<table class="w-full text-left text-sm" data-snapshots>
+			<thead class={ headClass }>
+				<tr>
+					<th class="px-2 py-2">Stand</th>
+					<th class="hidden px-2 py-2 sm:table-cell">Dateien</th>
+					<th class="px-2 py-2">Eigener Platz</th>
+					<th class="hidden px-2 py-2 md:table-cell">Behalten als</th>
+					<th class="px-2 py-2"><span class="sr-only">Aktionen</span></th>
+				</tr>
+			</thead>
+			<tbody class={ rowsClass }>
+				for _, s := range p.versions.Items {
+					<tr wire:key={ "snap-" + s.ID }>
+						<td class="px-2 py-2 align-top">
+							{ modules.When(s.Created) }
+							if s.Manual {
+								@ui.Tag("von Hand", "gray", nil)
+							}
+						</td>
+						<td class="hidden px-2 py-2 align-top tabular-nums sm:table-cell">{ format.Count(s.Files) }</td>
+						<td class="px-2 py-2 align-top tabular-nums">{ format.Size(s.Bytes) }</td>
+						<td class="hidden px-2 py-2 align-top text-gray-600 md:table-cell dark:text-gray-300">{ keptAs(s.KeptBy) }</td>
+						<td class="px-2 py-2 text-right align-top">
+							if !p.versions.byHost() {
+								@ui.IconButton(ui.IB{Title: "Vorgängerversion löschen", Icon: "trash", Tone: "red", Attrs: ui.Ask(ui.Q{Title: "Vorgängerversion löschen?", Button: "Löschen",
+									Text: "Der Stand vom " + modules.When(s.Created) + " wird gelöscht.", OK: "$wire.deleteSnapshot(" + ui.JS(s.ID) + ")"})})
+							}
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}
+
+func keptAs(rules []string) string {
+	words := make([]string, len(rules))
+	for i, r := range rules {
+		words[i] = ui.LabelOf(keptBy, r)
+	}
+	return cmp.Or(strings.Join(words, ", "), "–")
+}
+
+// ---- list --------------------------------------------------------------------------------------
+
+const (
+	nameClass  = "text-left font-DINPro-bold text-cerulean-700 hover:underline dark:text-cerulean-300"
+	smallLabel = "text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400"
+)
+
+// shareCards is the list on a narrow screen.
+templ shareCards(p *shares) {
+	<div class="m-3 space-y-3 md:hidden" data-share-cards wire:key="cards">
+		for _, s := range p.items {
+			{{ st := s.state() }}
+			@ui.Panel(ui.P{Flat: true, Class: "p-4", Attrs: ui.A{"wire:key": "share-card-" + s.Name, "data-share-card": s.Name}}) {
+				<div class="flex items-start justify-between gap-2">
+					<div class="min-w-0">
+						<button type="button" wire:click={ "edit(" + ui.JS(s.Name) + ")" } class={ nameClass, "break-all" }>{ s.Name }</button>
+						@about(&s)
+					</div>
+					<span class="shrink-0">
+						@ui.Tag(st.Label, st.Tone, nil)
+					</span>
+				</div>
+				if s.orphans() != "" {
+					<p class="mt-1 text-xs text-amber-800 dark:text-amber-300">{ s.orphans() }</p>
+				}
+				<dl class="mt-3 space-y-2 text-sm text-gray-900 dark:text-gray-100">
+					<div>
+						<dt class={ smallLabel }>Pfad</dt>
+						<dd>
+							@ui.Copy(s.UNC, "", "font-mono text-xs")
+						</dd>
+					</div>
+					<div>
+						<dt class={ smallLabel }>Rechte</dt>
+						<dd class="text-gray-700 dark:text-gray-300" data-rights>{ s.rights() }</dd>
+					</div>
+					<div>
+						<dt class={ smallLabel }>Belegung</dt>
+						<dd>
+							@usage(&s)
+						</dd>
+					</div>
+				</dl>
+				<div class="mt-3 border-t border-gray-100 pt-2 dark:border-gray-700">
+					@shareButtons(p, &s)
+				</div>
+			}
+		}
+	</div>
+}
+
+templ shareTable(p *shares) {
+	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 hidden overflow-x-auto md:block", Attrs: ui.A{"wire:key": "table"}}) {
+		<table class={ tableClass } data-shares>
+			<thead class={ headClass }>
+				<tr>
+					<th class="px-4 py-3">Name</th>
+					<th class="hidden px-4 py-3 xl:table-cell">Pfad</th>
+					<th class="hidden px-4 py-3 xl:table-cell">Rechte</th>
+					<th class="px-4 py-3">Status</th>
+					<th class="px-4 py-3">Belegung</th>
+					<th class="px-4 py-3"><span class="sr-only">Aktionen</span></th>
+				</tr>
+			</thead>
+			<tbody class={ rowsClass }>
+				for _, s := range p.items {
+					{{ st := s.state() }}
+					<tr wire:key={ "share-" + s.Name } data-share={ s.Name }>
+						<td class="min-w-48 px-4 py-3 align-top">
+							<button type="button" wire:click={ "edit(" + ui.JS(s.Name) + ")" } class={ nameClass }>{ s.Name }</button>
+							@about(&s)
+							if s.orphans() != "" {
+								<span class="block text-xs text-amber-800 dark:text-amber-300">{ s.orphans() }</span>
+							}
+							<span class="mt-1 block xl:hidden">
+								@ui.Copy(s.UNC, "", "font-mono text-xs text-gray-600 dark:text-gray-300")
+							</span>
+						</td>
+						<td class="hidden px-4 py-3 align-top xl:table-cell">
+							@ui.Copy(s.UNC, "", "font-mono text-xs")
+						</td>
+						<td class="hidden max-w-64 px-4 py-3 align-top text-xs text-gray-700 xl:table-cell dark:text-gray-300">{ s.rights() }</td>
+						<td class="px-4 py-3 align-top">
+							@ui.Tag(st.Label, st.Tone, ui.A{"data-status": s.Status})
+						</td>
+						<td class="min-w-36 px-4 py-3 align-top">
+							@usage(&s)
+						</td>
+						<td class="px-4 py-3 align-top">
+							@shareButtons(p, &s)
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	}
+}
+
+templ about(s *share) {
+	if s.Hidden {
+		<span class="ml-1">
+			@ui.Tag("versteckt", "gray", nil)
+		</span>
+	}
+	if s.Description != "" {
+		<span class="block text-xs text-gray-500 dark:text-gray-400">{ s.Description }</span>
+	}
+}
+
+// fill is the color of the bar for a full quota.
+func fill(tone string) string {
+	switch tone {
+	case "rose":
+		return "bg-rose-500"
+	case "amber":
+		return "bg-amber-500"
+	}
+	return "bg-cerulean-500"
+}
+
+templ usage(s *share) {
+	<div class="text-sm tabular-nums">
+		{ format.Size(s.Usage.Bytes) }
+		if s.Quota.Bytes > 0 {
+			<span class="text-gray-500 dark:text-gray-400">von { format.Size(s.Quota.Bytes) }</span>
+		}
+	</div>
+	if percent := s.used(); percent >= 0 {
+		<div class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700" role="img" aria-label={ fmt.Sprint(percent, " % des Kontingents") }>
+			<div class={ "h-full rounded-full", fill(s.state().Tone) } style={ fmt.Sprintf("width: %d%%", percent) }></div>
+		</div>
+	}
+}
+
+templ shareButtons(p *shares, s *share) {
+	{{ name := ui.JS(s.Name) }}
+	<div class="flex justify-end gap-1">
+		if p.adRuns {
+			@ui.IconButton(ui.IB{Title: "Als Netzlaufwerk verteilen", Icon: "link", Tone: "gray", Href: s.driveLink(), Attrs: ui.A{"data-drive-map": true}})
+		}
+		@ui.IconButton(ui.IB{Title: "Vorgängerversionen", Icon: "clock", Tone: "gray", Attrs: ui.A{"wire:click": "openSnapshots(" + name + ")"}})
+		@ui.IconButton(ui.IB{Title: "Bearbeiten", Icon: "pencil", Tone: "gray", Attrs: ui.A{"wire:click": "edit(" + name + ")"}})
+		@ui.IconButton(ui.IB{Title: s.Name + " löschen", Icon: "trash", Tone: "red", Attrs: ui.A{"wire:click": "confirmDelete(" + name + ")"}})
+	</div>
+}

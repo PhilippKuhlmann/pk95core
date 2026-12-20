@@ -1,0 +1,484 @@
+package web
+
+import (
+	"pk95core/internal/apps"
+	"pk95core/internal/format"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+	"pk95core/internal/version"
+	"strconv"
+	"strings"
+	"time"
+)
+
+templ appsSkeleton(env *ui.Env) {
+	@ui.Skeleton("") {
+		@ui.SkHeader(env, "", "Apps", 1, 0, "")
+		@ui.SkTiles(3, "grid-cols-3", "h-[3.75rem]")
+		@ui.SkPanel("h-28")
+		@ui.SkCards(6, "h-52", "md:grid-cols-2 2xl:grid-cols-3")
+	}
+}
+
+const (
+	sectionTitle = "mx-3 mt-6 mb-1 flex items-baseline gap-2 text-lg font-CoconPro text-gray-900 dark:text-gray-100"
+	sectionCount = "font-sans text-sm text-gray-400 dark:text-gray-500"
+	cardGrid     = "m-3 grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3"
+	detailList   = "grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg bg-gray-50 px-3 py-2 text-xs dark:bg-gray-900/40"
+	detailName   = "text-gray-500 dark:text-gray-400"
+	detailValue  = "min-w-0 break-words text-gray-800 dark:text-gray-200"
+	updateLine   = "flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg bg-amber-50 px-3 py-2 ring-1 ring-amber-200 ring-inset dark:bg-amber-900/20 dark:ring-amber-800/60"
+	updateTitle  = "flex items-center gap-1.5 font-DINPro-bold text-amber-900 dark:text-amber-100"
+	updateText   = "text-xs text-amber-800/80 dark:text-amber-200/80"
+)
+
+func stepState(state string) (label, dot string) {
+	switch state {
+	case "running":
+		return "läuft", "animate-pulse bg-cerulean-500"
+	case "done":
+		return "fertig", "bg-green-500"
+	case "failed":
+		return "fehlgeschlagen", "bg-rose-500"
+	}
+	return "wartet", "bg-gray-300 dark:bg-gray-600"
+}
+
+func counted(text string, n int, run *apps.Run) string {
+	if n > 0 && run == nil {
+		return text + " (" + strconv.Itoa(n) + ")"
+	}
+	return text
+}
+
+func runTitle(run *apps.Run) string {
+	if run.Automatic {
+		return "Automatische Updates laufen"
+	}
+	return "Alle Updates laufen"
+}
+
+// figure is a tile of the row on top; tone "" = blue, "green", "amber", "gray".
+templ figure(key, label, icon string, value int, tone string) {
+	{{
+	look := "bg-cerulean-50 text-cerulean-600 dark:bg-gray-700 dark:text-cerulean-400"
+	switch tone {
+	case "green":
+		look = "bg-green-50 text-green-600 dark:bg-gray-700 dark:text-green-400"
+	case "amber":
+		look = "bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-300"
+	case "gray":
+		look = "bg-gray-50 text-gray-500 dark:bg-gray-700 dark:text-gray-400"
+	}
+	}}
+	<div
+		class={ "flex min-w-0 items-center gap-2.5 rounded-xl border border-gray-200 bg-white px-3 py-2.5 shadow-xs dark:border-gray-700 dark:bg-gray-800",
+			templ.KV("border-amber-300! dark:border-amber-700/60!", tone == "amber") }
+		data-figure={ key }
+	>
+		<span class={ "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg max-sm:hidden", look }>
+			@ui.Icon(ui.I{Name: icon, Class: "h-4 w-4", Stroke: "1.8"})
+		</span>
+		<span class="flex min-w-0 flex-col">
+			<span class="text-xl font-bold leading-none text-chathams-blue-800 dark:text-gray-100">{ strconv.Itoa(value) }</span>
+			<span class="mt-1 text-xs leading-tight break-words hyphens-auto text-gray-500 dark:text-gray-400" data-figure-label>{ label }</span>
+		</span>
+	</div>
+}
+
+templ searchUpdates(action string) {
+	@ui.Button(ui.B{Type: "button", Color: "gray", Attrs: ui.A{"wire:click": action, "wire:loading.attr": "disabled", "wire:target": action}}) {
+		@ui.Icon(ui.I{Name: "refresh", Class: "h-4 w-4", Stroke: "2", Attrs: ui.A{"wire:loading.class": "animate-spin", "wire:target": action}})
+		Nach Updates suchen
+	}
+}
+
+const updateAllText = "Core aktualisiert die Apps nacheinander, jede mit Sicherung vorher und Rückkehr zur vorigen Version, wenn sie danach nicht startet. PK95 Core kommt zuletzt, dann ist die Oberfläche etwa eine Minute nicht erreichbar."
+
+templ appsView(p *appsPage) {
+	{{
+	updatesTone := "gray"
+	if p.updates > 0 {
+		updatesTone = "amber"
+	}
+	}}
+	<div
+		if p.polling {
+			wire:poll.3s="poll"
+		}
+	>
+		@ui.Header(p.server.env, ui.H{Title: "Apps", Sub: ui.Text("PK95 Core und die Apps aus dem Katalog. Aktivierte Apps laufen als eigene Container im Core-LXC und erscheinen in der Seitenleiste.")})
+		<div class="m-3 grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center" data-app-figures>
+			@ui.Loading("checkAll", "grid min-w-0 grid-cols-3 gap-2 sm:gap-3", true, nil) {
+				@figure("installed", "installiert", "apps", len(p.mine), "")
+				@figure("running", "laufen", "play", p.running, "green")
+				@figure("updates", "Updates verfügbar", "rocket", p.updates, updatesTone)
+			}
+			if p.docker {
+				<div class="flex flex-wrap items-center justify-end gap-2 max-sm:*:w-full">
+					@searchUpdates("checkAll")
+					@ui.Button(ui.B{Type: "button", Attrs: ui.With(ui.Ask(ui.Q{Title: "Alle aktualisieren?", Text: updateAllText, Button: "Alle aktualisieren", Blue: true, OK: "$wire.updateAll()"}),
+						ui.A{"disabled": p.updates == 0 || p.run != nil})}) {
+						@ui.Icon(ui.I{Name: "rocket", Class: "h-4 w-4", Stroke: "2"})
+						{ counted("Alle aktualisieren", p.updates, p.run) }
+					}
+				</div>
+			}
+		</div>
+		if p.run != nil {
+			@ui.Callout(ui.Note{Title: runTitle(p.run), Class: "m-3", Attrs: ui.A{"data-update-run": true, "wire:key": "run"}}) {
+				Eins nach dem anderen, PK95 Core zuletzt. Du kannst die Seite verlassen, Core macht im Hintergrund weiter.
+				<ol class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+					for i, step := range p.progress {
+						{{ state, dot := stepState(step.State) }}
+						<li class="inline-flex items-center gap-1.5">
+							<span class={ "h-2 w-2 rounded-full", dot } aria-hidden="true"></span>
+							<span class="font-medium">{ strconv.Itoa(i + 1) }. { step.Name }</span><span>{ state }</span>
+						</li>
+					}
+				</ol>
+			}
+		} else if p.last != nil {
+			@ui.Callout(ui.Note{Title: p.last.Title, Warn: !p.last.OK, Class: "m-3", Attrs: ui.A{"wire:key": "last-run"}}) {
+				<span class="whitespace-pre-line">{ p.last.Body }</span>
+			}
+		}
+		if !p.docker {
+			@ui.Callout(ui.Note{Title: "Docker ist nicht erreichbar", Warn: true, Class: "m-3", Attrs: ui.A{"wire:key": "no-docker"}}) {
+				Ohne Zugriff auf den Docker-Socket ({ p.server.cfg.DockerSocket }) kann Core keine Apps starten.
+			}
+		}
+		<div class="m-3" wire:key="core">
+			@coreCard(p)
+		</div>
+		if len(p.mine) > 0 {
+			<h2 class={ sectionTitle } wire:key="mine-title">Installiert <span class={ sectionCount }>{ strconv.Itoa(len(p.mine)) }</span></h2>
+			@ui.Loading("activate, start, stop, restart, updateApp", cardGrid, false, ui.A{"data-installed-apps": true, "wire:key": "mine"}) {
+				for _, a := range p.mine {
+					@installedCard(p, a)
+				}
+			}
+		}
+		if len(p.more) > 0 {
+			<h2 class={ sectionTitle } wire:key="more-title">Verfügbar <span class={ sectionCount }>{ strconv.Itoa(len(p.more)) }</span></h2>
+			@ui.Loading("activate", cardGrid, false, ui.A{"data-available-apps": true, "wire:key": "more"}) {
+				for _, def := range p.more {
+					@ui.Panel(ui.P{Class: "flex items-start gap-3", Attrs: ui.A{"wire:key": "more-" + def.ID, "data-app-card": def.ID}}) {
+						@ui.AppLogo(p.server.env, def.ID, 40, "")
+						<div class="flex min-w-0 flex-1 flex-col self-stretch">
+							<div class="flex flex-wrap items-center gap-2">
+								<span class="text-base font-CoconPro text-gray-900 dark:text-gray-100">{ def.Name }</span>
+								if def.HostNetwork {
+									<span class="rounded bg-gray-100 px-1.5 py-0.5 text-[11px] text-gray-600 dark:bg-gray-700 dark:text-gray-300" data-tip="Nutzt das Netz des LXC direkt, z. B. für die Ports 80 und 443.">Host-Netz</span>
+								}
+							</div>
+							<p class="mt-0.5 text-sm text-gray-600 dark:text-gray-300">{ def.Summary }</p>
+							<div class="mt-auto flex justify-end pt-3">
+								@ui.Button(ui.B{Type: "button", Size: "sm", Attrs: ui.A{"wire:click": "activate('" + def.ID + "')", "wire:loading.attr": "disabled", "disabled": !p.docker}}) {
+									@ui.Icon(ui.I{Name: "download", Class: "h-4 w-4", Stroke: "2"})
+									Installieren
+								}
+							</div>
+						</div>
+					}
+				}
+			}
+		}
+		if !p.catalogIsFilled {
+			@ui.Empty("Der Katalog ist leer. Apps liegen als catalog/<id>.yaml vor.")
+		}
+	</div>
+}
+
+const detailsOpen = "details && 'border-cerulean-300! bg-cerulean-50! text-cerulean-700! dark:border-cerulean-700! dark:bg-cerulean-900/30! dark:text-cerulean-300!'"
+
+// detailsButton folds the technical part of a card out.
+templ detailsButton() {
+	@ui.IconButton(ui.IB{Title: "Details", Icon: "info", Stroke: "1.8", Tone: "gray", Attrs: ui.A{"x-on:click": "details = ! details", "x-bind:aria-expanded": "details", "x-bind:class": detailsOpen}})
+}
+
+templ detail(name string, mono bool) {
+	<dt class={ detailName }>{ name }</dt>
+	<dd class={ detailValue, templ.KV("font-mono", mono) }>
+		{ children... }
+	</dd>
+}
+
+// installedVersion of an app in words: its version, or the tag it was started from.
+func installedVersion(a *apps.App) string {
+	if a.Version != "" {
+		return "Version " + version.Bare(a.Version)
+	}
+	return "„" + a.Tag + "“"
+}
+
+func cardStatus(a *apps.App) string {
+	if a.Status == apps.Installing && a.Version != "" {
+		return "updating" // it has run before
+	}
+	return a.Status
+}
+
+func network(host bool) string {
+	if host {
+		return "Host-Netz des LXC"
+	}
+	return "pk95 (intern)"
+}
+
+func policyLabel(key string) string {
+	for _, p := range apps.Policies {
+		if p.Key == key {
+			return p.Label
+		}
+	}
+	return key
+}
+
+func shortID(id string) string {
+	if id == "" {
+		return "–"
+	}
+	return id[:min(12, len(id))]
+}
+
+const updateAppText = "Core sichert die Daten, lädt das neue Image und startet die App neu. Klappt die Funktionsprüfung nicht, kehrt Core zur vorigen Version zurück."
+
+templ installedCard(p *appsPage, a appCard) {
+	{{
+	call := func(action string) ui.A { return ui.A{"wire:click": action + "('" + a.AppID + "')"} }
+	idle := !a.Transitional() || a.Status == apps.Starting
+	up := a.Status == apps.Running || a.Status == apps.Unhealthy || a.Status == apps.Starting
+	}}
+	@ui.Panel(ui.P{Class: "flex flex-col", Attrs: ui.A{"wire:key": "app-" + a.AppID, "data-app-card": a.AppID, "x-data": "{ details: false }"}}) {
+		<div class="flex items-start gap-3">
+			@ui.AppLogo(p.server.env, a.AppID, 44, "")
+			<div class="min-w-0 flex-1">
+				<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+					<a href={ templ.URL(modules.Link(a.AppID, "")) } wire:navigate class="truncate text-lg font-CoconPro leading-tight text-gray-900 hover:text-cerulean-600 dark:text-gray-100 dark:hover:text-cerulean-400">{ a.def.Name }</a>
+					@ui.Pill(cardStatus(a.App), "")
+				</div>
+				<div class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">{ installedVersion(a.App) }</div>
+			</div>
+		</div>
+		<p class="mt-3 line-clamp-2 text-sm text-gray-600 dark:text-gray-300">{ a.def.Summary }</p>
+		if a.Step != "" {
+			<div class="mt-3 flex items-center gap-2 text-sm text-cerulean-700 dark:text-cerulean-300" wire:key="step">
+				<span class="h-2 w-2 shrink-0 animate-pulse rounded-full bg-cerulean-500" aria-hidden="true"></span>{ a.Step } …
+			</div>
+		} else if a.Available != "" && !a.Transitional() {
+			{{ from, to := apps.Change(a.App) }}
+			<div class={ "mt-3 text-sm", updateLine } wire:key="update" data-update-badge>
+				<div class="min-w-0">
+					<div class={ updateTitle }>
+						@ui.Icon(ui.I{Name: "sparkles", Class: "h-4 w-4 shrink-0", Stroke: "1.8"})
+						Update auf { strings.TrimPrefix(to, "Version ") } verfügbar
+					</div>
+					<div class={ updateText }>installiert { from } → neu { to }</div>
+				</div>
+				if p.run == nil {
+					@ui.Button(ui.B{Type: "button", Size: "sm", Label: "Aktualisieren", Attrs: ui.Ask(ui.Q{Title: a.def.Name + " aktualisieren?", Text: updateAppText, Button: "Aktualisieren", Blue: true, OK: "$wire.updateApp('" + a.AppID + "')"})})
+				}
+			</div>
+		}
+		if a.hint != nil {
+			<p class={ "mt-2 flex items-start gap-1.5 text-xs", ui.When(a.hint.Warn, "text-amber-800 dark:text-amber-200", "text-cerulean-700 dark:text-cerulean-300") } data-update-hint>
+				@ui.Icon(ui.I{Name: ui.When(a.hint.Warn, "warn", "info"), Class: "mt-px h-3.5 w-3.5 shrink-0", Stroke: "2"})
+				{ a.hint.Text }
+			</p>
+		}
+		if a.Error != "" {
+			@ui.Alert(a.Error, "mt-3")
+		}
+		<div x-show="details" x-cloak x-transition.opacity class="mt-3" data-app-details>
+			<dl class={ detailList }>
+				@detail("Image", false) {
+					<span class="font-mono" data-tip={ a.def.ImageRef(a.Tag) }>{ a.def.Image }</span>
+				}
+				@detail("Tag", true) {
+					{ a.Tag }
+				}
+				@detail("Container", true) {
+					{ shortID(a.ContainerID) }
+				}
+				@detail("Update-Regel", false) {
+					{ policyLabel(a.Policy) }
+				}
+				@detail("Netz", false) {
+					{ network(a.def.HostNetwork) }
+				}
+			</dl>
+		</div>
+		<div class="mt-auto flex flex-wrap items-center gap-2 pt-4">
+			if idle && a.Status == apps.Stopped {
+				@ui.Button(ui.B{Type: "button", Size: "sm", Attrs: call("start")}) {
+					@ui.Icon(ui.I{Name: "play", Class: "h-4 w-4", Stroke: "2"})
+					Starten
+				}
+			} else if idle && a.Status == apps.Failed {
+				@ui.Button(ui.B{Type: "button", Size: "sm", Attrs: call("activate")}) {
+					@ui.Icon(ui.I{Name: "refresh", Class: "h-4 w-4", Stroke: "2"})
+					Erneut aktivieren
+				}
+			}
+			<div class="ml-auto flex items-center gap-1.5">
+				if a.open != "" {
+					@ui.IconButton(ui.IB{Title: "Öffnen", Icon: "external", Stroke: "1.8", Href: a.open, Attrs: ui.A{"wire:navigate": true}})
+				}
+				if idle && up {
+					@ui.IconButton(ui.IB{Title: "Neustart", Icon: "refresh", Stroke: "1.8", Tone: "gray", Attrs: call("restart")})
+					@ui.IconButton(ui.IB{Title: "Stoppen", Icon: "stop", Stroke: "1.8", Tone: "gray", Attrs: call("stop")})
+				}
+				if a.ContainerID != "" {
+					@ui.IconButton(ui.IB{Title: "Logs", Icon: "terminal", Stroke: "1.8", Tone: "gray", Href: modules.Link(a.AppID, "") + "?logs=1#logs"})
+				}
+				@detailsButton()
+			</div>
+		</div>
+	}
+}
+
+func build(b *apps.CoreBuild) string {
+	short := *b
+	short.Version = ""
+	return short.Describe()
+}
+
+func imageName(ref string) string {
+	if i := strings.LastIndex(ref, ":"); i > strings.LastIndex(ref, "/") {
+		return ref[:i]
+	}
+	return ref
+}
+
+// coreCard is Core itself. While an update runs it carries data-running: coreRestart in app.js waits for
+// the new Core and loads the page again.
+templ coreCard(p *appsPage) {
+	{{
+	core, now := p.core, p.server.now()
+	running := core.Running != nil
+	attrs := ui.A{"wire:key": "app-core", "x-data": "coreRestart(" + strconv.FormatBool(running) + ")", "x-on:core-restarting.window": "start()", "data-core-card": true}
+	if running {
+		attrs["data-running"] = "data-running"
+	}
+	}}
+	@ui.Panel(ui.P{Class: "flex flex-col", Attrs: attrs}) {
+		<div class="flex flex-wrap items-center gap-x-4 gap-y-3">
+			<div class="flex min-w-0 flex-1 items-center gap-3">
+				@ui.AppLogo(p.server.env, "core", 48, "")
+				<div class="min-w-0">
+					<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+						<span class="text-lg font-CoconPro leading-tight text-gray-900 dark:text-gray-100">PK95 Core</span>
+						@ui.Pill(ui.When(running, "updating", "running"), "")
+					</div>
+					<div class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
+						Version { core.Version }
+						if core.Revision != "" {
+							<span class="whitespace-nowrap" data-tip="Commit, aus dem das laufende Image gebaut wurde">
+								· Build <span class="font-mono">{ core.Revision }</span>
+								if !core.Built.IsZero() {
+									vom { format.Date(core.Built) }
+								}
+							</span>
+						}
+					</div>
+				</div>
+			</div>
+			@detailsButton()
+		</div>
+		<div class="mt-3 text-sm">
+			if !core.InDocker {
+				<p class="text-gray-500 dark:text-gray-400">Läuft nicht als Docker-Container, Updates gibt es hier nicht.</p>
+			} else if running {
+				<p class="flex items-start gap-2 text-cerulean-700 dark:text-cerulean-300">
+					<span class="mt-1.5 h-2 w-2 shrink-0 animate-pulse rounded-full bg-cerulean-500" aria-hidden="true"></span>
+					Das neue Image wird geladen, danach startet PK95 Core neu. Die Seite ist kurz nicht erreichbar und lädt dann von selbst neu.
+				</p>
+			} else if core.Available != nil {
+				<div class={ updateLine } data-update-badge>
+					<div class="min-w-0">
+						<div class={ updateTitle }>
+							@ui.Icon(ui.I{Name: "sparkles", Class: "h-4 w-4 shrink-0", Stroke: "1.8"})
+							if core.Available.Version != "" {
+								Update auf { string(core.Available.Version) } verfügbar
+							} else {
+								Update verfügbar
+							}
+						</div>
+						<div class={ updateText }>
+							if core.Available.Version != "" {
+								installiert Version { core.Version } → neu Version { string(core.Available.Version) } ({ build(core.Available) })
+							} else {
+								Neu: { core.Available.Describe() }.
+							}
+						</div>
+					</div>
+					if p.canUpdateCore {
+						@ui.Button(ui.B{Type: "button", Size: "sm", Label: "Aktualisieren", Attrs: ui.Ask(ui.Q{Title: "PK95 Core aktualisieren?", Button: "Aktualisieren", Blue: true, OK: "$wire.updateCore()",
+							Text: "Core lädt das neue Image und startet neu. Die Oberfläche ist etwa eine Minute nicht erreichbar, die Apps laufen weiter. Startet die neue Version nicht, kehrt Core von selbst zur vorigen zurück."})})
+					}
+				</div>
+				if core.Compose == nil {
+					@ui.Callout(ui.Note{Title: "Update von Hand", Warn: true, Class: "mt-2 p-3!", Attrs: ui.A{"data-compose-hint": true}}) {
+						PK95 Core wurde nicht mit docker compose gestartet. Im LXC: <code class="text-xs">docker compose pull && docker compose up -d</code>
+					}
+				}
+			} else {
+				<p class="text-gray-500 dark:text-gray-400">
+					if core.Checked.IsZero() {
+						Aktuell.
+					} else {
+						Aktuell, zuletzt geprüft { format.Ago(core.Checked, now) }.
+					}
+				</p>
+			}
+			if last := core.Last; !running && last != nil && last.At.After(now.Add(-24*time.Hour)) {
+				switch last.Result {
+					case "failed", "rolled_back":
+						<div class="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+							<span class="font-medium">Letztes Update fehlgeschlagen.</span>
+							if last.Message != "" {
+								{ last.Message }
+							} else if last.Result == "rolled_back" {
+								Die vorige Version läuft weiter.
+							}
+							if last.Log != "" {
+								<details class="mt-1">
+									<summary class="cursor-pointer text-xs">Protokoll</summary>
+									<pre class="mt-1 max-h-48 overflow-auto whitespace-pre-wrap text-xs">{ last.Log }</pre>
+								</details>
+							}
+						</div>
+					case "done":
+						<p class="mt-1 text-xs text-green-700 dark:text-green-300">Aktualisiert { format.Ago(last.At, now) }.</p>
+				}
+			}
+		</div>
+		<div x-show="details" x-cloak x-transition.opacity class="mt-3" data-app-details>
+			<dl class={ detailList }>
+				if core.Image != "" {
+					@detail("Image", false) {
+						<span class="font-mono" data-tip={ core.Image }>{ imageName(core.Image) }</span>
+					}
+				}
+				@detail("Gestartet", false) {
+					switch {
+						case !core.InDocker:
+							ohne Docker
+						case core.Compose != nil:
+							mit docker compose
+						default:
+							ohne docker compose, Updates von Hand
+					}
+				}
+				@detail("Geprüft", false) {
+					if core.Checked.IsZero() {
+						noch nie
+					} else {
+						{ format.Ago(core.Checked, now) }
+					}
+				}
+			</dl>
+		</div>
+	}
+}

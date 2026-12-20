@@ -1,0 +1,159 @@
+package webproxy
+
+import (
+	"fmt"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+	"strings"
+)
+
+const (
+	radio = "border-gray-300 text-cerulean-600 focus:ring-cerulean-500 dark:border-gray-600 dark:bg-gray-700"
+	help  = "mt-1 block text-xs text-gray-500 dark:text-gray-400"
+)
+
+templ accessListsView(p *accessLists) {
+	<div>
+		@ui.Header(p.Env, ui.H{Title: "Zugriffslisten", Logo: p.App, Actions: newAccessList(p)})
+		@modules.Silent(app, p.failed)
+		if p.Editing != "" {
+			@accessEditor(p)
+		}
+		if len(p.lists) > 0 {
+			@accessTable(p.lists)
+		} else if p.failed == nil {
+			@nothingYet("Noch keine Zugriffslisten") {
+				<p class="mx-auto mt-2 max-w-xl text-sm text-gray-500 dark:text-gray-400">Eine Zugriffsliste schützt Hosts mit Benutzern und IP-Regeln. Statt des Browser-Dialogs sehen Besucher eine eigene Login-Seite. Du kannst festlegen, ob beides nötig ist oder eine Bedingung genügt.</p>
+			}
+		}
+	</div>
+}
+
+templ newAccessList(p *accessLists) {
+	if p.Editing == "" {
+		@modules.New("Liste hinzufügen", "create")
+	}
+}
+
+templ accessEditor(p *accessLists) {
+	@ui.Modal(ui.M{Key: "al-form", Submit: "save", Secrets: true, Title: ui.When(p.Editing == "new", "Zugriffsliste hinzufügen", "Zugriffsliste bearbeiten")}) {
+		if p.Internal {
+			<p class="mt-2 text-sm text-gray-500 dark:text-gray-400">Diese Netze gelten überall als intern: für Hosts mit dieser Liste, für Streams mit „Nur intern“ und für die Wartungs-Ausnahme. Außerdem werden sie nie automatisch gesperrt.</p>
+		} else {
+			<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+				@ui.TextField(ui.T{Model: "form.name", ID: "al-name", Label: "Name", Attrs: ui.A{"maxlength": "60", "placeholder": "Familie"}})
+			</div>
+			@ui.Section("Bedingung", false)
+			<div class="mt-2 flex flex-col gap-1 text-sm text-gray-700 dark:text-gray-300">
+				<label class="inline-flex items-center gap-2"><input type="radio" value="all" wire:model="form.mode" class={ radio }/>Beides nötig: erlaubte IP-Adresse und Anmeldung</label>
+				<label class="inline-flex items-center gap-2"><input type="radio" value="any" wire:model="form.mode" class={ radio }/>Eine Bedingung genügt: erlaubte IP-Adresse oder Anmeldung</label>
+				<span class={ help }>Gesperrte Adressen kommen nie durch. Steht bei „Beides nötig“ keine erlaubte Adresse in der Liste, reicht die Anmeldung von überall.</span>
+			</div>
+			@ui.Section("Benutzer", false) {
+				@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Attrs: ui.A{"wire:click": "addUser"}}) {
+					@ui.Icon(ui.I{Name: "plus", Class: "h-3.5 w-3.5"})
+					Benutzer hinzufügen
+				}
+			}
+			<div class="mt-3 flex flex-col gap-2">
+				for i, u := range p.Form.Users {
+					@accessUserRow(i, u)
+				}
+				<span class={ help }>Passwörter werden mit bcrypt gespeichert. Ein neues Passwort beendet die Sitzungen des Benutzers. Ohne Benutzer gibt es keine Login-Seite, dann zählen nur die IP-Regeln.</span>
+			</div>
+		}
+		@ui.Section("IP-Regeln", false)
+		<div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
+			@ui.TextArea(ui.T{Model: "form.allow", ID: "al-allow", Label: ui.When(p.Internal, "Interne Netze", "Erlaubt"), Attrs: ui.A{"placeholder": "192.168.1.0/24"}}, 3)
+			if !p.Internal {
+				@ui.TextArea(ui.T{Model: "form.deny", ID: "al-deny", Label: "Gesperrt", Attrs: ui.A{"placeholder": "203.0.113.7"}}, 3)
+			}
+		</div>
+		<span class={ help }>Eine Angabe pro Zeile, einzelne Adressen oder Bereiche wie 192.168.1.0/24.</span>
+		if !p.Internal {
+			@ui.Section("Login-Seite", false)
+			<div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
+				@ui.TextField(ui.T{Model: "form.title", ID: "al-title", Label: "Titel", Attrs: ui.A{"maxlength": "80", "placeholder": "Anmeldung"}})
+				@ui.Choice(ui.T{Model: "form.session_hours", ID: "al-hours", Label: "Anmeldung gilt für"}, p.Form.sessions())
+			</div>
+		}
+	}
+}
+
+// accessUserRow keeps its key while the rows around it change: its password is only in the browser (wire:ignore).
+// The field of the name is made anew when the row moves up, because wire:model keeps the path it began with.
+templ accessUserRow(i int, u accessUser) {
+	<div class="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto]" wire:key={ "al-" + u.secret() }>
+		@ui.Input(ui.In{Field: fmt.Sprintf("form.users.%d.username", i), Class: "w-full", Attrs: ui.A{"type": "text", "wire:key": fmt.Sprintf("al-name-%d-%d", u.Row, i), "wire:model": fmt.Sprintf("form.users.%d.username", i),
+			"aria-label": "Benutzername", "autocomplete": "off", "maxlength": "64", "placeholder": "Benutzername"}})
+		<div wire:ignore wire:key={ "al-password-" + u.secret() }>
+			@ui.Input(ui.In{Class: "w-full", Attrs: ui.A{"type": "password", "data-secret": u.secret(), "aria-label": "Passwort", "autocomplete": "new-password", "maxlength": "72",
+				"placeholder": ui.When(u.New, "Passwort, mindestens 8 Zeichen", "Unverändert lassen")}})
+		</div>
+		@ui.Button(ui.B{Type: "button", Size: "feld", Color: "gray", Label: "Entfernen", Attrs: ui.A{"wire:click": fmt.Sprintf("removeUser(%d)", u.Row)}})
+	</div>
+}
+
+templ accessTable(lists []accessList) {
+	@ui.Panel(ui.P{Flat: true, Class: wide, Attrs: ui.A{"wire:key": "lists"}}) {
+		<table class="w-full text-left text-sm">
+			<thead class={ tableHead }>
+				<tr>
+					<th class="px-4 py-3">Name</th>
+					<th class="px-4 py-3">Bedingung</th>
+					<th class="px-4 py-3">Benutzer</th>
+					<th class="px-4 py-3">IP-Regeln</th>
+					<th class="px-4 py-3">Verwendet von</th>
+					<th class="px-4 py-3"></th>
+				</tr>
+			</thead>
+			<tbody class={ tableRows }>
+				for _, l := range lists {
+					<tr wire:key={ "al-" + number(l.ID) }>
+						<td class="px-4 py-3 align-top">
+							<div class="font-medium text-gray-900 dark:text-gray-100">{ l.Name }</div>
+							if l.Internal {
+								<div class="text-xs text-gray-500">Legt deine internen Netze fest</div>
+							}
+						</td>
+						<td class="px-4 py-3 align-top">{ l.condition() }</td>
+						<td class="px-4 py-3 align-top">
+							@orNone(l.users(), "Keine")
+						</td>
+						<td class="px-4 py-3 align-top text-xs">
+							if len(l.Allow) > 0 {
+								<div>Erlaubt: { strings.Join(l.Allow, ", ") }</div>
+							}
+							if len(l.Deny) > 0 {
+								<div>Gesperrt: { strings.Join(l.Deny, ", ") }</div>
+							}
+							if len(l.Allow)+len(l.Deny) == 0 {
+								@orNone("", "Keine")
+							}
+						</td>
+						<td class="px-4 py-3 align-top text-xs">
+							@orNone(strings.Join(l.UsedBy, ", "), "Noch kein Host")
+						</td>
+						<td class="px-4 py-3 align-top">
+							<div class="flex justify-end gap-1">
+								@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Label: "Bearbeiten", Attrs: ui.A{"wire:click": "edit(" + number(l.ID) + ")"}})
+								if !l.Internal {
+									@deleteButton(l.Name+" löschen", ui.Q{Title: "Liste löschen?", Text: l.Name + " wird gelöscht.", Button: "Löschen", OK: "$wire.delete(" + number(l.ID) + ")"})
+								}
+							</div>
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	}
+}
+
+// orNone is a text, or in gray that there is none.
+templ orNone(text, none string) {
+	if text == "" {
+		<span class="text-gray-500 dark:text-gray-400">{ none }</span>
+	} else {
+		{ text }
+	}
+}

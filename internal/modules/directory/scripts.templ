@@ -1,0 +1,76 @@
+package directory
+
+import (
+	"pk95core/internal/format"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+)
+
+templ scriptsView(p *logonScripts) {
+	<div>
+		@ui.Header(p.Env, ui.H{Title: "Skripte", Logo: p.App, Actions: createScript(p),
+			Sub: ui.Text("Dateien in der Freigabe " + p.share + ": Anmeldeskripte für Benutzer und Skripte für Gruppenrichtlinien. Erlaubt sind .bat, .cmd, .ps1, .vbs und .kix.")})
+		@state(&p.page)
+		if p.Editing != "" {
+			@scriptModal(p)
+		}
+		if len(p.items) > 0 {
+			@scriptTable(p)
+		} else if !p.notReady && p.failed == nil {
+			@ui.Empty("Noch keine Skripte in NETLOGON.")
+		}
+	</div>
+}
+
+templ createScript(p *logonScripts) {
+	if !p.notReady && p.Editing == "" {
+		@modules.New("Skript anlegen", "create")
+	}
+}
+
+templ scriptModal(p *logonScripts) {
+	{{ isNew := p.Editing == newObject }}
+	@ui.Modal(ui.M{Key: "script-form", Submit: "save", Size: "2xl", Title: ui.When(isNew, "Skript anlegen", p.Editing)}) {
+		<div class="mt-2 grid grid-cols-1 gap-4">
+			if isNew {
+				@ui.TextField(ui.T{Model: "form.name", ID: "sc-name", Label: "Dateiname", Help: "Etwa logon.bat oder laufwerke.ps1.", Required: true, Mono: true, Look: "text-sm", Attrs: ui.A{"maxlength": "64", "placeholder": "logon.bat"}})
+			}
+			@ui.TextArea(ui.T{Model: "form.content", ID: "sc-content", Label: "Inhalt", Help: "Höchstens 256 KiB. Zeilenenden werden als CRLF gespeichert.", Look: "text-[13px]"}, 18)
+		</div>
+	}
+}
+
+templ scriptTable(p *logonScripts) {
+	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto", Attrs: ui.A{"wire:key": "scripts"}}) {
+		<table class={ tableClass } data-scripts>
+			<thead class={ headClass }>
+				<tr>
+					<th class="px-4 py-3">Datei</th>
+					<th class="px-4 py-3 text-right">Größe</th>
+					<th class="hidden px-4 py-3 sm:table-cell">Geändert</th>
+					<th class="px-4 py-3"><span class="sr-only">Aktionen</span></th>
+				</tr>
+			</thead>
+			<tbody class={ rowsClass }>
+				for _, s := range p.items {
+					{{ name := ui.JS(s.Name) }}
+					<tr wire:key={ "script-" + s.Name }>
+						<td class="px-4 py-3 align-top">
+							<button type="button" wire:click={ "edit(" + name + ")" } class={ "text-left font-mono", modules.Inline }>{ s.Name }</button>
+							<span class={ "block font-mono", small }>{ p.share + `\` + s.Name }</span>
+						</td>
+						<td class="whitespace-nowrap px-4 py-3 text-right align-top tabular-nums">{ format.Bytes(float64(s.Size)) }</td>
+						<td class="hidden whitespace-nowrap px-4 py-3 align-top tabular-nums text-gray-700 sm:table-cell dark:text-gray-300">{ modules.When(s.ChangedAt) }</td>
+						<td class="px-4 py-3 align-top">
+							<div class="flex justify-end gap-1">
+								@ui.IconButton(ui.IB{Title: "Bearbeiten", Icon: "pencil", Tone: "gray", Attrs: ui.A{"wire:click": "edit(" + name + ")"}})
+								@ui.IconButton(ui.IB{Title: s.Name + " löschen", Icon: "trash", Tone: "red", Attrs: ui.Ask(ui.Q{Title: "Skript löschen?", Button: "Löschen", OK: "$wire.delete(" + name + ")",
+									Text: s.Name + " wird aus NETLOGON gelöscht. Benutzer oder Gruppenrichtlinien, die es aufrufen, finden es dann nicht mehr."})})
+							</div>
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	}
+}

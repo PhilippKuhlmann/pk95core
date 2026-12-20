@@ -1,0 +1,652 @@
+package web
+
+import (
+	"fmt"
+	"pk95core/internal/chart"
+	"pk95core/internal/country"
+	"pk95core/internal/figures"
+	"pk95core/internal/format"
+	"pk95core/internal/live"
+	"pk95core/internal/modules"
+	"pk95core/internal/modules/timeserver"
+	"pk95core/internal/ui"
+	"pk95core/internal/version"
+	"strconv"
+	"strings"
+)
+
+const (
+	figureLabel = "text-xs text-gray-500 dark:text-gray-400"
+	figureValue = "text-xl font-DINPro-bold text-gray-900 dark:text-gray-100"
+	smallValue  = "text-sm font-DINPro-bold text-gray-900 dark:text-gray-100"
+	figureGrid  = "mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4"
+)
+
+templ cardSkeleton(class, title, height string) {
+	@ui.Skeleton(class) {
+		@ui.SkCard(title, height)
+	}
+}
+
+// dot shows a state by its color; the text stands next to it.
+templ dot(class string) {
+	<span class={ "h-2 w-2 rounded-full", class } aria-hidden="true"></span>
+}
+
+templ dashboardView(c *live.Ctx, d *dashboard) {
+	<div class="p-3 sm:p-5">
+		<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+			<div class="min-w-0">
+				<div class="text-3xl font-CoconPro text-gray-900 dark:text-gray-100">Dashboard</div>
+				<div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-600 dark:text-gray-300" data-status-line>
+					<span class="inline-flex items-center gap-1.5">
+						@dot(ui.When(d.running == len(d.apps), "bg-green-500", "bg-amber-500"))
+						{ fmt.Sprintf("%d von %d %s", d.running, len(d.apps), ui.When(len(d.apps) == 1, "App läuft", "Apps laufen")) }
+					</span>
+					if d.updates > 0 {
+						<a href="/apps" wire:navigate class="inline-flex items-center gap-1.5 text-amber-800 hover:underline dark:text-amber-200">
+							@ui.Icon(ui.I{Name: "rocket", Class: "h-4 w-4", Stroke: "2"})
+							{ plural(d.updates, "Update verfügbar", "Updates verfügbar") }
+						</a>
+					} else {
+						<span class="inline-flex items-center gap-1.5">
+							@ui.Icon(ui.I{Name: "check", Class: "h-4 w-4 text-green-600 dark:text-green-400", Stroke: "2"})
+							Alles aktuell
+						</span>
+					}
+					<span class="inline-flex items-center gap-1.5">
+						@dot(ui.When(d.docker, "bg-green-500", "bg-rose-500"))
+						Docker { ui.When(d.docker, "erreichbar", "nicht erreichbar") }
+					</span>
+				</div>
+			</div>
+			@ui.LinkButton("/apps", ui.B{}) {
+				@ui.Icon(ui.I{Name: "apps", Class: "h-4 w-4", Stroke: "2"})
+				Apps verwalten
+			}
+		</div>
+		if !d.docker {
+			@ui.Callout(ui.Note{Title: "Docker ist nicht erreichbar", Warn: true, Class: "mb-4", Attrs: ui.A{"wire:key": "docker"}}) {
+				Core steuert die App-Container über den Docker-Socket ({ d.server.cfg.DockerSocket }).
+				Prüfe, ob er in den Core-Container eingebunden ist (siehe docker-compose.yml).
+			}
+		}
+		if len(d.apps) == 0 {
+			@ui.Callout(ui.Note{Title: "Noch keine App aktiviert", Class: "mb-4", Actions: activateButton(), Attrs: ui.A{"wire:key": "none"}}) {
+				Aktiviere eine App aus dem Katalog. Core startet sie als eigenen Container und blendet ihre Menüpunkte in der Seitenleiste ein.
+			}
+		} else {
+			@c.Child("dashboard.problem-list", "problems", nil)
+			<div class="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
+				for _, id := range d.panels {
+					@c.Child("dashboard.app-panel", "panel-"+id, live.Params{"appId": id})
+				}
+				@corePanel(d)
+			</div>
+			if d.name["dns"] != "" {
+				@c.Child("dashboard.countries-card", "countries", nil)
+			}
+			<div class="mt-6 mb-2 text-xl font-CoconPro text-gray-900 dark:text-gray-100">Apps</div>
+			<div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+				for _, a := range d.apps {
+					<a
+						href={ templ.URL("/apps/" + a.AppID) }
+						wire:key={ "dash-" + a.AppID }
+						class="group flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-xs transition hover:border-cerulean-300 hover:shadow-md dark:border-gray-700 dark:bg-gray-800 dark:hover:border-cerulean-500"
+					>
+						@ui.AppLogo(d.server.env, a.AppID, 40, "")
+						<span class="min-w-0 flex-1">
+							<span class="block truncate font-DINPro-bold text-gray-900 dark:text-gray-100">{ d.nameOf(a.AppID) }</span>
+							<span class="flex flex-wrap items-center gap-x-2 text-xs text-gray-500 dark:text-gray-400">
+								if a.Version != "" {
+									<span>Version { version.Bare(a.Version) }</span>
+								} else {
+									<span>„{ a.Tag }“</span>
+								}
+								if a.Available != "" {
+									<span class="rounded bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-900 dark:bg-amber-900 dark:text-amber-100" data-update-badge>→ { version.Bare(a.Available) }</span>
+								}
+							</span>
+						</span>
+						@ui.Pill(a.Status, "shrink-0")
+					</a>
+				}
+			</div>
+		}
+		if len(d.events) > 0 {
+			@ui.Panel(ui.P{Class: "mt-6"}) {
+				<div class="mb-3 flex items-center justify-between gap-3">
+					<div class="text-xl font-CoconPro text-gray-900 dark:text-gray-100">Letzte Ereignisse</div>
+					<a href="/events" class="text-sm text-cerulean-600 hover:text-cerulean-700 dark:text-cerulean-400">Alle anzeigen</a>
+				</div>
+				<ul class="divide-y divide-gray-100 text-sm dark:divide-gray-700">
+					for _, e := range d.events {
+						<li class="flex gap-3 py-2">
+							@dot("mt-1.5 shrink-0 " + severityDot(e.Severity))
+							<span class="w-24 shrink-0 font-mono text-xs text-gray-500 dark:text-gray-400">{ format.DayMinute(e.Occurred) }</span>
+							<span class="min-w-0 text-gray-800 dark:text-gray-100"><span class="font-DINPro-bold">{ d.nameOf(e.App) }:</span> { e.Title }</span>
+						</li>
+					}
+				</ul>
+			}
+		}
+	</div>
+}
+
+func severityDot(s string) string {
+	switch s {
+	case "critical":
+		return "bg-rose-500"
+	case "warning":
+		return "bg-amber-500"
+	}
+	return "bg-cerulean-500"
+}
+
+templ activateButton() {
+	@ui.LinkButton("/apps", ui.B{}) {
+		@ui.Icon(ui.I{Name: "plus", Class: "h-4 w-4", Stroke: "2.2"})
+		App aktivieren
+	}
+}
+
+// corePanel is Core itself, next to the tiles of the apps.
+templ corePanel(d *dashboard) {
+	@ui.Panel(ui.P{Class: "flex h-full flex-col", Attrs: ui.A{"data-core-panel": true}}) {
+		<div class="flex items-center gap-2">
+			<img src="/img/logo.svg" alt="" width="20" height="20" class="h-5 w-5 shrink-0"/>
+			<span class="min-w-0 flex-1 truncate font-DINPro-bold text-gray-900 dark:text-gray-100">PK95 Core</span>
+			<span class="shrink-0 text-xs text-gray-500 dark:text-gray-400">{ d.server.env.Version }</span>
+		</div>
+		<div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+			<div>
+				<div class={ figureLabel }>Letzte Sicherung</div>
+				if b := d.backup; b != nil {
+					<div class={ smallValue } data-tip={ format.DateTime(b.Created) }>{ format.Ago(b.Created, d.server.now()) }</div>
+					<div class="truncate text-xs text-gray-500 dark:text-gray-400">{ d.nameOf(b.AppID) }</div>
+				} else {
+					<div class={ smallValue }>noch nie</div>
+				}
+			</div>
+			<div>
+				<div class={ figureLabel }>Nächstes Wartungsfenster</div>
+				<a href="/settings" wire:navigate class="text-sm font-DINPro-bold text-gray-900 hover:text-cerulean-700 dark:text-gray-100 dark:hover:text-cerulean-300">{ ui.When(d.maintenance != "", d.maintenance, "nicht festgelegt") }</a>
+			</div>
+			<div>
+				<div class={ figureLabel }>Update</div>
+				if d.coreUpdate {
+					<a href="/apps" wire:navigate class="text-sm font-DINPro-bold text-amber-800 hover:underline dark:text-amber-200">verfügbar</a>
+				} else {
+					<div class={ smallValue }>aktuell</div>
+				}
+			</div>
+		</div>
+	}
+}
+
+templ problemsView(s *Server, list []figures.Problem) {
+	<div wire:poll.60s>
+		if len(list) == 0 {
+			@ui.Panel(ui.P{Class: "flex items-center gap-2 text-sm text-green-800 dark:text-green-200", Attrs: ui.A{"data-all-ok": true}}) {
+				@ui.Icon(ui.I{Name: "check", Class: "h-5 w-5 shrink-0 text-green-600 dark:text-green-400", Stroke: "2"})
+				Alles in Ordnung
+			}
+		} else {
+			@ui.Panel(ui.P{Class: "border-amber-300 dark:border-amber-700/70", Attrs: ui.A{"data-problems": true}}) {
+				<div class="flex items-center gap-2 font-DINPro-bold text-gray-900 dark:text-gray-100">
+					@ui.Icon(ui.I{Name: "warn", Class: "h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400", Stroke: "2"})
+					Probleme & Warnungen <span class="font-normal text-gray-500 dark:text-gray-400">({ strconv.Itoa(len(list)) })</span>
+				</div>
+				<ul class="mt-2 divide-y divide-gray-100 text-sm dark:divide-gray-700">
+					for _, p := range list {
+						<li>
+							<a href={ templ.URL(p.Href) } wire:navigate class="flex items-start gap-2.5 py-2 hover:text-cerulean-700 dark:hover:text-cerulean-300">
+								@dot("mt-1.5 shrink-0 " + ui.When(p.Bad, "bg-rose-500", "bg-amber-500"))
+								@ui.AppLogo(s.env, p.App, 16, "mt-0.5")
+								<span class="min-w-0 flex-1 text-gray-800 dark:text-gray-100">{ p.Text }</span>
+								@ui.Icon(ui.I{Name: "arrow-right", Class: "mt-0.5 h-4 w-4 shrink-0 text-gray-400", Stroke: "2"})
+							</a>
+						</li>
+					}
+				</ul>
+			}
+		}
+	</div>
+}
+
+// ---- tiles -------------------------------------------------------------------------------------
+
+templ number(label, value, class string) {
+	<div>
+		<div class={ figureLabel }>{ label }</div>
+		<div class={ figureValue, class }>{ value }</div>
+	</div>
+}
+
+// numberOf is a figure out of a total: "3 / 4".
+templ numberOf(label string, n, total int, class string) {
+	<div>
+		<div class={ figureLabel }>{ label }</div>
+		<div class={ figureValue, class }>{ strconv.Itoa(n) } <span class="text-sm font-normal text-gray-500">/ { strconv.Itoa(total) }</span></div>
+	</div>
+}
+
+templ panelView(p panel) {
+	<div wire:poll.60s>
+		@ui.Panel(ui.P{Class: "flex h-full flex-col", Attrs: ui.A{"data-app-panel": p.id}}) {
+			<a href={ templ.URL(p.href()) } wire:navigate class="group flex items-center gap-2">
+				@ui.AppLogo(p.server.env, p.id, 20, "")
+				<span class="min-w-0 flex-1 truncate font-DINPro-bold text-gray-900 group-hover:text-cerulean-700 dark:text-gray-100 dark:group-hover:text-cerulean-300">{ p.name() }</span>
+				if v := p.corner(); v != "" {
+					<span class="min-w-0 shrink truncate text-xs text-gray-500 dark:text-gray-400">{ v }</span>
+				}
+			</a>
+			switch {
+				case p.Error != "":
+					@panelWarning(p.Error, "", "")
+				case p.DNS != nil:
+					@dnsPanel(p.DNS)
+				case p.Proxy != nil:
+					@proxyPanel(p.Proxy)
+				case p.Uptime != nil:
+					@uptimePanel(p.Uptime)
+				case p.AD != nil:
+					@adPanel(p)
+				case p.File != nil:
+					@filePanel(p)
+				case p.DynDNS != nil:
+					@dyndnsPanel(p)
+				case p.Time != nil:
+					@timePanel(p)
+				case p.ProxApps != nil:
+					<div class={ figureGrid }>
+						@number("Apps (LXC)", strconv.Itoa(p.ProxApps.Deployed), "")
+						@number("Laufen gerade", strconv.Itoa(p.ProxApps.Active), "")
+						@number("Fehlgeschlagen", strconv.Itoa(p.ProxApps.Failed), alarm(p.ProxApps.Failed > 0))
+						@number("Verbindungen", strconv.Itoa(p.ProxApps.Connections), "")
+					</div>
+			}
+		}
+	</div>
+}
+
+// panelWarning says why there are no figures; link leads to where that can be changed.
+templ panelWarning(text, href, link string) {
+	<p class="mt-3 flex items-start gap-2 text-sm text-amber-800 dark:text-amber-200" data-panel-error>
+		@ui.Icon(ui.I{Name: "warn", Class: "mt-0.5 h-4 w-4 shrink-0", Stroke: "2"})
+		<span>
+			{ text }
+			if link != "" {
+				<a href={ templ.URL(href) } wire:navigate class="font-medium underline">{ link }</a>
+			}
+		</span>
+	</p>
+}
+
+// barChart draws a chart; colors are those of the parts, tips the texts of the bars.
+templ barChart(c *chart.Chart, colors, tips []string, class, label string) {
+	<svg viewBox={ "0 0 " + chart.N(c.Width) + " " + chart.N(c.Height) } class={ "mt-3 w-full", class } role="img" aria-label={ label }>
+		for _, l := range c.Labels {
+			<text x={ chart.N(l.X) } y={ chart.N(c.Height - 6) } text-anchor="middle" class="fill-current text-[11px]">{ l.Text }</text>
+		}
+		for i, b := range c.Bars {
+			<g data-tip={ tips[i] }>
+				for _, s := range b.Parts {
+					<rect x={ chart.N(b.X) } y={ chart.N(s.Y) } width={ chart.N(b.Width) } height={ chart.N(s.Height) } class={ colors[s.Key] }></rect>
+				}
+			</g>
+		}
+	</svg>
+}
+
+templ dnsPanel(f *figures.DNS) {
+	<div class={ figureGrid }>
+		@number("Anfragen", format.Compact(float64(f.Queries)), "")
+		@number("Blockiert", format.Percent(f.BlockedPct), "text-rose-700 dark:text-rose-300")
+		@number("Aus dem Cache", format.Percent(f.CachedPct), "")
+		if f.AnswerMS != nil {
+			@number("Antwortzeit", format.AnswerTime(*f.AnswerMS), "")
+		} else {
+			@number("Antwortzeit", "–", "")
+		}
+	</div>
+	if len(f.Series) > 0 {
+		{{ c := figures.ChartDNS(f.Series, f.Daily, 600, 140) }}
+		@barChart(c.Chart, figures.DNSParts, c.Tips, "text-gray-500 dark:text-gray-400", "DNS-Anfragen der letzten 24 Stunden")
+	}
+}
+
+templ proxyPanel(f *figures.Proxy) {
+	<div class={ figureGrid }>
+		@number("Anfragen", format.Compact(float64(f.Requests)), "")
+		@number("Serverfehler", format.Percent(f.ErrorPct), "")
+		@number("Datenmenge", format.Traffic(float64(f.Bytes)), "whitespace-nowrap")
+		if f.Bans != nil {
+			@number("Gesperrte Adressen", id(*f.Bans), "")
+		} else {
+			@number("Gesperrte Adressen", "–", "")
+		}
+	</div>
+	if w := f.WAF; w != nil {
+		<div class="mt-3 rounded-lg bg-gray-50 px-3 py-2 text-sm dark:bg-gray-900/40" data-waf-tile>
+			<a href={ templ.URL(modules.Link("proxy", "waf")) } wire:navigate class="font-medium text-gray-900 hover:underline dark:text-gray-100">Web-Firewall heute</a>
+			<span class="text-gray-600 dark:text-gray-300">
+				if w.Known {
+					· { format.Count(w.Hits) } Treffer · <span class={ alarm(w.Blocks > 0) }>{ format.Count(w.Blocks) } blockiert</span>
+				} else {
+					· keine Zahlen
+				}
+			</span>
+			if len(w.Rules)+len(w.Hosts) > 0 {
+				<div class="mt-1 grid grid-cols-1 gap-x-4 gap-y-0.5 text-xs text-gray-500 sm:grid-cols-2 dark:text-gray-400">
+					if len(w.Rules) > 0 {
+						<div class="min-w-0 truncate">
+							Regeln:
+							for i, r := range w.Rules {
+								<span data-tip={ r.Message } class="font-mono">{ ui.When(r.ID == "", "?", string(r.ID)) }</span> ({ format.Count(r.Count) }){ ui.When(i < len(w.Rules)-1, ", ", "") }
+							}
+						</div>
+					}
+					if len(w.Hosts) > 0 {
+						<div class="min-w-0 truncate">Hosts: { wafHosts(w.Hosts) }</div>
+					}
+				</div>
+			}
+		</div>
+	}
+	if n := len(f.Hidden); n > 0 {
+		{{ names := strings.Join(f.Hidden, ", ") }}
+		<p class="mt-2 text-xs text-gray-500 dark:text-gray-400" data-tip={ names }>
+			Ohne { ui.When(n == 1, "den ausgeblendeten Client", strconv.Itoa(n)+" ausgeblendete Clients") }: <span aria-hidden="true">{ shorten(names, 60) }</span><span class="sr-only">{ names }</span>
+		</p>
+	}
+	if len(f.Series) > 0 {
+		{{ c := figures.ChartProxy(f.Series, f.BucketMS, 600, 140, 40, 3) }}
+		@barChart(c.Chart, figures.ProxyParts, c.Tips, "text-gray-400", "Proxy-Zugriffe der letzten 24 Stunden nach Statusklasse")
+	}
+}
+
+func wafHosts(list []figures.WAFHost) string {
+	var out []string
+	for _, h := range list {
+		out = append(out, ui.When(h.Domain == "", "?", h.Domain)+" ("+format.Count(h.Count)+")")
+	}
+	return strings.Join(out, ", ")
+}
+
+templ uptimePanel(f *figures.Uptime) {
+	<div class={ figureGrid }>
+		@numberOf("Monitore auf", f.Up, f.Total, "")
+		@number("Ausgefallen", strconv.Itoa(f.Down), alarm(f.Down > 0))
+		@number("Verfügbarkeit", availability(f.Availability), "")
+		@number("Ausfälle", countOr(f.Outages, "–"), "")
+	</div>
+	if len(f.Strips) > 0 {
+		<ul class="mt-3 space-y-1.5">
+			for _, m := range f.Strips {
+				<li class="flex flex-wrap items-center gap-x-3 gap-y-1">
+					<span class="w-28 min-w-0 flex-1 truncate text-xs text-gray-700 dark:text-gray-200" data-tip={ m.Name }>{ m.Name }</span>
+					<span class="flex items-end gap-px" role="img" aria-label={ m.Name + ": " + m.Label }>
+						for i, b := range m.Bars {
+							<span class={ "h-4 w-1 shrink-0 rounded-sm", b.Class, ui.When(i < len(m.Bars)/2, "max-sm:hidden", "") } data-tip={ b.Tip }></span>
+						}
+					</span>
+				</li>
+			}
+		</ul>
+	}
+}
+
+templ adPanel(p panel) {
+	if f := p.AD; !f.Ready {
+		@panelWarning(ui.When(f.State == "provisioning", "Die Domäne wird gerade eingerichtet.", "Die Domäne ist noch nicht eingerichtet."), p.href(), "Zum Einrichtungsassistenten")
+	} else {
+		<div class={ figureGrid }>
+			@number("Benutzer", strconv.Itoa(f.Users), "")
+			@number("Gruppen", strconv.Itoa(f.Groups), "")
+			@number("Computer", strconv.Itoa(f.Computers), "")
+			@number("Gruppenrichtlinien", strconv.Itoa(f.Rules), "")
+		</div>
+		if t := f.Clock; t != nil {
+			<div class="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-0.5" data-time-status={ t.Status }>
+				<span class={ figureLabel }>Uhrzeit</span>
+				@adClock(p.server, t, "text-base font-DINPro-bold text-gray-900 dark:text-gray-100")
+				<span class={ "min-w-0 text-xs", textTone(t.Tone(), "text-gray-500 dark:text-gray-400") }>{ t.Line(nil) }</span>
+			</div>
+			if v := textTone(t.Tone(), ""); v != "" && t.Message != "" {
+				<p class={ "mt-0.5 text-xs", v } data-time-message>{ t.Message }</p>
+			}
+		}
+		<ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-700 dark:text-gray-300" data-ad-checks>
+			for _, c := range f.Checks {
+				<li
+					class="inline-flex items-center gap-1.5"
+					if !c.OK() {
+						data-tip={ c.Message }
+						data-check-failed
+					}
+				>
+					@dot("shrink-0 " + checkDot(c))
+					{ c.Label }<span class="sr-only">: { ui.When(c.OK(), "in Ordnung", c.Message) }</span>
+				</li>
+			}
+			if f.Locked != nil {
+				<li class={ "inline-flex items-center gap-1.5", ui.When(*f.Locked > 0, "font-medium text-rose-700 dark:text-rose-300", "") }>
+					@ui.Icon(ui.I{Name: "lock", Class: "h-3.5 w-3.5 shrink-0"})
+					{ plural(*f.Locked, "gesperrtes Konto", "gesperrte Konten") }
+				</li>
+			}
+		</ul>
+	}
+}
+
+func checkDot(c figures.Check) string {
+	switch c.Tone {
+	case "ok":
+		return "bg-green-500"
+	case "bad":
+		return "bg-rose-500"
+	}
+	return "bg-amber-500"
+}
+
+// adClock is the clock of PK95 AD, ticking in the browser.
+templ adClock(s *Server, c *figures.ADClock, class string) {
+	{{ now := s.now().Add(c.Skew) }}
+	@ui.Clock(now, class)
+}
+
+templ filePanel(p panel) {
+	if f := p.File; !f.Ready {
+		@panelWarning(fileState(f.State), p.href(), "Zum Einrichtungsassistenten")
+	} else {
+		<div class={ figureGrid }>
+			@number("Freigaben", strconv.Itoa(f.Shares), "")
+			@number("Sitzungen", strconv.Itoa(f.Sessions), "")
+			@number("Offene Dateien", strconv.Itoa(f.Open), "")
+			@number("Frei", format.Bytes(float64(f.Free)), "whitespace-nowrap "+textTone(f.DiskTone, ""))
+		</div>
+		<div class="mt-3" data-tone={ f.DiskTone }>
+			<div class="h-2 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700" role="img" aria-label={ fmt.Sprintf("%d %% belegt", f.UsedPercent()) }>
+				<div class={ "h-full rounded-full", diskBar(f.DiskTone) } style={ fmt.Sprintf("width: %d%%", f.UsedPercent()) }></div>
+			</div>
+			<p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+				{ diskText(f) }
+				if !f.VersionsOK {
+					<span class="text-rose-700 dark:text-rose-300">(letzte fehlgeschlagen)</span>
+				}
+			</p>
+		</div>
+	}
+}
+
+func fileState(state string) string {
+	switch state {
+	case "joining":
+		return "Der Dateiserver tritt gerade der Domäne bei."
+	case "failed":
+		return "Der Beitritt zur Domäne ist fehlgeschlagen."
+	}
+	return "Der Dateiserver ist noch nicht eingerichtet."
+}
+
+func diskBar(tone string) string {
+	switch tone {
+	case "warn":
+		return "bg-amber-500"
+	case "bad":
+		return "bg-rose-500"
+	}
+	return "bg-cerulean-500"
+}
+
+func diskText(f *figures.File) string {
+	out := format.Bytes(float64(f.Used)) + " von " + format.Bytes(float64(f.Total)) + " belegt"
+	if f.FreePercent != nil {
+		out += fmt.Sprintf(", %d %% frei", *f.FreePercent)
+	}
+	return out + " · " + plural(f.Versions, "Vorgängerversion", "Vorgängerversionen")
+}
+
+templ dyndnsPanel(p panel) {
+	{{ f := p.DynDNS }}
+	<div class={ figureGrid }>
+		@numberOf("Einträge aktuell", f.EntriesOK, f.Entries, "")
+		@number("Probleme", strconv.Itoa(f.Problems), alarm(f.Problems > 0))
+		<div>
+			<div class={ figureLabel }>Aktualisiert (24 h)</div>
+			<div class={ figureValue }>
+				{ strconv.Itoa(f.UpdatesOK) }
+				if f.UpdatesFailed > 0 {
+					<span class="text-sm font-normal text-rose-700 dark:text-rose-300">/ { strconv.Itoa(f.UpdatesFailed) } Fehler</span>
+				}
+			</div>
+		</div>
+		<div>
+			<div class={ figureLabel }>Letzter IP-Wechsel</div>
+			if f.LastChange != 0 {
+				{{ at := format.Millis(f.LastChange) }}
+				<div class={ smallValue } data-tip={ at.Format("02.01.2006, 15:04") }>{ format.Ago(at, p.server.now()) }</div>
+			} else {
+				<div class={ smallValue }>–</div>
+			}
+		</div>
+	</div>
+	<dl class="mt-3 space-y-0.5 text-xs">
+		@address("IPv4", ui.When(f.IPv4 != "", f.IPv4, "–"))
+		@address("IPv6", ui.When(f.IPv6 != "", f.IPv6, "–"))
+		if f.Prefix != "" {
+			@address("Präfix", f.Prefix)
+		}
+	</dl>
+	if f.AuthFailed > 0 {
+		<p class="mt-2 text-xs font-medium text-rose-700 dark:text-rose-300">{ plural(f.AuthFailed, "Konto mit abgelehnter Anmeldung", "Konten mit abgelehnter Anmeldung") }</p>
+	}
+}
+
+templ address(label, value string) {
+	<div class="flex flex-wrap gap-x-2">
+		<dt class="w-12 shrink-0 text-gray-500 dark:text-gray-400">{ label }</dt>
+		<dd class="min-w-0 font-mono break-all text-gray-800 dark:text-gray-200">{ value }</dd>
+	</div>
+}
+
+templ timePanel(p panel) {
+	if f := p.Time; f.Unconfigured {
+		@panelWarning("Der Zeitserver hat noch keine eigene Adresse im LAN.", p.href(), "Zur Einrichtung")
+	} else {
+		{{ label, tone := timeserver.SyncState(f.Sync) }}
+		<div class={ figureGrid }>
+			<div>
+				<div class={ figureLabel }>Status</div>
+				<div class="mt-1"><span class={ "inline-flex rounded px-2 py-0.5 text-xs font-medium", ui.Tone(tone) }>{ label }</span></div>
+			</div>
+			@number("Abweichung", format.Drift(f.OffsetMS), "whitespace-nowrap")
+			@numberOf("Quellen erreichbar", f.Reachable, f.Sources, alarm(f.Sources > 0 && f.Reachable == 0))
+			@number("Clients (24 h)", strconv.Itoa(f.Clients), "")
+		</div>
+		<p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
+			if f.Reference != "" {
+				Referenz <span class="font-mono text-gray-800 dark:text-gray-200">{ f.Reference }</span> (Stratum { strconv.Itoa(f.Stratum) }) ·
+			}
+			{ format.Millions(f.Requests) } Anfragen in 24 h{ ui.When(f.Dropped > 0, ", "+format.Millions(f.Dropped)+" verworfen", "") }
+		</p>
+	}
+}
+
+// ---- countries ---------------------------------------------------------------------------------
+
+templ countriesView(dns *figures.DNS) {
+	<div wire:poll.60s>
+		if dns != nil && dns.Countries != nil {
+			{{
+			all, split := dns.Countries, dns.Countries.Split
+			rows := all.Rows[:min(countriesShown, len(all.Rows))]
+			}}
+			@ui.Panel(ui.P{Class: "mt-4", Attrs: ui.A{"data-countries-card": true}}) {
+				<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+					<div class="flex items-center gap-2 font-DINPro-bold text-gray-900 dark:text-gray-100">
+						@ui.Icon(ui.I{Name: "globe", Class: "h-5 w-5 shrink-0 text-cerulean-600 dark:text-cerulean-400"})
+						Wohin gehen deine Daten?
+					</div>
+					if dns.CountriesAvailable && len(rows) > 0 {
+						<div class="text-sm text-gray-600 dark:text-gray-300">
+							{ reached(len(all.Rows)) }
+							if split {
+								· <span class="font-medium text-rose-700 dark:text-rose-300">{ format.Percent(all.BlockedPct()) } geblockt</span>
+							}
+						</div>
+					}
+				</div>
+				if !dns.CountriesAvailable {
+					<p class="mt-3 text-sm text-gray-600 dark:text-gray-300">Die Länder-Datenbank wird geladen. Danach zeigt PK95 DNS hier, in welche Länder die Anfragen gehen.</p>
+				} else if len(rows) == 0 {
+					<p class="mt-3 text-sm text-gray-600 dark:text-gray-300">In den letzten 24 Stunden gab es keine Antworten mit Länderangabe.</p>
+				} else {
+					<div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
+						<span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-green-500"></i>durchgelassen</span>
+						if split {
+							<span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-rose-500"></i>geblockt</span>
+						}
+					</div>
+					<ol class="mt-3 grid grid-cols-1 gap-x-8 gap-y-2.5 text-sm lg:grid-cols-2">
+						for _, r := range rows {
+							<li data-country-row={ r.Code }>
+								<div class="flex items-baseline justify-between gap-3">
+									<span class="min-w-0 truncate text-gray-900 dark:text-gray-100"><span aria-hidden="true">{ country.Flag(r.Code) }</span> { country.Name(r.Code) }</span>
+									<span class="shrink-0 text-xs tabular-nums text-gray-600 dark:text-gray-300">
+										<span class="text-green-700 dark:text-green-300">{ format.Count(r.Passed) }</span>
+										if split {
+											<span class="text-gray-400"> · </span><span class="text-rose-700 dark:text-rose-300">{ format.Count(r.Blocked) }</span>
+										}
+									</span>
+								</div>
+								@modules.CountryBar(r, rows[0].Total(), split)
+							</li>
+						}
+					</ol>
+				}
+				<div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-2 text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
+					<span>
+						letzte 24 Stunden
+						if split && dns.UnknownBlocked > 0 {
+							· { format.Count(dns.UnknownBlocked) } geblockt ohne bekanntes Land
+						}
+						if !split {
+							· Geblockte Länder ab PK95 DNS 1.3.0
+						}
+					</span>
+					<a href={ templ.URL(modules.Link("dns", "countries")) } wire:navigate class="font-medium text-cerulean-700 hover:underline dark:text-cerulean-300">Alle Länder</a>
+				</div>
+			}
+		}
+	</div>
+}
+
+// reached: PK95 DNS lists at most 20 countries.
+func reached(n int) string {
+	if n >= 20 {
+		return "Mindestens 20 Länder erreicht"
+	}
+	return plural(n, "Land", "Länder") + " erreicht"
+}

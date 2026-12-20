@@ -1,5 +1,5 @@
 /*
- * Signing out after some time without use (app/Support/IdleLogout.php). <body data-idle> holds the
+ * Signing out after some time without use (internal/web/auth.go). <body data-idle> holds the
  * minutes, 0 = off. Clicks, key presses, scrolling by wheel and touches count as use; the server hears
  * of them at most once a minute. The tabs share the time of the last use, so working in one keeps the
  * others signed in. The server decides for itself as well, this only acts without waiting for a request.

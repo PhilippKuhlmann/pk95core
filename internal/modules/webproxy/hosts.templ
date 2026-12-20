@@ -1,0 +1,259 @@
+package webproxy
+
+import (
+	"cmp"
+	"fmt"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+	"strings"
+)
+
+// below md a row is a card: each cell has its label there, and the buttons are high enough for a finger
+const (
+	cellLabel = "mb-1 text-[11px] uppercase tracking-wide text-gray-500 md:hidden dark:text-gray-400"
+	tap       = "max-md:min-h-11 max-md:px-4 max-md:text-sm"
+	headCell  = "px-3 py-3 xl:px-4"
+	wideCell  = "col-span-2 align-top text-xs md:px-3 md:py-3 xl:px-4"
+	badge     = "rounded px-1.5 py-0.5 text-xs"
+	grayBadge = badge + " bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300"
+)
+
+const pending = "Caddy holt das Zertifikat noch. Der Hostname muss per DNS auf diesen Server zeigen und Port 80 muss aus dem Internet erreichbar sein."
+
+// skLine is the place of a remark above a table while the page loads.
+templ skLine() {
+	<div class="mx-3 mt-2 flex h-5 items-center" aria-hidden="true"><span class="skeleton-bar h-3 w-72 max-w-full"></span></div>
+}
+
+templ hostsView(p *hostsPage) {
+	<div wire:poll.20s>
+		@ui.Header(p.Env, ui.H{Title: "Hosts", Logo: p.App, Sub: ui.Text(fmt.Sprintf("%d Hosts · %d aktiv", len(p.hosts), p.active())), Actions: newHostButton(p)})
+		@modules.Silent(app, p.failed)
+		if p.Editing != "" {
+			@hostDialog(p)
+		}
+		<div class="m-3 flex flex-wrap items-center justify-between gap-2">
+			<div class="contents" data-search-counts?={ p.searching() }>
+				@ui.Segments(ui.S{Label: "Art", Action: "filter", Active: p.Kind, Options: p.tabs(), Chips: true})
+			</div>
+			if len(p.hosts) > 0 {
+				@ui.Search("q", "Hosts durchsuchen …", "w-full sm:w-72")
+			}
+		</div>
+		@ui.Loading("filter, q, resetSearch", "", false, nil) {
+			if p.daily.Missing {
+				<p class="mx-3 -mt-1 mb-2 text-xs text-gray-500 dark:text-gray-400" data-daily-missing wire:key="daily-missing">Aufrufe pro Tag: braucht PK95 Proxy { dailySince }</p>
+			}
+			if len(p.shown) > 0 {
+				@hostTable(p)
+			} else if p.failed == nil && p.searching() {
+				@noHits(p)
+			} else if p.failed == nil {
+				@ui.Panel(ui.P{Class: "m-3", Attrs: ui.A{"wire:key": "no-hosts"}}) {
+					<div class="text-center">
+						<div class={ modules.Title }>{ noHosts[p.Kind][0] }</div>
+						<p class="mx-auto mt-2 max-w-xl text-sm text-gray-500 dark:text-gray-400">{ noHosts[p.Kind][1] }</p>
+						if p.Editing == "" {
+							@ui.Button(ui.B{Label: "Host hinzufügen", Type: "button", Class: "mt-4", Attrs: ui.A{"wire:click": "create"}})
+						}
+					</div>
+				}
+			}
+		}
+	</div>
+}
+
+templ newHostButton(p *hostsPage) {
+	if p.Editing == "" {
+		@modules.New("Host hinzufügen", "create")
+	}
+}
+
+// noHits: the hosts are there, the search finds none of them.
+templ noHits(p *hostsPage) {
+	<div class="m-3 flex flex-col items-center gap-2 rounded-xl border border-dashed border-gray-300 px-4 py-8 text-center dark:border-gray-600" data-search-empty wire:key="no-hits">
+		@ui.Icon(ui.I{Name: "search", Class: "h-6 w-6 text-gray-400", Stroke: "2"})
+		<p class="text-sm text-gray-700 dark:text-gray-300">
+			Keine Hosts für <span class="font-medium break-all">{ "„" + strings.TrimSpace(p.Query) + "“" }</span> { "gefunden" + ui.When(p.Kind == "", "", " (Art: "+ui.LabelOf(hostKinds, p.Kind)+")") + "." }
+		</p>
+		<button type="button" wire:click="resetSearch" class="text-sm font-medium text-cerulean-700 hover:underline dark:text-cerulean-300">Suche zurücksetzen</button>
+	</div>
+}
+
+templ hostTable(p *hostsPage) {
+	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto", Attrs: ui.A{"wire:key": "hosts"}}) {
+		<table class="block w-full text-left text-sm md:table">
+			<thead class="hidden border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500 md:table-header-group dark:border-gray-700 dark:text-gray-400">
+				<tr>
+					<th class={ headCell }>Aktiv</th>
+					<th class={ headCell }>Domains</th>
+					<th class={ headCell }>Ziel</th>
+					<th class={ headCell }>Zertifikat</th>
+					<th class={ headCell }>
+						<span data-tip={ p.dailyNote() }>Aufrufe</span>
+						<span class="sr-only">{ "(" + p.dailyNote() + ")" }</span>
+					</th>
+					<th class="hidden px-3 py-3 xl:table-cell xl:px-4">Zugriff</th>
+					<th class={ headCell }></th>
+				</tr>
+			</thead>
+			<tbody class="block divide-y divide-gray-100 md:table-row-group dark:divide-gray-700">
+				for i := range p.shown {
+					@hostRow(p, &p.shown[i])
+				}
+			</tbody>
+		</table>
+	}
+}
+
+templ hostRow(p *hostsPage, h *panelHost) {
+	<tr wire:key={ fmt.Sprint("host-", h.ID) } class={ "grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-3 px-4 py-4 md:table-row md:p-0", templ.KV("opacity-60", !h.Enabled) }>
+		<td class="align-top md:px-3 md:py-3 xl:px-4">
+			@ui.Switch(h.Enabled, h.first()+" aktiv", "", ui.A{"wire:click": fmt.Sprintf("toggle(%d)", h.ID)})
+		</td>
+		<td class="min-w-0 align-top md:px-3 md:py-3 xl:px-4">
+			<div class="flex flex-col break-all md:break-normal">
+				for _, d := range h.Domains {
+					@hostDomain(p, h, d)
+				}
+			</div>
+			<div class="mt-1 flex flex-wrap gap-1">
+				@hostBadges(p, h)
+			</div>
+			if h.Notes != "" {
+				<div class="mt-1 text-xs text-gray-500 dark:text-gray-400">{ h.Notes }</div>
+			}
+		</td>
+		<td class="col-span-2 min-w-0 break-all align-top md:whitespace-nowrap md:break-normal md:px-3 md:py-3 xl:px-4">
+			<div class={ cellLabel }>Ziel</div>
+			@hostTarget(p, h)
+		</td>
+		<td class={ wideCell }>
+			<div class={ cellLabel }>Zertifikat</div>
+			@hostCertificates(p, h)
+		</td>
+		<td class={ wideCell }>
+			<div class={ cellLabel }>Aufrufe</div>
+			if p.daily.known() {
+				@dailyCell(&p.daily, p.daily.of(h.Domains))
+			} else {
+				<span class="text-gray-500 dark:text-gray-400">–</span>
+			}
+		</td>
+		<td class="col-span-2 align-top text-xs md:hidden md:px-3 md:py-3 xl:px-4 xl:table-cell">
+			<div class={ cellLabel }>Zugriff</div>
+			if text := p.protection(h); text != "" {
+				{ text }
+			} else {
+				<span class="text-gray-500 dark:text-gray-400">Öffentlich</span>
+			}
+		</td>
+		<td class="col-span-2 align-top md:px-3 md:py-3 xl:px-4">
+			<div class="flex flex-wrap gap-2 md:flex-nowrap md:justify-end md:gap-1">
+				if h.Kind == "proxy" {
+					{{ turn := ui.When(h.Maintenance, "Wartung beenden", "Wartung starten") }}
+					@ui.Button(ui.B{Type: "button", Size: "sm", Color: ui.When(h.Maintenance, "blue", "gray"), Class: tap, Attrs: ui.A{"wire:click": fmt.Sprintf("maintenance(%d)", h.ID), "aria-pressed": ui.When(h.Maintenance, "true", "false"), "data-tip": turn}}) {
+						@ui.Icon(ui.I{Name: "warn", Class: "h-4 w-4"})
+						<span class="sr-only">{ h.first() + ":" }</span>
+						<span class="md:sr-only">{ turn }</span>
+					}
+				}
+				@ui.Button(ui.B{Label: "Bearbeiten", Type: "button", Size: "sm", Color: "gray", Class: tap, Attrs: ui.A{"wire:click": fmt.Sprintf("edit(%d)", h.ID)}})
+				@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Class: tap + " max-md:ml-auto", Attrs: ui.With(ui.A{"aria-label": h.first() + " löschen"},
+					ui.Ask(ui.Q{Title: h.first() + " löschen?", Text: "Die Domain ist danach sofort nicht mehr erreichbar. Bisherige Zugriffsdaten bleiben erhalten.", Button: "Löschen", OK: fmt.Sprintf("$wire.delete(%d)", h.ID)}))}) {
+					@ui.Icon(ui.I{Name: "trash", Class: "h-4 w-4"})
+					<span class="md:hidden">Löschen</span>
+				}
+			</div>
+		</td>
+	</tr>
+}
+
+// hostDomain leads to the log of the domain; next to it the site itself, a wildcard has no single address.
+templ hostDomain(p *hostsPage, h *panelHost, domain string) {
+	<div class="flex items-center gap-1">
+		<a href={ p.logOf(domain) } wire:navigate data-tip="Zugriffe ansehen" class="min-w-0 font-medium text-cerulean-700 hover:underline dark:text-cerulean-300">
+			@templ.Raw(marked(domain, p.Query))
+		</a>
+		if site := siteURL(domain); site != "" {
+			<a
+				href={ templ.URL(site) }
+				target="_blank"
+				rel="noopener noreferrer"
+				data-host-open
+				data-tip={ ui.When(h.Enabled, site+" in neuem Tab öffnen", "Host ist deaktiviert") }
+				aria-label={ site + " in neuem Tab öffnen" + ui.When(h.Enabled, "", " (Host ist deaktiviert)") }
+				class={ "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md hover:bg-gray-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cerulean-500 max-md:h-11 max-md:w-11 dark:hover:bg-gray-700", ui.When(h.Enabled, "text-gray-500 hover:text-cerulean-700 dark:text-gray-400 dark:hover:text-cerulean-300", "text-gray-300 dark:text-gray-600") }
+			>
+				@ui.Icon(ui.I{Name: "external", Class: "h-4 w-4", Stroke: "2"})
+			</a>
+		}
+	</div>
+}
+
+templ hostBadges(p *hostsPage, h *panelHost) {
+	if h.Kind != "proxy" {
+		<span class={ grayBadge }>{ ui.LabelOf(hostKinds, h.Kind) }</span>
+	}
+	if h.Maintenance {
+		<span class={ badge, "bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-100" }>{ ui.When(h.Bypass, "Wartung, intern erreichbar", "Wartung") }</span>
+	}
+	if reason := p.wafWrong[h.ID]; reason != "" {
+		<span class={ badge, "bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-100" } data-tip={ reason } data-waf-badge="error">WAF-Fehler</span>
+	} else if h.firewall() == "block" {
+		<span class={ badge, "bg-green-100 text-green-800 dark:bg-green-900/60 dark:text-green-100" } data-waf-badge="block">WAF blockiert</span>
+	} else if h.firewall() == "detect" {
+		<span class={ grayBadge } data-waf-badge="detect">WAF erkennt</span>
+	}
+	if h.Kind == "proxy" && h.WAFInherit != nil && !*h.WAFInherit {
+		<span class={ grayBadge } data-waf-own>Eigene WAF-Einstellungen</span>
+	}
+}
+
+templ hostTarget(p *hostsPage, h *panelHost) {
+	switch h.Kind {
+		case "redirect":
+			<div class="font-mono text-xs">{ h.RedirectURL }</div>
+			<div class="text-xs text-gray-500">{ "Status " + string(h.Code) + ui.When(h.KeepPath, ", Pfad bleibt erhalten", "") }</div>
+		case "dead":
+			<span class="text-gray-500">Antwortet mit 404</span>
+		case "status":
+			{ plural(len(h.Services), "Dienst", "Dienste") + " öffentlich sichtbar" }
+		default:
+			{{ c := p.checks[h.ID] }}
+			<div class="flex items-center gap-2 font-mono text-xs">
+				if h.Enabled && c.Known {
+					@dot(ui.When(c.Up, "good", "bad"), "")
+				}
+				{ h.target() }
+			</div>
+			if h.Enabled && c.Known && !c.Up {
+				<div class="mt-1 whitespace-normal text-xs text-rose-700 dark:text-rose-300">{ cmp.Or(c.Error, "Ziel nicht erreichbar") }</div>
+			}
+	}
+}
+
+templ hostCertificates(p *hostsPage, h *panelHost) {
+	if c, checked := p.checks[h.ID]; !h.Enabled {
+		<span class="text-gray-500 dark:text-gray-400">Deaktiviert</span>
+	} else if !checked {
+		<span class="text-gray-500 dark:text-gray-400">Wird geprüft …</span>
+	} else {
+		for _, d := range c.Domains {
+			{{ name := ui.When(len(c.Domains) > 1, d.Domain+": ", "") }}
+			if d.Status == "ok" {
+				<div class="flex items-center gap-2" data-tip={ "Ausgestellt von " + d.Issuer }>
+					@dot(ui.When(p.daysLeft(d.Until) < 14, "warn", "good"), "shrink-0")
+					{ name + "gültig bis " + date(d.Until*1000) }
+					<span class="sr-only">{ ", ausgestellt von " + d.Issuer }</span>
+				</div>
+			} else {
+				<div class="flex items-center gap-2" data-tip={ pending }>
+					@dot("warn", "shrink-0")
+					{ name + "Zertifikat ausstehend" }
+					<span class="sr-only">{ ". " + pending }</span>
+				</div>
+			}
+		}
+	}
+}

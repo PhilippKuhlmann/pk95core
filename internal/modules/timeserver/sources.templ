@@ -1,0 +1,262 @@
+package timeserver
+
+import (
+	"fmt"
+	"pk95core/internal/format"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+	"slices"
+	"strings"
+)
+
+templ sourcesView(p *sources) {
+	<div
+		if p.Editing == "" {
+			wire:poll.30s
+		}
+	>
+		@ui.Header(p.Env, ui.H{Title: "Zeitquellen", Logo: p.App, Actions: createSource(p),
+			Sub: ui.Text("Die Server, gegen die PK95 Time die Uhr misst. Mehrere unabhängige Quellen machen die Zeit robust gegen einen falsch gehenden Server.")})
+		@modules.Silent(app, p.failed)
+		if p.failed == nil {
+			@modules.Warnings(&p.Page, p.warnings, nil)
+		}
+		if p.Editing != "" {
+			@sourceModal(p)
+		}
+		if p.failed == nil {
+			if p.Tested != nil && p.Editing == "" {
+				<div class="m-3" wire:key="tested">
+					@testResult(p.Tested, true)
+				</div>
+			}
+			if len(p.items) == 0 {
+				@ui.Empty("Noch keine Zeitquelle.")
+			}
+			for _, s := range p.items {
+				@sourcePanel(p, s)
+			}
+			if len(p.items) > 0 {
+				@modules.Info("mx-3 mb-3", ui.A{"wire:key": "note"}) {
+					Mindestens eine Zeitquelle bleibt eingeschaltet. chrony verlangt { ui.When(p.minimum == 1, "eine erreichbare Quelle", fmt.Sprint(p.minimum, " erreichbare Quellen")) } (Einstellungen). Änderungen gelten sofort, ohne Neustart.
+				}
+			}
+		}
+	</div>
+}
+
+templ createSource(p *sources) {
+	if p.Editing == "" && p.failed == nil {
+		@modules.New("Zeitquelle hinzufügen", "create")
+	}
+}
+
+templ testResult(t *tested, closable bool) {
+	<div class={ "rounded-lg px-3 py-2 text-sm", ui.When(t.OK, "bg-green-50 text-green-900 dark:bg-green-900/30 dark:text-green-100", "bg-amber-50 text-amber-900 dark:bg-amber-900/30 dark:text-amber-100") } data-test-result={ ui.When(t.OK, "ok", "failed") }>
+		<div class="flex items-start justify-between gap-2">
+			<div class="min-w-0">
+				if t.OK {
+					<span class="font-medium">{ t.Host } antwortet</span>
+					if t.Address != "" && t.Address != t.Host {
+						<span class="font-mono">({ t.Address })</span>
+					}
+					{ fmt.Sprintf(": Stratum %d, Abweichung %s, Laufzeit %s%s.", t.Stratum, format.Drift(t.Offset), format.Milliseconds(t.Delay), ui.When(t.NTS, ", mit NTS", "")) }
+				} else {
+					<span class="font-medium">{ t.Host }:</span>
+				}
+				{ " " + t.Message }
+			</div>
+			if closable {
+				@ui.IconButton(ui.IB{Title: "Schließen", Icon: "x", Tone: "gray", Attrs: ui.A{"wire:click": "closeTest"}})
+			}
+		</div>
+	</div>
+}
+
+templ sourceModal(p *sources) {
+	{{
+		isNew := p.Editing == "new"
+		known := find(p.presets, p.Form.Preset)
+	}}
+	@ui.Modal(ui.M{Key: "source-form-" + p.Editing, Submit: "save", SaveLabel: ui.When(isNew, "Hinzufügen", "Speichern"),
+		Title: ui.When(isNew, "Zeitquelle hinzufügen", "Zeitquelle „"+p.Form.label(p.presets)+"“")}) {
+		<div class="mt-2 grid grid-cols-1 gap-4 md:grid-cols-2">
+			if isNew {
+				@ui.Field(ui.F{Label: "Art", For: "ts-kind", Field: "form.kind", Class: "md:col-span-2"}) {
+					@ui.Select(ui.In{Field: "form.kind", Class: "mt-1 md:w-auto", Attrs: ui.A{"id": "ts-kind", "wire:model.live": "form.kind"}}) {
+						for _, k := range longKinds {
+							<option value={ k.Value }>{ k.Label }</option>
+						}
+					}
+				}
+			} else {
+				<p class="text-sm text-gray-600 md:col-span-2 dark:text-gray-300">
+					Art: { ui.LabelOf(kinds, p.Form.Kind) }{ ui.When(p.Form.Kind == "preset" && known.ID != "", " „"+known.Name+"“", "") }. Art und Vorlage lassen sich nicht ändern.
+				</p>
+			}
+			if p.Form.Kind == "preset" {
+				if isNew {
+					@ui.Field(ui.F{Label: "Vorlage", For: "ts-preset", Field: "form.preset", Required: true, Class: "md:col-span-2"}) {
+						@ui.Select(ui.In{Field: "form.preset", Class: "mt-1", Attrs: ui.A{"id": "ts-preset", "wire:model.live": "form.preset"}}) {
+							for _, k := range p.presets {
+								{{ taken := slices.Contains(p.used, k.ID) }}
+								<option value={ k.ID } disabled?={ taken }>{ k.Name }{ ui.When(taken, " – schon eingetragen", "") }</option>
+							}
+							if len(p.presets) == 0 {
+								<option value="">Keine Vorlagen</option>
+							}
+						}
+					}
+				}
+				if known.ID != "" {
+					<div class="rounded-lg border border-gray-200 p-3 text-sm md:col-span-2 dark:border-gray-700" data-preset-info={ known.ID }>
+						<p class="text-gray-700 dark:text-gray-200">{ known.Help }</p>
+						<p class="mt-1 font-mono text-xs break-all text-gray-500 dark:text-gray-400">{ strings.Join(known.Servers, ", ") }</p>
+						if known.Smear {
+							<p class="mt-1 text-xs text-amber-800 dark:text-amber-300" data-smear-hint>Verschmiert Schaltsekunden: nur allein nutzen, nicht zusammen mit anderen Quellen.</p>
+						}
+					</div>
+				}
+			} else {
+				{{ pool := p.Form.Kind == "pool" }}
+				@ui.Field(ui.F{Label: ui.When(pool, "Pool-Name", "Name oder IP-Adresse"), For: "ts-address", Field: "form.address", Required: true, Class: "md:col-span-2",
+					Help: ui.When(pool, "z. B. de.pool.ntp.org. chrony nutzt mehrere Server des Pools.", "z. B. ptbtime1.ptb.de oder 192.0.2.1. Nicht die Adresse dieses Zeitservers.")}) {
+					<div class="mt-1 flex flex-wrap gap-2">
+						@ui.Input(ui.In{Field: "form.address", Class: "min-w-0 flex-1 font-mono", Attrs: ui.A{"id": "ts-address", "type": "text", "wire:model": "form.address", "maxlength": "253",
+							"autocomplete": "off", "spellcheck": "false", "placeholder": ui.When(pool, "de.pool.ntp.org", "time.example.com")}})
+						@ui.Button(ui.B{Type: "button", Label: "Testen", Size: "feld", Color: "gray", Attrs: ui.A{"wire:click": "testForm", "wire:loading.attr": "disabled",
+							"wire:target": "testForm", "data-test-form": true}})
+					</div>
+				}
+			}
+			if p.Tested != nil {
+				<div class="md:col-span-2" wire:key="tested">
+					@testResult(p.Tested, false)
+				</div>
+			}
+			@ui.TextField(ui.T{Model: "form.name", ID: "ts-name", Label: "Bezeichnung (optional)", Help: "Höchstens 60 Zeichen. Leer: der Name des Servers oder der Vorlage.", Attrs: ui.A{"maxlength": "60"}})
+			if p.Form.pool(p.presets) {
+				@modules.Number("form.max_sources", "ts-max", "Server aus dem Pool", "1 bis 16, Standard 4", 1, 16, "w-28")
+			}
+			@ui.Choice(ui.T{Model: "form.min_poll", ID: "ts-minpoll", Label: "Abfrage höchstens alle"}, polls)
+			@ui.Choice(ui.T{Model: "form.max_poll", ID: "ts-maxpoll", Label: "Abfrage mindestens alle"}, polls)
+			<div class="flex flex-col gap-1 md:col-span-2">
+				@ui.Checkbox("Schneller Start (iburst)", "Nach dem Start mehrere Anfragen kurz hintereinander, damit die Zeit schneller steht.", ui.A{"wire:model": "form.iburst"})
+				@ui.Checkbox("Bevorzugen (prefer)", "chrony wählt diese Quelle, solange sie gut ist.", ui.A{"wire:model": "form.prefer"})
+				if p.Form.Kind != "preset" || known.NTS {
+					@ui.Checkbox("NTS (gesicherte Zeit)", "Nur wenn der Server NTS anbietet, etwa time.cloudflare.com. Scheitert der Schlüsselaustausch, wird die Quelle nicht genutzt.", ui.A{"wire:model": "form.nts"})
+				}
+				@ui.FieldError("form.nts", "", false)
+				@ui.Checkbox("Zeitquelle aktiv", "", ui.A{"wire:model": "form.enabled"})
+				@ui.FieldError("form.enabled", "", false)
+			</div>
+		</div>
+	}
+}
+
+templ sourcePanel(p *sources, s source) {
+	{{
+		id, name := fmt.Sprint(s.ID), s.label(p.presets)
+		state := sourceStates.Of(s.State)
+	}}
+	@ui.Panel(ui.P{Flat: true, Class: "m-3", Attrs: ui.A{"wire:key": "source-" + id, "data-source": id}}) {
+		<div class="flex flex-wrap items-start justify-between gap-3 px-5 py-3">
+			<div class="flex min-w-0 flex-1 items-start gap-3">
+				@ui.Switch(s.Enabled, name+" aktiv", "mt-0.5", ui.A{"wire:click": fmt.Sprintf("toggle(%s, %t, %s)", id, s.Enabled, ui.JS(name))})
+				<div class="min-w-0">
+					<div class="flex flex-wrap items-center gap-2">
+						<button type="button" wire:click={ "edit(" + id + ")" } class="text-left font-DINPro-bold text-gray-900 hover:text-cerulean-700 hover:underline dark:text-gray-100 dark:hover:text-cerulean-300">{ name }</button>
+						@ui.Tag(state.Label, state.Tone, ui.A{"data-source-state": s.State})
+						if s.Prefer {
+							@ui.Tag("bevorzugt", "blue", nil)
+						}
+						if s.NTS {
+							@ui.Tag("NTS", "gray", nil)
+						}
+						if find(p.presets, s.Preset).Smear {
+							@ui.Tag("Smear", "amber", ui.A{"data-tip": "Verschmiert Schaltsekunden"})
+						}
+					</div>
+					<p class="mt-0.5 text-xs break-all text-gray-500 dark:text-gray-400">{ s.sub(p.presets) }</p>
+					@ui.FieldError("toggle."+id+".enabled", "mt-1", false)
+				</div>
+			</div>
+			<div class="flex flex-wrap justify-end gap-2">
+				@ui.Button(ui.B{Type: "button", Label: "Testen", Size: "sm", Color: "gray", Attrs: ui.A{"wire:click": "test(" + id + ")", "wire:loading.attr": "disabled", "wire:target": "test(" + id + ")", "data-test": id}})
+				@ui.IconButton(ui.IB{Title: "Bearbeiten", Icon: "pencil", Attrs: ui.A{"wire:click": "edit(" + id + ")"}})
+				@ui.IconButton(ui.IB{Title: "Löschen", Icon: "trash", Tone: "red", Attrs: ui.Ask(ui.Q{Title: "Zeitquelle löschen?", Text: "PK95 Time fragt „" + name + "“ nicht mehr ab.",
+					Button: "Löschen", OK: "$wire.deleteSource(" + id + ", " + ui.JS(name) + ")"})})
+			</div>
+		</div>
+		if len(s.Servers) > 0 {
+			@serverTable(s.Servers)
+		} else if s.Enabled {
+			<p class="border-t border-gray-100 px-5 py-2.5 text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">Noch keine Server aufgelöst.</p>
+		}
+	}
+}
+
+templ serverTable(list []server) {
+	<div class="relative overflow-x-auto border-t border-gray-100 dark:border-gray-700">
+		<table class="w-full text-left text-sm" data-servers>
+			<thead class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
+				<tr>
+					<th class="px-5 py-2">Server</th>
+					<th class="px-2 py-2">Zustand</th>
+					<th class="hidden px-2 py-2 sm:table-cell">Stratum</th>
+					<th class="px-2 py-2">Erreichbar</th>
+					<th class="px-2 py-2">Abweichung</th>
+					<th class="hidden px-2 py-2 md:table-cell">Letzte Antwort</th>
+					<th class="hidden px-5 py-2 lg:table-cell">Abfrage</th>
+				</tr>
+			</thead>
+			<tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+				for _, x := range list {
+					{{ state := selectStates.Of(x.State) }}
+					<tr class={ ui.When(x.State == "selected", "bg-cerulean-50/60 dark:bg-cerulean-900/15", "") } data-server={ x.Name }>
+						<td class="px-5 py-2 align-top">
+							<span class="font-medium break-all text-gray-900 dark:text-gray-100">{ ui.When(x.Name == "", "–", x.Name) }</span>
+							if x.Address != "" && x.Address != x.Name {
+								<span class="block font-mono text-xs break-all text-gray-500 dark:text-gray-400">{ x.Address }</span>
+							}
+							if n := x.NTS; n != nil {
+								<span class={ "block text-xs", ui.When(n.OK, "text-gray-500 dark:text-gray-400", "text-rose-700 dark:text-rose-300") }>
+									NTS { ui.When(n.OK, fmt.Sprintf("in Ordnung (%d Cookies)", n.Cookies), fmt.Sprintf("fehlgeschlagen (%d Versuche)", n.Failures)) }
+								</span>
+							}
+						</td>
+						<td class="px-2 py-2 align-top">
+							@ui.Tag(state.Label, state.Tone, nil)
+						</td>
+						<td class="hidden px-2 py-2 align-top tabular-nums sm:table-cell">{ stratum(x.Stratum) }</td>
+						<td class="px-2 py-2 align-top">
+							<span class="inline-flex items-end gap-px" role="img" aria-label={ x.reached() } data-tip={ x.reached() } data-reach={ fmt.Sprint(x.Reach) }>
+								for i := 7; i >= 0; i-- {
+									<span class={ "h-3 w-1 rounded-sm", ui.When(x.Reach>>i&1 == 1, "bg-green-500", "bg-gray-300 dark:bg-gray-600") }></span>
+								}
+							</span>
+						</td>
+						<td class="px-2 py-2 align-top tabular-nums">
+							if x.LastRx == nil {
+								–
+							} else {
+								{ format.Drift(x.Offset) }
+								if x.Error != nil {
+									<span class="block text-xs text-gray-500 dark:text-gray-400">± { format.Milliseconds(*x.Error) }</span>
+								}
+							}
+						</td>
+						<td class="hidden px-2 py-2 align-top text-gray-600 md:table-cell dark:text-gray-300" data-last-rx>{ x.lastRx() }</td>
+						<td class="hidden px-5 py-2 align-top text-gray-600 lg:table-cell dark:text-gray-300">
+							if x.Poll != nil {
+								alle { seconds(*x.Poll) }
+							} else {
+								–
+							}
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}

@@ -1,0 +1,234 @@
+package dnsserver
+
+import (
+	"cmp"
+	"fmt"
+	"pk95core/internal/format"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+	"strings"
+)
+
+templ settingsView(p *settings) {
+	<div>
+		@ui.Header(p.Env, ui.H{Title: "Einstellungen", Logo: p.App})
+		@notLoaded(p.Failed, true)
+		if p.Loaded {
+			<div class="grid grid-cols-1 xl:grid-cols-2" wire:key="sections">
+				@upstreamSection(p)
+				@routingSection(p)
+				@accessSection(p)
+				@blockingSection(p)
+				@cacheSection(p)
+				@logSection(p)
+				@part("SafeSearch", "Leitet Suchmaschinen auf ihre jugendfreie Variante um. Gilt für alle Clients ohne eigene Einstellungen.", "safesearch", "gap-3", nil) {
+					<div class="contents">
+						@searchEngines("s.safesearch", switches(p.Values["safesearch"])["enabled"])
+					</div>
+					<div>
+						@saveButton()
+					</div>
+				}
+				@part("Listen", "", "lists", "gap-4", nil) {
+					@modules.Number("s.lists_update_hours", "s-lu", "Listen aktualisieren alle (Stunden)", "0 schaltet die Aktualisierung aus, höchstens 168 (eine Woche).", 0, 168, "w-36")
+					<div>
+						@saveButton()
+					</div>
+				}
+			</div>
+		}
+	</div>
+}
+
+// part is a section with its form.
+templ part(title, text, section, gap string, attrs ui.A) {
+	@ui.Panel(ui.P{Class: "m-3 scroll-mt-20", Attrs: attrs}) {
+		<div class={ modules.Title }>{ title }</div>
+		if text != "" {
+			<p class={ modules.Explain }>{ text }</p>
+		}
+		<form wire:submit={ "save('" + section + "')" } class={ "mt-3 flex flex-col", gap }>
+			{ children... }
+		</form>
+	}
+}
+
+templ dot(color string) {
+	<span class={ "h-2 w-2 shrink-0 rounded-full", color }></span>
+}
+
+templ upstreamSection(p *settings) {
+	@ui.Panel(ui.P{Class: "m-3"}) {
+		<div class={ modules.Title }>Upstreams</div>
+		<p class={ modules.Explain }>An diese Server gehen alle Anfragen, die nicht blockiert oder lokal beantwortet werden.</p>
+		<form wire:submit="save('upstreams')" class="mt-3 flex flex-col gap-4">
+			@ui.TextArea(ui.T{Model: "s.upstreams", ID: "s-up", Label: "Upstreams",
+				Help: "Eine Adresse pro Zeile: https://dns.quad9.net/dns-query (DNS over HTTPS), h3://cloudflare-dns.com/dns-query (DoH über HTTP/3), quic://dns.adguard-dns.com (DNS over QUIC) oder tls://dns.quad9.net (DNS over TLS). Klartext wie 9.9.9.9 nur, wenn „Nur verschlüsselte Upstreams“ aus ist."}, 4)
+			@ui.Checkbox("Nur verschlüsselte Upstreams",
+				"Upstreams und Ausweich-Upstreams müssen DoH, DoH3, DoQ oder DoT sprechen; Zertifikate werden immer geprüft. Bedingte Weiterleitung und private PTR-Anfragen ins LAN dürfen Klartext nutzen.", ui.A{"wire:model": "s.encrypted_only"})
+			<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+				@ui.TextArea(ui.T{Model: "s.fallback", ID: "s-fb", Label: "Ausweich-Upstreams", Help: "Nur wenn alle Upstreams scheitern."}, 2)
+				@ui.TextArea(ui.T{Model: "s.bootstrap", ID: "s-bs", Label: "Bootstrap-DNS",
+					Help: "IP-Adressen, die nur die Namen der verschlüsselten Upstreams auflösen. Die Zertifikatsprüfung schützt die Verbindung trotzdem."}, 2)
+			</div>
+			<div class="grid grid-cols-1 gap-4 md:grid-cols-[2fr_1fr]">
+				@ui.Choice(ui.T{Model: "s.upstream_mode", ID: "s-mode", Label: "Verteilung"}, upstreamModes)
+				@ui.TextField(ui.T{Model: "s.upstream_timeout_ms", ID: "s-to", Label: "Zeitlimit (ms)", Type: "number", Attrs: ui.A{"min": "500", "max": "30000", "step": "100"}})
+			</div>
+			@ui.Checkbox("DNSSEC anfragen", "Setzt das DO-Bit, damit Upstreams DNSSEC-Signaturen mitschicken.", ui.A{"wire:model": "s.dnssec"})
+			if len(p.Tested) > 0 {
+				<ul class="flex flex-col gap-1 rounded-lg border border-gray-200 p-3 text-sm dark:border-gray-700" wire:key="test-results">
+					for _, r := range p.Tested {
+						<li class="flex flex-wrap items-center gap-2">
+							@dot(ui.When(r.OK, "bg-green-500", "bg-rose-500"))
+							<span class="break-all font-mono text-xs text-gray-900 dark:text-gray-100">{ r.Upstream }</span>
+							if r.OK {
+								<span class="text-xs text-green-700 dark:text-green-300">{ format.AnswerTime(r.Took) }</span>
+							} else {
+								<span class="text-xs text-rose-700 dark:text-rose-300">{ cmp.Or(r.Error, "Keine Antwort") }</span>
+							}
+						</li>
+					}
+				</ul>
+			}
+			<div class="flex flex-wrap gap-2" wire:key="buttons">
+				@saveButton()
+				@ui.Button(ui.B{Type: "button", Color: "gray", Attrs: ui.A{"wire:click": "test", "wire:loading.attr": "disabled", "wire:target": "test"}}) {
+					<span wire:loading.remove wire:target="test">Testen</span>
+					<span wire:loading wire:target="test">Wird getestet …</span>
+				}
+			</div>
+		</form>
+		if p.status != nil && len(p.status.Upstreams) > 0 {
+			@ui.Section("Zustand seit dem Start", false)
+			<ul class="mt-2 flex flex-col gap-1 text-sm">
+				for _, u := range p.status.Upstreams {
+					<li class="flex flex-wrap items-center gap-2">
+						@dot(u.dot())
+						<span class="break-all font-mono text-xs text-gray-900 dark:text-gray-100">{ u.Address }</span>
+						<span class={ small }>{ format.Count(u.Queries) } Anfragen · { format.Count(u.Failures) } Fehler · { took(u.Average) }</span>
+						if u.LastError != "" {
+							<span class="w-full pl-4 text-xs text-rose-700 dark:text-rose-300">{ u.LastError }</span>
+						}
+					</li>
+				}
+			</ul>
+		}
+	}
+}
+
+// routingSection is where the link of the records (Weiterleitungen) leads.
+templ routingSection(p *settings) {
+	@part("Weiterleitung nach Domain", "Anfragen für eine Domain und ihre Subdomains gehen an einen bestimmten Server, etwa fritz.box an die Fritzbox.", "routing", "gap-4", ui.A{"id": "weiterleitung"}) {
+		<div class="flex flex-col gap-2">
+			for i := range forwards(p.Values["conditional"]) {
+				{{ row := fmt.Sprint("s.conditional.", i) }}
+				<div class="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto]" wire:key={ fmt.Sprint("cond-", i) }>
+					@forwardField(row+".domain", "Domain", "fritz.box")
+					@forwardField(row+".upstream", "Server", "192.168.178.1")
+					@ui.Button(ui.B{Type: "button", Size: "feld", Color: "gray", Label: "Entfernen", Attrs: ui.A{"wire:click": fmt.Sprintf("removeConditional(%d)", i)}})
+				</div>
+			}
+			@ui.FieldError("s.conditional", "", false)
+			<div wire:key="add-forward">
+				@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Attrs: ui.A{"wire:click": "addConditional"}}) {
+					@ui.Icon(ui.I{Name: "plus", Class: "h-3.5 w-3.5"})
+					Domain hinzufügen
+				}
+			</div>
+		</div>
+		@ui.Checkbox("Private Rückwärtsauflösung im Netz halten",
+			"Fragen nach Namen privater Adressen (192.168.x.x, 10.x.x.x …) gehen nie an öffentliche Upstreams, sondern an die Server darunter. Ohne Server antwortet PK95 DNS mit „unbekannt“.", ui.A{"wire:model": "s.private_ptr"})
+		@ui.TextArea(ui.T{Model: "s.private_upstreams", ID: "s-pu", Label: "Server für private Adressen", Help: "Meist der Router, der die Namen im Netz kennt.", Attrs: ui.A{"placeholder": "192.168.178.1"}}, 2)
+		<div>
+			@saveButton()
+		</div>
+	}
+}
+
+templ forwardField(model, label, placeholder string) {
+	<div>
+		@ui.Input(ui.In{Field: model, Class: "w-full font-mono text-sm", Attrs: ui.A{"type": "text", "wire:model": model, "aria-label": label, "placeholder": placeholder}})
+		@ui.FieldError(model, "", false)
+	</div>
+}
+
+templ accessSection(p *settings) {
+	@part("Zugriff", "Wer diesen DNS-Server fragen darf.", "access", "gap-4", nil) {
+		if strings.TrimSpace(p.text("allowed_clients")) == "" {
+			@ui.Callout(ui.Note{Title: "Offener Resolver", Warn: true, Attrs: ui.A{"wire:key": "open-resolver"}}) {
+				Ohne erlaubte Adressen beantwortet PK95 DNS Anfragen von überall. Ist Port 53 aus dem Internet erreichbar, kann der Server für Angriffe missbraucht werden. Trage deine Netze ein.
+			}
+		}
+		<div class="grid grid-cols-1 gap-4 md:grid-cols-2" wire:key="who">
+			@ui.TextArea(ui.T{Model: "s.allowed_clients", ID: "s-allow", Label: "Erlaubte Clients", Help: "IP-Adressen oder Netze, eine pro Zeile. Leer erlaubt alle.", Wait: "400ms"}, 5)
+			@ui.TextArea(ui.T{Model: "s.disallowed_clients", ID: "s-deny", Label: "Gesperrte Clients", Help: "Werden immer abgelehnt."}, 5)
+		</div>
+		@modules.Number("s.ratelimit", "s-rl", "Ratenlimit (Anfragen pro Sekunde und Client)", "0 schaltet das Limit aus.", 0, 100000, "w-36")
+		@ui.Checkbox("ANY-Anfragen ablehnen", "Werden kaum genutzt, aber gern für Verstärkungsangriffe.", ui.A{"wire:model": "s.refuse_any"})
+		<div>
+			@saveButton()
+		</div>
+	}
+}
+
+templ blockingSection(p *settings) {
+	@part("Antwort bei Blockierung", "So antwortet PK95 DNS, wenn eine Regel eine Domain blockiert.", "blocking", "gap-4", nil) {
+		@ui.Choice(ui.T{Model: "s.blocking_mode", ID: "s-bm", Label: "Antwort", Live: true}, blockingModes)
+		if p.text("blocking_mode") == "custom_ip" {
+			<div class="grid grid-cols-1 gap-4 md:grid-cols-2" wire:key="own-address">
+				@monoField("s.blocking_ipv4", "s-b4", "IPv4-Adresse", "", ui.A{"placeholder": "192.168.1.2"})
+				@monoField("s.blocking_ipv6", "s-b6", "IPv6-Adresse", "", ui.A{"placeholder": "fd00::2"})
+			</div>
+		}
+		<div class="contents" wire:key="rest">
+			@modules.Number("s.blocked_ttl", "s-bttl", "Gültigkeit der Antwort (Sekunden)", "So lange merken sich Geräte die Blockierung.", 0, 86400, "w-36")
+			@ui.Checkbox("IPv6-Adressen nicht ausliefern", "AAAA-Anfragen bekommen eine leere Antwort. Nur nötig, wenn IPv6 im Netz Probleme macht.", ui.A{"wire:model": "s.disable_ipv6"})
+			<div>
+				@saveButton()
+			</div>
+		</div>
+	}
+}
+
+func (p *settings) cacheLine() string {
+	if p.status == nil {
+		return ""
+	}
+	c := p.status.Cache
+	return format.Count(c.Entries) + " Einträge, " + share(c.Hits, c.Hits+c.Misses) + " der Anfragen aus dem Cache beantwortet."
+}
+
+templ cacheSection(p *settings) {
+	@part("Cache", p.cacheLine(), "cache", "gap-4", nil) {
+		@ui.Checkbox("Antworten zwischenspeichern", "", ui.A{"wire:model": "s.cache_enabled"})
+		<div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+			@modules.Number("s.cache_size", "s-cs", "Größe (Einträge)", "", 0, 1000000, "w-full")
+			@modules.Number("s.cache_min_ttl", "s-cmin", "Mindestdauer (s)", "", 0, 3600, "w-full")
+			@modules.Number("s.cache_max_ttl", "s-cmax", "Höchstdauer (s)", "", 0, 604800, "w-full")
+		</div>
+		<span class="mt-1 block text-xs text-gray-500 dark:text-gray-400">Die Dauer begrenzt, wie lange eine Antwort im Cache bleibt. Höchstdauer 0 heißt: wie vom Upstream angegeben.</span>
+		<div class="flex flex-wrap gap-2">
+			@saveButton()
+			@ui.Button(ui.B{Type: "button", Color: "gray", Label: "Cache leeren", Attrs: ui.A{"wire:click": "clearCache"}})
+		</div>
+	}
+}
+
+templ logSection(p *settings) {
+	@part("Abfragelog und Statistik", "", "log", "gap-4", nil) {
+		@ui.Checkbox("Abfragen protokollieren", "Das Log enthält, welches Gerät welche Domain gefragt hat.", ui.A{"wire:model": "s.querylog_enabled"})
+		<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+			@modules.Number("s.querylog_hours", "s-qh", "Log aufbewahren (Stunden)", "1 bis 2160 (90 Tage).", 1, 2160, "w-full")
+			@modules.Number("s.stats_days", "s-sd", "Statistik aufbewahren (Tage)", "1 bis 90.", 1, 90, "w-full")
+		</div>
+		@ui.Checkbox("IP-Adressen kürzen", "Speichert IPv4 ohne letzte Stelle und IPv6 nur bis /48. Clients lassen sich im Log dann nicht mehr genau zuordnen.", ui.A{"wire:model": "s.anonymize_ip"})
+		<div class="flex flex-wrap gap-2">
+			@saveButton()
+			@ui.Button(ui.B{Type: "button", Color: "gray", Label: "Log leeren",
+				Attrs: ui.Ask(ui.Q{Title: "Abfragelog leeren?", Text: "Alle gespeicherten Abfragen werden gelöscht.", Button: "Leeren", OK: "$wire.clearLog()"})})
+			@ui.Button(ui.B{Type: "button", Color: "gray", Label: "Statistik zurücksetzen",
+				Attrs: ui.Ask(ui.Q{Title: "Statistik zurücksetzen?", Text: "Alle Zahlen der Übersicht beginnen wieder bei null.", Button: "Zurücksetzen", OK: "$wire.resetStats()"})})
+		</div>
+	}
+}

@@ -1,0 +1,47 @@
+package directory
+
+import (
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+)
+
+const (
+	tableClass  = "w-full text-left text-sm text-gray-900 dark:text-gray-100"
+	headClass   = "border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:text-gray-400"
+	rowsClass   = "divide-y divide-gray-100 dark:divide-gray-700"
+	nameClass   = "text-left font-DINPro-bold text-cerulean-700 hover:underline dark:text-cerulean-300"
+	filterInput = "rounded-lg border-gray-300 bg-white py-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+	small       = "text-xs text-gray-500 dark:text-gray-400"
+)
+
+// state says why there is nothing to show: no domain yet, or the app does not answer.
+templ state(p *page) {
+	if p.notReady {
+		@ui.Callout(ui.Note{Title: "Die Domäne ist noch nicht eingerichtet", Class: "m-3", Actions: toAssistant(p), Attrs: ui.A{"data-ad-not-ready": true, "wire:key": "not-ready"}}) {
+			Benutzer, Gruppen, Computer, Gruppenrichtlinien, DNS und Skripte gibt es erst, wenn PK95 AD als Domänencontroller eingerichtet ist.
+		}
+	}
+	@modules.Silent(app, p.failed)
+}
+
+templ toAssistant(p *page) {
+	@ui.LinkButton(p.Link("domain"), ui.B{Size: "sm", Attrs: ui.A{"wire:navigate": true}}) {
+		Zum Einrichtungsassistenten
+	}
+}
+
+// unitFilter is the organizational unit among the filters of a list.
+templ unitFilter(p *page, class string) {
+	@ui.Combobox(ui.C{Model: "ou", Label: "Organisationseinheit", Options: p.units(), Placeholder: "Alle OUs", Reset: "Alle OUs", Find: true, Class: class, Attrs: ui.A{"wire:model.live": "ou"}})
+}
+
+// resetButton clears all filters of a list.
+templ resetButton(shown bool) {
+	if shown {
+		<button type="button" wire:click="resetFilters" class={ "text-sm", modules.Inline } wire:key="reset">Filter zurücksetzen</button>
+	}
+}
+
+templ builtin() {
+	@ui.Tag("Built-in", "violet", nil)
+}

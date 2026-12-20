@@ -1,0 +1,110 @@
+package web
+
+import (
+	"cmp"
+	"pk95core/internal/automation"
+	"pk95core/internal/ui"
+)
+
+templ automationView(p *automationPage) {
+	<div
+		wire:poll.30s
+		if p.storedLAN == "" && p.looking() {
+			wire:init="loadLanIp"
+		}
+	>
+		@ui.Header(p.server.env, ui.H{Title: "Automatik", Sub: ui.Text("Rollst du mit PK95 ProxApps eine App aus, richtet Core sie im Proxy ein, trägt die Domain in PK95 DNS ein und überwacht sie mit Uptime.")})
+		if p.storedDomain == "" {
+			@ui.Callout(ui.Note{Title: "Keine Basisdomain festgelegt", Warn: true, Class: "m-3 max-w-3xl", Attrs: ui.A{"wire:key": "no-domain"}}) {
+				Ohne Basisdomain bekommen neue Apps nur dann einen Proxy-Host, wenn du im Deploy-Formular eine ganze Domain einträgst. Monitore legt Core trotzdem an.
+			}
+		}
+		@ui.Panel(ui.P{Class: "m-3 max-w-3xl", Attrs: ui.A{"wire:key": "settings"}}) {
+			<form wire:submit="save" class="flex flex-col gap-4">
+				@ui.Field(ui.F{Label: "Basisdomain", For: "a-base", Field: "baseDomain", Help: "Neue Apps bekommen <Subdomain>.<Basisdomain>, z. B. cloud.example.de. Die Subdomain schlägt der Katalog vor, im Deploy-Formular kannst du sie ändern oder eine ganze Domain eintragen."}) {
+					@ui.Input(ui.In{Field: "baseDomain", Class: "mt-1 w-full max-w-sm font-mono", Attrs: ui.A{"id": "a-base", "wire:model": "baseDomain", "placeholder": "example.de"}})
+				}
+				<div class="flex flex-col gap-1">
+					@ui.Checkbox("Proxy-Host in PK95 Proxy anlegen", "Öffentlich, mit Angriffsfilter. Aktiv, sobald die Domain per DNS auf deine öffentliche IP zeigt, vorher deaktiviert (schützt vor dem Let's-Encrypt-Limit). Core prüft alle 10 Minuten nach.", ui.A{"wire:model": "proxy"})
+					@ui.Checkbox("Lokalen DNS-Eintrag in PK95 DNS anlegen", "Dieselbe Domain wie im Proxy, Antwort ist die LAN-IP des Proxy. Geräte im Netz erreichen die App so direkt statt über den Router. Gilt auch für den DNS-Namen von PK95 Time (Antwort: seine Adresse). Einträge, die es schon gibt, lässt Core unverändert.", ui.A{"wire:model": "dns"})
+					@ui.Checkbox("Monitore in PK95 Uptime anlegen", "Einer prüft die App direkt (IP und Port), einer die Domain über den Proxy samt Zertifikat.", ui.A{"wire:model": "uptime"})
+				</div>
+				@ui.Field(ui.F{Label: "Öffentliche IP", For: "a-ip", Field: "publicIp", Help: p.publicHelp()}) {
+					@ui.Input(ui.In{Field: "publicIp", Class: "mt-1 w-full max-w-xs font-mono", Attrs: ui.A{"id": "a-ip", "wire:model": "publicIp", "placeholder": "203.0.113.10"}})
+				}
+				@ui.Field(ui.F{Label: "LAN-IP des Proxy", For: "a-lan", Field: "lanIp", Help: p.lanHelp()}) {
+					<div class="mt-1 flex flex-wrap items-center gap-2">
+						@ui.Input(ui.In{Field: "lanIp", Class: "w-full max-w-xs font-mono", Attrs: ui.A{"id": "a-lan", "wire:model": "lanIp", "placeholder": cmp.Or(p.lan.IP, "192.168.1.20")}})
+						@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Label: "Erneut erkennen", Attrs: ui.A{"wire:click": "detectLanIp", "wire:loading.attr": "disabled", "wire:target": "detectLanIp"}})
+					</div>
+				}
+				<div>
+					@ui.Button(ui.B{Label: "Speichern", Attrs: ui.A{"wire:loading.attr": "disabled"}})
+				</div>
+			</form>
+		}
+		@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto", Attrs: ui.A{"wire:key": "links"}}) {
+			<div class="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
+				<div class="font-DINPro-bold text-gray-900 dark:text-gray-100">Automatisch eingerichtete Apps</div>
+				if len(p.links) > 0 {
+					@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Label: "DNS abgleichen", Attrs: ui.A{"wire:click": "syncDns", "wire:loading.attr": "disabled", "wire:target": "syncDns",
+						"data-tip": "Fehlende lokale DNS-Einträge der Apps anlegen und auf die aktuelle LAN-IP setzen"}})
+				}
+			</div>
+			if len(p.links) == 0 {
+				<p class="px-4 pb-4 pt-2 text-sm text-gray-500 dark:text-gray-400">Noch keine. Rolle eine App mit PK95 ProxApps aus, dann erscheint sie hier.</p>
+			} else {
+				<table class="mt-2 w-full text-left text-sm">
+					<thead class="border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:text-gray-400">
+						<tr><th class="px-4 py-2">App</th><th class="px-4 py-2">Domain</th><th class="px-4 py-2">Ziel</th><th class="px-4 py-2">Status</th><th class="px-4 py-2"></th></tr>
+					</thead>
+					<tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+						for _, l := range p.links {
+							@linkRow(l)
+						}
+					</tbody>
+				</table>
+			}
+		}
+	</div>
+}
+
+templ linkRow(l *automation.Link) {
+	<tr
+		wire:key={ "link-" + id(l.ID) }
+		if l.State == automation.Removed {
+			class="opacity-60"
+		}
+	>
+		<td class="px-4 py-3 align-top">
+			<div class="font-medium text-gray-900 dark:text-gray-100">{ l.Name }</div>
+			<div class="text-xs text-gray-500">{ l.Hostname }</div>
+		</td>
+		<td class="px-4 py-3 align-top font-mono text-xs">
+			if l.Domain != "" && l.State == automation.Active && l.HostID != 0 {
+				<a href={ templ.URL("https://" + l.Domain) } target="_blank" rel="noopener" class="text-cerulean-700 hover:underline dark:text-cerulean-300">{ l.Domain }</a>
+			} else {
+				{ cmp.Or(l.Domain, "–") }
+			}
+		</td>
+		<td class="px-4 py-3 align-top font-mono text-xs">{ l.Target }</td>
+		<td class="px-4 py-3 align-top">
+			<div class="flex items-center gap-2"><span class={ "h-2 w-2 rounded-full", linkTone(l.State) }></span>{ cmp.Or(automation.StateNames[l.State], l.State) }</div>
+			<div class="text-xs text-gray-500">{ linkParts(l) }</div>
+			if l.Message != "" {
+				<div class="mt-1 max-w-md text-xs text-gray-500 dark:text-gray-400">{ l.Message }</div>
+			}
+			if l.DNSMessage != "" && l.State != automation.Removed {
+				<div class="mt-1 max-w-md text-xs text-amber-700 dark:text-amber-300">{ l.DNSMessage }</div>
+			}
+		</td>
+		<td class="px-4 py-3 text-right align-top">
+			switch l.State {
+				case automation.PendingDNS:
+					@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Label: "DNS jetzt prüfen", Attrs: ui.A{"wire:click": "recheck(" + id(l.ID) + ")", "wire:loading.attr": "disabled"}})
+				case automation.Removed:
+					@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Label: "Ausblenden", Attrs: ui.A{"wire:click": "forget(" + id(l.ID) + ")"}})
+			}
+		</td>
+	</tr>
+}

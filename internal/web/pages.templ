@@ -1,0 +1,140 @@
+package web
+
+import (
+	"pk95core/internal/demo"
+	"pk95core/internal/live"
+	"pk95core/internal/ui"
+	"strconv"
+)
+
+templ loginPage(p ui.Page, f loginForm) {
+	@ui.Guest(p) {
+		@ui.Sheet(p, "Anmeldung", "Zentrale Verwaltung für alle PK95-Apps.") {
+			<form method="POST" action="/login">
+				<input type="hidden" name="_token" value={ p.CSRF }/>
+				@ui.FieldError("username", "", true)
+				if f.Idle {
+					<p role="status" class="mb-5 rounded-md bg-cerulean-50 px-3 py-2 text-sm text-cerulean-800 dark:bg-cerulean-950 dark:text-cerulean-200">
+						Du wurdest abgemeldet, weil Core länger nicht bedient wurde.
+					</p>
+				}
+				if f.Demo {
+					<p class="mb-5 rounded-md bg-cerulean-50 px-3 py-2 text-sm text-cerulean-800 dark:bg-cerulean-950 dark:text-cerulean-200">
+						Demo-Modus: Benutzer <strong>{ demo.User }</strong>, Passwort <strong>{ demo.Password }</strong>
+					</p>
+				}
+				<div>
+					@ui.GuestLabel("Benutzername", "username")
+					@ui.Input(ui.In{Field: "username", Class: "mt-1.5 block w-full", Attrs: ui.A{"id": "username", "name": "username", "type": "text", "value": f.Username, "autocomplete": "username", "required": true, "autofocus": true}})
+				</div>
+				<div class="mt-5">
+					@ui.GuestLabel("Passwort", "password")
+					@ui.Password("password", "password", "current-password")
+				</div>
+				<label for="remember_me" class="mt-5 inline-flex w-fit cursor-pointer items-center">
+					<input id="remember_me" type="checkbox" name="remember" class="rounded border-gray-300 text-cerulean-600 shadow-xs focus:ring-cerulean-500"/>
+					<span class="ml-2 text-sm text-gray-600 dark:text-gray-300">Angemeldet bleiben</span>
+				</label>
+				@ui.Button(ui.B{Class: "mt-7", Size: "blatt", Label: "Anmelden"})
+			</form>
+			if f.Passkeys != "" {
+				@passkeyButton(f.Passkeys)
+			}
+		}
+	}
+}
+
+templ setupPage(p ui.Page, name string, needsCode bool) {
+	@ui.Guest(p) {
+		@ui.Sheet(p, "Ersteinrichtung", "") {
+			<form method="POST" action="/setup">
+				<input type="hidden" name="_token" value={ p.CSRF }/>
+				<p class="mb-6 text-sm leading-relaxed text-gray-500 dark:text-gray-400">
+					Willkommen bei PK95 Core. Lege hier dein Admin-Konto an – danach aktivierst du deine Apps.
+				</p>
+				if needsCode {
+					<div class="mb-5">
+						@ui.GuestLabel("Einrichtungscode", "code")
+						@ui.Input(ui.In{Field: "code", Class: "mt-1.5 block w-full font-mono uppercase", Attrs: ui.A{"id": "code", "name": "code", "type": "text", "required": true, "autofocus": true, "autocomplete": "off", "spellcheck": "false"}})
+						<p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">Steht im Container-Log: docker logs pk95core</p>
+						@ui.FieldError("code", "mt-2", false)
+					</div>
+				}
+				<div>
+					@ui.GuestLabel("Benutzername", "username")
+					@ui.Input(ui.In{Field: "username", Class: "mt-1.5 block w-full", Attrs: ui.A{"id": "username", "name": "username", "type": "text", "value": name, "autocomplete": "username", "required": true, "autofocus": !needsCode}})
+					@ui.FieldError("username", "mt-2", false)
+				</div>
+				<div class="mt-5">
+					@ui.GuestLabel("Passwort", "password")
+					@ui.Password("password", "password", "new-password")
+					<p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">Mindestens 10 Zeichen.</p>
+					@ui.FieldError("password", "mt-2", false)
+				</div>
+				<div class="mt-5">
+					@ui.GuestLabel("Passwort wiederholen", "password2")
+					@ui.Input(ui.In{Field: "password2", Class: "mt-1.5 block w-full", Attrs: ui.A{"id": "password2", "name": "password2", "type": "password", "required": true, "autocomplete": "new-password"}})
+					@ui.FieldError("password2", "mt-2", false)
+				</div>
+				@ui.Button(ui.B{Class: "mt-7", Size: "blatt", Label: "Konto anlegen"})
+			</form>
+		}
+	}
+}
+
+templ settingsView(c *live.Ctx, s *settings) {
+	<div>
+		@ui.Header(s.server.env, ui.H{Title: "Einstellungen"})
+		@ui.Panel(ui.P{Class: "m-3 max-w-3xl"}) {
+			<form wire:submit="save">
+				<div class="text-lg font-CoconPro text-gray-900 dark:text-gray-100">Wartungsfenster</div>
+				<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+					Einmal am Tag zu dieser Uhrzeit sichert Core die Apps (wo „Tägliche Sicherung“ an ist) und spielt automatische Updates ein
+					(wo die Update-Regel es erlaubt). Ein Update sichert vorher selbst. Welche Updates von selbst laufen, steht unter
+					<a href="/settings/updates" wire:navigate class="text-cerulean-700 hover:underline dark:text-cerulean-300">Updates</a>.
+				</p>
+				<div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+					@ui.Field(ui.F{Label: "Uhrzeit", For: "s-time", Field: "maintenanceTime", Help: s.lastRun}) {
+						@ui.Input(ui.In{Field: "maintenanceTime", Class: "mt-1 w-full", Attrs: ui.A{"id": "s-time", "type": "time", "wire:model": "maintenanceTime"}})
+					}
+					@ui.Field(ui.F{Label: "Sicherungen pro App behalten", For: "s-keep", Field: "backupKeep", Help: "Ältere werden gelöscht. Ablage: " + s.server.cfg.DataDir + "/backups"}) {
+						@ui.Input(ui.In{Field: "backupKeep", Class: "mt-1 w-full", Attrs: ui.A{"id": "s-keep", "type": "number", "min": "1", "max": "100", "wire:model": "backupKeep"}})
+					}
+				</div>
+				<div class="mt-8 text-lg font-CoconPro text-gray-900 dark:text-gray-100">Anmeldung</div>
+				<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+					Core meldet dich ab, wenn du es eine Weile nicht bedienst, auch bei offener Seite. Das automatische Nachladen zählt nicht als Bedienung.
+					Geräte, auf denen du dich mit „Angemeldet bleiben“ angemeldet hast, bleiben angemeldet.
+				</p>
+				<div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+					@ui.Field(ui.F{Label: "Ohne Bedienung abmelden", For: "s-idle", Field: "idleMinutes"}) {
+						@ui.Select(ui.In{Field: "idleMinutes", Class: "mt-1 w-full", Attrs: ui.A{"id": "s-idle", "wire:model": "idleMinutes"}}) {
+							for _, m := range idleChoices {
+								<option value={ strconv.Itoa(m) }>{ idleLabel(m) }</option>
+							}
+						}
+					}
+				</div>
+				<div class="mt-8 text-lg font-CoconPro text-gray-900 dark:text-gray-100">Zertifikate für andere Anwendungen</div>
+				<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+					PK95 Proxy legt sie auf dem LXC unter /srv/pk95/certs ab, lesbar für die Gruppe pk95-certs (etwa den Benutzer certsync).
+					Eine Änderung gilt, wenn PK95 Proxy das nächste Mal neu erstellt oder aktualisiert wird.
+				</p>
+				<div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+					@ui.Field(ui.F{Label: "Gruppen-ID (gid) von pk95-certs", For: "s-certs-gid", Field: "proxyCertsGid", Help: "Wie auf dem LXC angelegt, 1000 bis 65534. Standard 2001."}) {
+						@ui.Input(ui.In{Field: "proxyCertsGid", Class: "mt-1 w-full", Attrs: ui.A{"id": "s-certs-gid", "type": "number", "min": "1000", "max": "65534", "wire:model": "proxyCertsGid"}})
+					}
+				</div>
+				<div class="mt-6 flex flex-wrap justify-between gap-2">
+					if s.server.Apps != nil {
+						@ui.Button(ui.B{Type: "button", Color: "gray", Attrs: ui.A{"wire:click": "checkUpdates", "wire:loading.attr": "disabled"}}) {
+							@ui.Icon(ui.I{Name: "refresh", Class: "h-4 w-4", Stroke: "2"})
+							Jetzt nach Updates suchen
+						}
+					}
+					@ui.Button(ui.B{Label: "Speichern"})
+				</div>
+			</form>
+		}
+	</div>
+}

@@ -1,0 +1,170 @@
+package dyndns
+
+import (
+	"fmt"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+)
+
+const tableHead = "border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:text-gray-400"
+
+templ overviewView(p *overview) {
+	<div wire:poll.30s>
+		@ui.Header(p.Env, ui.H{Title: "Übersicht", Logo: p.App, Actions: detectButton(p.status != nil), Sub: ui.Text("Die öffentlichen Adressen dieses Anschlusses und der Stand der DynDNS-Einträge.")})
+		@modules.Silent(app, p.failed)
+		if st := p.status; st != nil {
+			if st.Scheduler.State == "paused" {
+				@ui.Callout(ui.Note{Title: "Prüfung angehalten", Warn: true, Class: "m-3", Attrs: ui.A{"data-scheduler-paused": true, "wire:key": "paused"}}) {
+					Gerade läuft eine Sicherung. Danach prüft PK95 DynDNS wieder wie gewohnt.
+				}
+			}
+			@modules.Warnings(&p.Page, st.Warnings, remedy)
+			@ui.Loading("detect, closeDetect", "", false, ui.A{"wire:key": "state"}) {
+				<div class="m-3 grid grid-cols-1 gap-3 md:grid-cols-3">
+					@addressCard(p, "ipv4", "Öffentliche IPv4", st.IP.IPv4)
+					@addressCard(p, "ipv6", "IPv6", st.IP.IPv6)
+					@countCard(p)
+				</div>
+				if p.Detected != nil {
+					@detectedCard(p.Detected)
+				}
+			}
+			@recentCard(p)
+		}
+	</div>
+}
+
+templ detectButton(there bool) {
+	if there {
+		@ui.Button(ui.B{Type: "button", Color: "gray", Loading: "detect", Attrs: ui.A{"wire:click": "detect"}}) {
+			@ui.Icon(ui.I{Name: "refresh", Class: "h-4 w-4"})
+			Adressen jetzt ermitteln
+		}
+	}
+}
+
+templ addressCard(p *overview, family, title string, a address) {
+	{{ state := addressStates.Of(a.State) }}
+	@ui.Panel(ui.P{Attrs: ui.A{"data-ip": family}}) {
+		<div class="flex items-start justify-between gap-2">
+			<span class={ modules.Caption }>{ title }</span>
+			@ui.Tag(state.Label, state.Tone, ui.A{"data-ip-state": a.State})
+		</div>
+		if a.Address != "" {
+			@ui.Copy(a.Address, "", "mt-2 font-mono text-lg font-medium break-all text-gray-900 dark:text-gray-100")
+		} else {
+			<p class="mt-2 text-lg text-gray-400 dark:text-gray-500">–</p>
+		}
+		if a.Prefix != "" {
+			<p class="mt-1 text-sm text-gray-700 dark:text-gray-200">Präfix <span class="font-mono" data-prefix>{ a.Prefix }</span></p>
+		}
+		<dl class={ modules.Small }>
+			if a.Source != "" {
+				<div>Quelle: { sourceText(a.Source) }</div>
+			}
+			if a.Since != 0 {
+				<div data-tip={ modules.When(a.Since) }>Unverändert seit { modules.Ago(a.Since, p.Now()) }</div>
+			}
+		</dl>
+		if a.Error != "" {
+			<p class="mt-2 text-xs text-amber-800 dark:text-amber-300">{ a.Error }</p>
+		}
+	}
+}
+
+templ countCard(p *overview) {
+	{{ st := p.status }}
+	@ui.Panel(ui.P{Attrs: ui.A{"data-entry-counts": true}}) {
+		<div class="flex items-start justify-between gap-2">
+			<span class={ modules.Caption }>Einträge</span>
+			<a href={ templ.URL(p.Link("entries")) } wire:navigate class="text-xs font-medium text-cerulean-700 hover:underline dark:text-cerulean-300">Alle</a>
+		</div>
+		<p class="mt-2 text-lg font-DINPro-bold text-gray-900 dark:text-gray-100">
+			{ fmt.Sprint(st.Entries["ok"]) } <span class="text-sm font-normal text-gray-500 dark:text-gray-400">von { fmt.Sprint(st.Entries["total"]) } aktuell</span>
+		</p>
+		<ul class="mt-2 flex flex-wrap gap-1.5">
+			for _, key := range []string{"pending", "retrying", "blocked", "disabled"} {
+				if n := st.Entries[key]; n > 0 {
+					{{ state := entryStates.Of(key) }}
+					<li><a href={ templ.URL(p.Link("entries") + "?state=" + key) } wire:navigate class={ "inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium hover:underline", ui.Tone(state.Tone) } data-count={ key }>{ fmt.Sprint(n) } { state.Label }</a></li>
+				}
+			}
+		</ul>
+		<dl class={ modules.Small }>
+			<div>Zuletzt geprüft: { modules.Ago(st.Scheduler.Last, p.Now()) }</div>
+			if st.Scheduler.State != "paused" && st.Scheduler.Next != 0 {
+				<div>Nächste Prüfung { modules.Ago(st.Scheduler.Next, p.Now()) }</div>
+			}
+		</dl>
+	}
+}
+
+templ detectedCard(d *detected) {
+	@ui.Panel(ui.P{Class: "m-3", Attrs: ui.A{"data-detected": true, "wire:key": "detected"}}) {
+		<div class="flex items-start justify-between gap-2">
+			<div>
+				<h2 class={ modules.Title }>Antworten der Quellen</h2>
+				<p class="text-xs text-gray-500 dark:text-gray-400">Nur zur Prüfung: aktualisiert wird bei der nächsten regulären Prüfung.</p>
+			</div>
+			@ui.IconButton(ui.IB{Title: "Schließen", Icon: "x", Tone: "gray", Attrs: ui.A{"wire:click": "closeDetect"}})
+		</div>
+		<div class="relative mt-3 overflow-x-auto">
+			<table class="w-full text-left text-sm">
+				<thead class={ tableHead }>
+					<tr>
+						<th class="px-2 py-2">Familie</th>
+						<th class="px-2 py-2">Quelle</th>
+						<th class="px-2 py-2">Adresse</th>
+						<th class="px-2 py-2">Ergebnis</th>
+						<th class="hidden px-2 py-2 text-right sm:table-cell">Zeit</th>
+					</tr>
+				</thead>
+				<tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+					@answerRows("IPv4", d.IPv4)
+					@answerRows("IPv6", d.IPv6)
+				</tbody>
+			</table>
+		</div>
+	}
+}
+
+templ answerRows(family string, a answers) {
+	for _, s := range a.Sources {
+		<tr>
+			<td class="px-2 py-2 align-top">{ family }</td>
+			<td class="px-2 py-2 align-top">{ sourceText(s.ID) }</td>
+			<td class="px-2 py-2 align-top font-mono text-xs break-all">{ ui.When(s.Address == "", "–", s.Address) }</td>
+			<td class={ "px-2 py-2 align-top", templ.KV("text-amber-800 dark:text-amber-300", s.Code != "ok") }>{ codeText(s.Code) }</td>
+			<td class="hidden px-2 py-2 text-right align-top tabular-nums sm:table-cell">{ fmt.Sprint(s.Took) } ms</td>
+		</tr>
+	}
+}
+
+templ recentCard(p *overview) {
+	@ui.Panel(ui.P{Flat: true, Class: "m-3", Attrs: ui.A{"data-recent": true, "wire:key": "recent"}}) {
+		<div class="flex items-center justify-between gap-2 border-b border-gray-100 px-5 py-3 dark:border-gray-700">
+			<h2 class={ modules.Title }>Letzte Änderungen</h2>
+			<a href={ templ.URL(p.Link("history")) } wire:navigate class="text-sm font-medium text-cerulean-700 hover:underline dark:text-cerulean-300">Ganzer Verlauf</a>
+		</div>
+		if len(p.recent) == 0 {
+			<p class="px-5 py-4 text-sm text-gray-500 dark:text-gray-400">Noch nichts passiert.</p>
+		} else {
+			<ul class="divide-y divide-gray-100 dark:divide-gray-700">
+				for _, r := range p.recent {
+					{{ result := results.Of(r.Result) }}
+					<li class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-5 py-2.5 text-sm" wire:key={ fmt.Sprint("recent-", r.ID) }>
+						<span class="w-32 shrink-0 text-xs text-gray-500 dark:text-gray-400">{ modules.When(r.At) }</span>
+						<span class="min-w-0 flex-1">
+							<span class="font-medium text-gray-900 dark:text-gray-100">{ ui.When(r.Hostname != "", r.Hostname, ui.LabelOf(kinds, r.Kind)) }</span>
+							<span class="text-gray-600 dark:text-gray-300">{ r.Message }</span>
+							if r.New != "" {
+								<span class="block font-mono text-xs break-all text-gray-500 dark:text-gray-400">{ r.addresses() }</span>
+							}
+						</span>
+						@ui.Tag(result.Label, result.Tone, nil)
+					</li>
+				}
+			</ul>
+		}
+	}
+}

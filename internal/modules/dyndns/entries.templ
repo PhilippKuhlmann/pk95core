@@ -1,0 +1,212 @@
+package dyndns
+
+import (
+	"fmt"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+	"strings"
+)
+
+templ entriesView(p *entries) {
+	<div
+		if p.Editing == "" {
+			wire:poll.30s
+		}
+	>
+		@ui.Header(p.Env, ui.H{Title: "Einträge", Logo: p.App, Actions: createEntry(p),
+			Sub: ui.Text("Die DNS-Namen, die PK95 DynDNS aktuell hält. Aktualisiert wird nur, wenn sich die Adresse ändert, und regelmäßig zur Auffrischung.")})
+		@modules.Silent(app, p.failed)
+		if p.failed == nil && len(p.accounts) == 0 {
+			@ui.Callout(ui.Note{Title: "Noch kein Konto", Class: "m-3", Attrs: ui.A{"data-no-accounts": true, "wire:key": "no-accounts"}, Actions: toAccounts(&p.Page)}) {
+				Ein Eintrag braucht ein Konto mit den Zugangsdaten des Anbieters.
+			}
+		}
+		if p.Editing != "" {
+			@entryModal(p)
+		}
+		if p.failed == nil && len(p.accounts) > 0 {
+			<div class="mx-3 mt-2 flex flex-wrap items-center gap-2" wire:key="filters">
+				@ui.Segments(ui.S{Label: "Status", Model: "state", Active: p.State, Options: stateFilters, Chips: true})
+				if len(p.accounts) > 1 {
+					@ui.Select(ui.In{Class: "w-auto min-w-48 py-1.5 text-sm", Attrs: ui.A{"wire:model.live": "account", "aria-label": "Konto"}}) {
+						<option value="">Alle Konten</option>
+						for _, a := range p.accounts {
+							<option value={ fmt.Sprint(a.ID) }>{ a.Name }</option>
+						}
+					}
+				}
+			</div>
+			@ui.Loading("state, account", "", false, ui.A{"wire:key": "list"}) {
+				if len(p.items) == 0 {
+					@ui.Empty(ui.When(p.State != "" || p.Account != "", "Keine Einträge mit diesem Filter.", "Noch keine Einträge."))
+				} else {
+					@entryTable(p)
+				}
+			}
+		}
+	</div>
+}
+
+templ createEntry(p *entries) {
+	if p.Editing == "" && len(p.accounts) > 0 {
+		@modules.New("Eintrag anlegen", "create")
+	}
+}
+
+templ toAccounts(p *modules.Page) {
+	@ui.LinkButton(p.Link("accounts"), ui.B{Size: "sm", Attrs: ui.A{"wire:navigate": true}}) {
+		Zu den Konten
+	}
+}
+
+templ entryModal(p *entries) {
+	{{
+		isNew, k := p.Editing == "new", p.list.of(p.Form.Provider)
+		ending := strings.ToLower(k.Ending)
+	}}
+	@ui.Modal(ui.M{Key: "entry-form-" + p.Editing, Submit: "save", SaveLabel: ui.When(isNew, "Anlegen", "Speichern"),
+		Title: ui.When(isNew, "Eintrag anlegen", "Eintrag "+k.hostname(p.Form.Hostname))}) {
+		<div class="mt-2 grid grid-cols-1 gap-4 md:grid-cols-2">
+			@ui.Field(ui.F{Label: "Hostname", For: "en-host", Field: "form.hostname", Required: true,
+				Help: ui.When(ending != "", "Nur der Name vor "+ending+".", "Der vollständige Name, z. B. home.example.com.")}) {
+				if ending != "" {
+					<div class="mt-1 flex" data-hostname-suffix={ ending } wire:key="short">
+						@hostname("home", "min-w-0 flex-1 rounded-r-none font-mono")
+						<span class="inline-flex items-center rounded-r-lg border border-l-0 border-gray-300 bg-gray-50 px-3 font-mono text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">{ ending }</span>
+					</div>
+				} else {
+					@hostname("home.example.com", "mt-1 w-full font-mono")
+				}
+			}
+			@ui.Field(ui.F{Label: "Konto", For: "en-account", Field: "form.account_id", Required: true, Help: ui.When(k.ID == "", "", "Anbieter: "+k.Name), Below: noRoom(p, k)}) {
+				@ui.Select(ui.In{Field: "form.account_id", Class: "mt-1", Attrs: ui.A{"id": "en-account", "wire:model.live": "form.account_id"}}) {
+					for _, a := range p.accounts {
+						{{ id, taken := fmt.Sprint(a.ID), p.taken(a) }}
+						<option value={ id } disabled?={ taken && id != p.Form.Account }>{ a.Name } ({ p.list.name(a.Provider) }){ ui.When(taken, " – kein weiterer Eintrag möglich", "") }</option>
+					}
+				}
+			}
+			@ui.Choice(ui.T{Model: "form.ip_version", ID: "en-version", Label: "Adressen", Live: true}, k.versions())
+			if p.Form.ipv6() {
+				<div class="min-w-0" wire:key="mode">
+					@ui.Choice(ui.T{Model: "form.ipv6_mode", ID: "en-mode", Label: "IPv6-Adresse", Live: true}, modes)
+				</div>
+			}
+			if p.Form.prefix() {
+				<div class="min-w-0 md:col-span-2" wire:key="iid">
+					@ui.Field(ui.F{Label: "Interface-ID des Geräts", For: "en-iid", Field: "form.ipv6_iid", Required: true, Below: preview(p.preview),
+						Help: "Die hinteren 64 Bit der IPv6-Adresse des Geräts, z. B. ::211:32ff:fe12:3456. Steht in der FRITZ!Box unter Heimnetz → Netzwerk → Gerät → IPv6-Interface-ID."}) {
+						@ui.Input(ui.In{Field: "form.ipv6_iid", Class: "mt-1 w-full font-mono", Attrs: ui.A{"id": "en-iid", "type": "text", "wire:model.live.debounce.500ms": "form.ipv6_iid",
+							"autocomplete": "off", "spellcheck": "false", "placeholder": "::211:32ff:fe12:3456"}})
+					}
+				</div>
+			}
+			@inputs(k.Entry, "form.options", "en-opt")
+			<div class="md:col-span-2" wire:key="enabled">
+				@ui.Checkbox("Eintrag aktiv", "Ausgeschaltet schickt PK95 DynDNS keine Aktualisierungen für diesen Namen.", ui.A{"wire:model": "form.enabled"})
+			</div>
+		</div>
+	}
+}
+
+templ hostname(placeholder, class string) {
+	@ui.Input(ui.In{Field: "form.hostname", Class: class, Attrs: ui.A{"id": "en-host", "type": "text", "wire:model": "form.hostname", "maxlength": "253", "autocomplete": "off", "spellcheck": "false", "placeholder": placeholder}})
+}
+
+// noRoom warns that the chosen account takes no more entries.
+templ noRoom(p *entries, k provider) {
+	if p.taken(p.accounts.of(p.Form.Account)) {
+		<p class="mt-1 text-xs text-amber-800 dark:text-amber-300" data-account-full>{ k.limit() }</p>
+	}
+}
+
+templ preview(address *string) {
+	if address != nil {
+		if *address != "" {
+			<p class="mt-1 text-xs text-gray-600 dark:text-gray-300" data-iid-preview>Mit dem aktuellen Präfix: <span class="font-mono">{ *address }</span></p>
+		} else {
+			<p class="mt-1 text-xs text-gray-500 dark:text-gray-400" data-iid-preview>Keine Vorschau: Die Interface-ID ist (noch) ungültig, oder es ist noch kein IPv6-Präfix bekannt.</p>
+		}
+	}
+}
+
+// entryState stands in its own column, on a phone below the name.
+templ entryState(p *entries, e entry) {
+	{{ state := entryStates.Of(e.State) }}
+	@ui.Tag(state.Label, state.Tone, ui.A{"data-state": e.State})
+	if e.State == "blocked" && e.Reason != "" {
+		<span class="mt-1 block text-xs text-rose-700 dark:text-rose-300" data-block-reason={ e.Reason }>{ ui.LabelOf(blockReasons, e.Reason) }</span>
+	}
+	if (e.State == "retrying" || e.State == "blocked") && e.Error != "" {
+		<span class="mt-1 block text-xs text-gray-600 dark:text-gray-300">{ e.Error }</span>
+	}
+	if e.State == "retrying" && e.Next != 0 {
+		<span class="mt-1 block text-xs text-gray-500 dark:text-gray-400">Nächster Versuch { modules.Ago(e.Next, p.Now()) }</span>
+	}
+}
+
+templ entryTable(p *entries) {
+	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto"}) {
+		<table class="w-full text-left text-sm text-gray-900 dark:text-gray-100" data-entries>
+			<thead class="border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:text-gray-400">
+				<tr>
+					<th class="px-4 py-3">Name</th>
+					<th class="hidden px-4 py-3 lg:table-cell">Adresse</th>
+					<th class="hidden px-4 py-3 sm:table-cell">Status</th>
+					<th class="hidden px-4 py-3 md:table-cell">Aktualisiert</th>
+					<th class="px-4 py-3"><span class="sr-only">Aktionen</span></th>
+				</tr>
+			</thead>
+			<tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+				for _, e := range p.items {
+					{{
+						id := fmt.Sprint(e.ID)
+						args := "(" + id + ", " + ui.JS(e.Hostname) + ")"
+					}}
+					<tr wire:key={ "entry-" + id } data-entry={ id }>
+						<td class="min-w-40 px-4 py-3 align-top">
+							<button type="button" wire:click={ "edit(" + id + ")" } class="text-left font-mono font-medium break-all text-cerulean-700 hover:underline dark:text-cerulean-300">{ e.Hostname }</button>
+							<span class="block text-xs text-gray-500 dark:text-gray-400">{ p.owner(e) } · { ui.LabelOf(versions, e.Version) }{ ui.When(e.Mode == "prefix" && e.Version != "ipv4", ", Präfix + Interface-ID", "") }</span>
+							<span class="mt-1 block font-mono text-xs break-all text-gray-600 lg:hidden dark:text-gray-300">{ strings.Join(e.targets(), " · ") }</span>
+							<div class="mt-2 sm:hidden">
+								@entryState(p, e)
+							</div>
+						</td>
+						<td class="hidden px-4 py-3 align-top font-mono text-xs lg:table-cell">
+							for _, t := range e.targets() {
+								<span class="block break-all">{ t }</span>
+							}
+							if len(e.targets()) == 0 {
+								<span class="text-gray-500">–</span>
+							}
+						</td>
+						<td class="hidden max-w-72 px-4 py-3 align-top sm:table-cell">
+							@entryState(p, e)
+						</td>
+						<td
+							class="hidden px-4 py-3 align-top text-xs text-gray-600 md:table-cell dark:text-gray-300"
+							if e.Updated != 0 {
+								data-tip={ modules.When(e.Updated) }
+							}
+						>
+							{ ui.When(e.Updated == 0, "noch nie", modules.Ago(e.Updated, p.Now())) }
+						</td>
+						<td class="px-4 py-3 align-top max-sm:w-24">
+							<div class="flex flex-wrap justify-end gap-2">
+								if e.State == "blocked" {
+									@ui.Button(ui.B{Type: "button", Label: "Sperre zurücksetzen", Size: "sm", Color: "gray", Class: "whitespace-nowrap", Attrs: ui.A{"wire:click": "unblock" + args}})
+								} else if e.State != "disabled" {
+									@ui.IconButton(ui.IB{Title: "Jetzt aktualisieren", Icon: "refresh", Attrs: ui.A{"wire:click": "updateNow" + args}})
+								}
+								@ui.IconButton(ui.IB{Title: "Verlauf", Icon: "clock", Tone: "gray", Href: p.Link("history") + "?eintrag=" + id, Attrs: ui.A{"wire:navigate": true}})
+								@ui.IconButton(ui.IB{Title: "Bearbeiten", Icon: "pencil", Attrs: ui.A{"wire:click": "edit(" + id + ")"}})
+								@ui.IconButton(ui.IB{Title: "Löschen", Icon: "trash", Tone: "red", Attrs: ui.Ask(ui.Q{Title: "Eintrag löschen?",
+									Text: "PK95 DynDNS hält " + e.Hostname + " nicht mehr aktuell. Der DNS-Eintrag beim Anbieter bleibt, wie er ist.", Button: "Löschen", OK: "$wire.deleteEntry" + args})})
+							</div>
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	}
+}

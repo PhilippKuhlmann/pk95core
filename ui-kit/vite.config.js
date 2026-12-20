@@ -1,5 +1,5 @@
 // Standalone build of the PK95 UI kit: npm run ui-kit (writes ui-kit/dist, then
-// php artisan pk95:ui-kit adds icons, logos and the HTML templates).
+// go run ./tools/uikit adds icons, logos and the HTML templates).
 import { defineConfig } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath } from 'node:url';

@@ -5,7 +5,7 @@ services:
     image: ghcr.io/philippkuhlmann/pk95core:latest
     build:
       context: .
-      # Build steps download packages (Composer, npm, apk). Using the host network
+      # Build steps download packages (Go, npm, apk). Using the host network
       # avoids broken downloads when the uplink MTU is below 1500 (e.g. PPPoE).
       network: host
     container_name: pk95core

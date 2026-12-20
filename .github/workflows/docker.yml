@@ -2,7 +2,7 @@ name: Test and publish image
 
 on:
   push:
-    branches: [main]
+    branches: [main, go]
     tags: ['v*']
   pull_request:
 
@@ -10,30 +10,52 @@ permissions:
   contents: read
   packages: write
 
+env:
+  # Only main and release tags publish something. The branch "go" (2.0 before its release) never does.
+  PUBLISH: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
+      - uses: actions/setup-go@v5
         with:
-          php-version: '8.4'
-          coverage: none
-      - run: composer install --no-interaction --prefer-dist
-      - run: cp .env.example .env && php artisan key:generate
-      - run: php artisan test
-      - run: vendor/bin/pint --test
+          go-version-file: go.mod
+      - name: Format and generated files
+        run: |
+          test -z "$(gofmt -l main.go internal)" || { gofmt -l main.go internal; exit 1; }
+          go run github.com/a-h/templ/cmd/templ@$(go list -m -f '{{.Version}}' github.com/a-h/templ) generate
+          git diff --exit-code
+      - run: go vet ./...
+      - run: go test -race -timeout 10m $(go list ./... | grep -v 'internal/web$')
 
-  # Pull requests build the image too (without pushing), so a broken Dockerfile shows before
-  # the release tag. v1.35.0 failed only on the tag and never got an image.
+  # The pages take longer than everything else together: every eighth test in each part.
+  web:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Test
+        run: |
+          tests="$(go test -list '^Test' ./internal/web | grep '^Test' | awk 'NR % 8 == ${{ matrix.part }}' | paste -sd'|' -)"
+          test -n "$tests"
+          go test -race -timeout 15m ./internal/web -run "^($tests)\$"
+
+  # Pull requests build the image too (without pushing), so a broken Dockerfile shows before the release tag.
   image:
-    needs: test
+    needs: [test, web, upgrade, mail]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
-        if: github.event_name != 'pull_request'
+        if: env.PUBLISH == 'true'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -54,8 +76,8 @@ jobs:
         with:
           context: .
           platforms: linux/amd64
-          push: ${{ github.event_name != 'pull_request' }}
-          # The version Core shows (config pk95.version): the release from the tag, else "main".
+          push: ${{ env.PUBLISH == 'true' }}
+          # The version Core shows: the release from the tag, else "main".
           build-args: VERSION=${{ startsWith(github.ref, 'refs/tags/v') && steps.meta.outputs.version || 'main' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -66,13 +88,51 @@ jobs:
         run: |
           docker buildx build --load --cache-from type=gha -t pk95core:smoke .
           docker run -d --name demo -p 18080:8080 -e PK95_DEMO=1 pk95core:smoke
-          for i in $(seq 1 60); do curl -fs http://127.0.0.1:18080/up >/dev/null && break; sleep 2; done
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:18080/up >/dev/null && break; sleep 1; done
           curl -fs http://127.0.0.1:18080/up >/dev/null || { docker logs demo; exit 1; }
           page="$(curl -fs http://127.0.0.1:18080/login)"
           # no "cmd | grep -q": with pipefail an early grep exit fails the step (SIGPIPE, 141)
           grep -q 'pk95-demo-2026' <<< "$page" || { docker logs demo; echo "no demo login"; exit 1; }
-          # nothing in the storage volume besides Laravel's own folders: no database there
-          docker exec demo sh -c 'test ! -s /app/storage/database.sqlite' || { echo "database in the volume"; exit 1; }
+          css="$(grep -o '/build/assets/[^"]*\.css' <<< "$page" | head -1)"
+          curl -fs "http://127.0.0.1:18080$css" >/dev/null || { echo "no styles: $css"; exit 1; }
+          docker exec demo sh -c 'test ! -e /app/storage/database.sqlite' || { echo "database in the volume"; exit 1; }
+          docker exec demo pk95core health
+          # gives up root after the start
+          test "$(docker exec demo awk '/^Uid/{print $2}' /proc/1/status)" = 82 || { echo "still root"; exit 1; }
           logs="$(docker logs demo 2>&1)"
           grep -q 'Demo-Modus' <<< "$logs" || { echo "$logs"; exit 1; }
           docker rm -f demo
+      # A new installation: files for Core alone, and the line install/proxmox.sh waits for.
+      - name: First start
+        run: |
+          docker run -d --name fresh -v fresh:/app/storage -v /var/run/docker.sock:/var/run/docker.sock pk95core:smoke
+          for i in $(seq 1 60); do docker exec fresh pk95core health 2>/dev/null && break; sleep 1; done
+          logs="$(docker logs fresh 2>&1)"
+          code="$(grep -o 'Einrichtungscode: [A-Za-z0-9-]*' <<< "$logs" | tail -n1 | cut -d' ' -f2)"
+          test ${#code} -gt 10 || { echo "$logs"; exit 1; }
+          modes="$(docker exec fresh sh -c 'cd /app/storage && stat -c "%a %u %n" . database.sqlite app/private/app.key app/private/setup.token')"
+          test "$modes" = "$(printf '750 82 .\n640 82 database.sqlite\n600 82 app/private/app.key\n600 82 app/private/setup.token')" || { echo "$modes"; exit 1; }
+          docker exec fresh test ! -e /app/storage/database-vor-2.0.sqlite
+          docker rm -f fresh
+
+  # Notifications by mail over a real Postfix: STARTTLS, TLS and what has to fail.
+  mail:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: sh tools/mail/ci.sh
+
+  # The last release of 1.x, its data and PK95 Uptime as a real container: to 2.0 with the button, back, forward.
+  upgrade:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: docker/setup-buildx-action@v3
+      - run: docker buildx build --load --cache-from type=gha --build-arg VERSION=2.0.0 -t pk95core:go .
+      - run: sh tools/upgrade/ci.sh ghcr.io/philippkuhlmann/pk95core:1.43.1 pk95core:go

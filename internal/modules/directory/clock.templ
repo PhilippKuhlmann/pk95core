@@ -1,0 +1,156 @@
+package directory
+
+import (
+	"cmp"
+	"fmt"
+	"net/http"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+)
+
+// toneText is the color of what is said about the clock.
+func toneText(tone string) string {
+	switch tone {
+	case "ok":
+		return good
+	case "warn":
+		return "text-amber-800 dark:text-amber-300"
+	case "bad":
+		return bad
+	}
+	return "text-gray-600 dark:text-gray-300"
+}
+
+// clockPanel is the clock of the domain controller with the servers it is compared with.
+templ clockPanel(p *domainPage) {
+	{{ old := p.timeless != nil && p.timeless.Status == http.StatusNotFound }}
+	@ui.Panel(ui.P{Class: "m-3", Attrs: ui.A{"data-ad-time-section": true, "wire:key": "time"}}) {
+		<div class="flex flex-wrap items-center justify-between gap-2">
+			<div class={ modules.Title }>Uhrzeit</div>
+			if !old {
+				@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Attrs: ui.A{"wire:click": "$refresh", "wire:loading.attr": "disabled"}}) {
+					@ui.Icon(ui.I{Name: "refresh", Class: "h-4 w-4", Stroke: "2", Attrs: ui.A{"wire:loading.class": "animate-spin"}})
+					Aktualisieren
+				}
+			}
+		</div>
+		if old {
+			<p class={ "mt-1", quiet } data-time-unsupported wire:key="unsupported">Ab PK95 AD 1.4.0 verfügbar: Uhrzeit des Domänencontrollers und Zeitserver als Referenz.</p>
+		} else if p.timeless != nil {
+			<p class="mt-1 text-sm text-amber-800 dark:text-amber-300" wire:key="timeless">{ p.timeless.Text }</p>
+		} else if p.clock != nil {
+			@clockFace(p)
+			if len(p.time.Sources) > 0 {
+				@timeSources(p.time.Sources)
+			}
+			@timeServers(p)
+		}
+	}
+}
+
+templ clockFace(p *domainPage) {
+	{{
+		c := p.clock
+		tone := c.Tone()
+	}}
+	<div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-[auto_1fr] md:items-center" wire:key="clock">
+		@ui.Clock(p.Now().Add(c.Skew), "block text-4xl font-DINPro-bold text-gray-900 sm:text-5xl dark:text-gray-100")
+		<div class={ cardClass } data-time-status={ c.Status }>
+			<div class={ "flex items-center gap-2 text-sm font-medium", toneText(tone) }>
+				<span class={ "h-2.5 w-2.5 shrink-0 rounded-full", light(tone) }></span>
+				{ c.Line(append([]string{}, p.time.Servers...)) }
+			</div>
+			if c.Message != "" {
+				<p class={ "mt-1 text-sm", toneText(tone) } data-time-message>{ c.Message }</p>
+			}
+			<p class={ "mt-1", small }>Abweichung { signed(c.OffsetMS, "unbekannt") } · Zeit für die Domänenmitglieder: { p.time.Serving.text() }</p>
+		</div>
+	</div>
+}
+
+templ timeSources(list []timeSource) {
+	<div class="relative mt-4 overflow-x-auto" wire:key="sources">
+		<table class="w-full text-left text-sm" data-time-sources>
+			<thead class={ headClass }>
+				<tr>
+					<th class="px-2 py-2">Quelle</th>
+					<th class="hidden px-2 py-2 sm:table-cell">Stratum</th>
+					<th class="px-2 py-2">Erreichbar</th>
+					<th class="px-2 py-2">Abweichung</th>
+					<th class="hidden px-2 py-2 sm:table-cell">Letzte Antwort</th>
+				</tr>
+			</thead>
+			<tbody class={ rowsClass }>
+				for _, s := range list {
+					<tr class={ ui.When(s.Selected, "bg-cerulean-50/60 dark:bg-cerulean-900/15", "") } data-selected?={ s.Selected }>
+						<td class="px-2 py-2 align-top">
+							<span class="font-medium text-gray-900 dark:text-gray-100">{ cmp.Or(s.Name, s.Address, "–") }</span>
+							if s.Selected {
+								<span class="ml-1 rounded bg-cerulean-100 px-1.5 py-0.5 text-xs text-cerulean-800 dark:bg-cerulean-900/60 dark:text-cerulean-200">ausgewählt</span>
+							}
+							if s.Name != "" && s.Address != "" && s.Name != s.Address {
+								<span class={ "block font-mono", small }>{ s.Address }</span>
+							}
+						</td>
+						<td class="hidden px-2 py-2 align-top tabular-nums sm:table-cell">{ s.stratum() }</td>
+						<td class="px-2 py-2 align-top">
+							<span class="inline-flex items-center gap-1.5">
+								@dot(ui.When(s.Reachable, "ok", "bad"))
+								{ ui.When(s.Reachable, "ja", "nein") }
+							</span>
+						</td>
+						<td class="px-2 py-2 align-top tabular-nums">{ signed(s.OffsetMS, "–") }</td>
+						<td class="hidden px-2 py-2 align-top text-gray-600 sm:table-cell dark:text-gray-300">{ s.answered() }</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}
+
+templ timeServers(p *domainPage) {
+	<form wire:submit="saveServers" class="mt-4" data-time-servers wire:key="servers">
+		<div class="flex flex-wrap items-center justify-between gap-2">
+			<div class="text-sm font-medium text-gray-900 dark:text-gray-100">Zeitserver (Referenz)</div>
+			if p.ntpHost != "" && (len(p.Servers) == 0 || p.Servers[0] != p.ntpHost) {
+				@ui.Button(ui.B{Type: "button", Color: "gray", Size: "sm", Loading: "usePk95Time", Attrs: ui.A{"wire:click": "usePk95Time", "data-use-pk95time": true, "wire:key": "use-time"}}) {
+					@ui.Icon(ui.I{Name: "clock", Class: "h-4 w-4"})
+					PK95 Time übernehmen
+				}
+			} else if p.ntpHost != "" {
+				<span class={ small } data-pk95time-used wire:key="uses-time">Erste Quelle ist PK95 Time ({ p.ntpHost }).</span>
+			}
+		</div>
+		<div class="mt-2 space-y-2">
+			for i := range p.Servers {
+				{{
+					field := fmt.Sprint("servers.", i)
+					name := fmt.Sprint("Zeitserver ", i+1)
+				}}
+				<div wire:key={ fmt.Sprint("ntp-", i) }>
+					<div class="flex gap-2">
+						@ui.Input(ui.In{Field: field, Class: "min-w-0 flex-1 font-mono text-sm", Attrs: ui.A{"type": "text", "wire:model": field, "placeholder": "de.pool.ntp.org", "aria-label": name}})
+						@ui.Button(ui.B{Type: "button", Color: "gray", Attrs: ui.A{"wire:click": fmt.Sprintf("removeServer(%d)", i), "aria-label": name + " entfernen"}}) {
+							@ui.Icon(ui.I{Name: "trash", Class: "h-4 w-4"})
+						}
+					</div>
+					@ui.FieldError(field, "mt-1", false)
+				</div>
+			}
+			if len(p.Servers) == 0 {
+				<p class={ quiet } data-no-servers wire:key="no-servers">Keine Referenz: PK95 AD misst die Abweichung dann nicht.</p>
+			}
+			@ui.FieldError("servers", "", false)
+		</div>
+		<div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+			@ui.Button(ui.B{Type: "button", Color: "gray", Size: "sm", Attrs: ui.A{"wire:click": "addServer", "disabled": len(p.Servers) >= maxServers}}) {
+				@ui.Icon(ui.I{Name: "plus", Class: "h-4 w-4", Stroke: "2"})
+				Server hinzufügen
+			}
+			@ui.Button(ui.B{Label: "Speichern", Attrs: ui.A{"wire:loading.attr": "disabled", "wire:target": "saveServers"}})
+		</div>
+		@modules.Info("mt-3", ui.A{"data-time-help": true}) {
+			Die Uhr stellt der Proxmox-Host. PK95 AD vergleicht sie mit diesen Servern und warnt bei Abweichung. Ab 5 Minuten scheitern Windows-Anmeldungen. Bis zu { fmt.Sprint(maxServers) } Hostnamen oder IP-Adressen.
+		}
+	</form>
+}

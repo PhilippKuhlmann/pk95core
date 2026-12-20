@@ -6,7 +6,7 @@ its pages in Core.
 
 Core itself uses the same sources: `src/theme.css` (colours, radii, component classes) and
 `src/pk95.js` (theme toggle, tooltips, confirm dialog, form dialogs, toasts, combobox). The
-templates are rendered from Core's Blade components, so they never drift from Core.
+templates are drawn with Core's own components (`internal/ui/kit.templ`), so they never drift from Core.
 
 ## Contents
 
@@ -51,11 +51,11 @@ templates are rendered from Core's Blade components, so they never drift from Co
    active classes on the current one), between `<!-- PK95:CONTENT -->` the page.
 
 3. **The pages are the pages of Core.** Every app has its pages in Core
-   (`app/Modules/<App>/`, `resources/views/modules/<app>/`): same titles, sections, columns,
-   texts and order. They are the specification. In Core a Livewire method does the work; in the
+   (`internal/modules/<app>/`): same titles, sections, columns,
+   texts and order. They are the specification. In Core an action of the live page does the work; in the
    app the page calls its own API with `pk95.api()`, or renders on the server and posts forms.
 
-4. **Classes**: use the classes from the templates and Core's views; they are all in
+4. **Classes**: use the classes from the templates and Core's pages; they are all in
    `pk95.css`. An app that needs a missing class builds its own CSS with Tailwind 4 from
    `ui-kit/src/theme.css` (`@import 'tailwindcss'; @plugin '@tailwindcss/forms';
    @source "<its templates>"; @import '<copy of theme.css>';`).
@@ -166,15 +166,15 @@ does not); otherwise they answer `423`, the page asks for the password, posts it
 
 ## Demo mode
 
-Every app runs as a demo with `PK95_DEMO=1` (`1`, `true`, `yes`, `on`), like Core's
-`composer demo`: for the PK95 website, a demo server where visitors click through every app, and
+Every app runs as a demo with `PK95_DEMO=1` (`1`, `true`, `yes`, `on`), like Core
+itself: for the PK95 website, a demo server where visitors click through every app, and
 for screenshots.
 
 - **Nothing real.** In demo mode the app touches nothing outside itself: no chrony, Samba, DNS
   server, Docker, Proxmox, Caddy, nftables, mail, webhook or other outgoing connection. Every
   backend is a fake in the app. The interface, the API and the background jobs work as usual
   against it.
-- **Sample data** as in Core's demo (`app/Demo/Apps/<App>Demo.php`): same names, numbers and
+- **Sample data** as in Core's demo (`internal/demo/<app>.go`): same names, numbers and
   states, so the app looks the same standalone and in Core: take the values of the Core demo
   as they are. New values only from the example ranges (`example.com`, `192.0.2.0/24`,
   `198.51.100.0/24`, `203.0.113.0/24`, `2001:db8::/32`) or the Muster GmbH (LAN
@@ -212,6 +212,6 @@ npm run ui-kit
 ```
 
 Vite builds `dist/pk95.css` and `dist/pk95.js` (`ui-kit/vite.config.js`), then
-`php artisan pk95:ui-kit` adds fonts, `theme.js`, icons and logos and renders the templates.
-`tests/Feature/UiKitTest.php` fails when the committed templates no longer match Core's
+`go run ./tools/uikit` adds fonts, `theme.js`, icons and logos and renders the templates.
+The tests in `internal/uikit` fail when the committed templates no longer match Core's
 components: run `npm run ui-kit` and commit.

@@ -1,0 +1,159 @@
+package dyndns
+
+import (
+	"fmt"
+	"pk95core/internal/modules"
+	"pk95core/internal/ui"
+)
+
+templ accountsView(p *accounts) {
+	<div>
+		@ui.Header(p.Env, ui.H{Title: "Konten", Logo: p.App, Actions: createAccount(p),
+			Sub: ui.Text("Die Zugangsdaten je Anbieter. Ein Konto kann mehrere Einträge versorgen, z. B. ein Cloudflare-Token für mehrere Namen.")})
+		@modules.Silent(app, p.failed)
+		if t := p.Tested; t != nil {
+			{{ key, words := t.result() }}
+			@ui.Callout(ui.Note{Title: "Verbindung „" + t.Account + "“: " + words, Warn: !t.good(), Class: "m-3", Attrs: ui.A{"data-test-result": key, "wire:key": "tested"},
+				Actions: ui.IconButton(ui.IB{Title: "Hinweis schließen", Icon: "x", Tone: "gray", Attrs: ui.A{"wire:click": "closeTest"}})}) {
+				{ t.Message }
+			}
+		}
+		if p.Editing != "" {
+			@accountModal(p)
+		}
+		if len(p.items) > 0 {
+			@accountTable(p)
+		} else if p.failed == nil {
+			@ui.Empty("Noch keine Konten. Lege zuerst ein Konto mit den Zugangsdaten deines Anbieters an.")
+		}
+	</div>
+}
+
+templ createAccount(p *accounts) {
+	if p.Editing == "" && len(p.list) > 0 {
+		@modules.New("Konto anlegen", "create")
+	}
+}
+
+templ accountModal(p *accounts) {
+	{{
+		isNew := p.Editing == "new"
+		chosen := p.list.of(p.Form.Provider)
+	}}
+	@ui.Modal(ui.M{Key: "account-form-" + p.Editing, Submit: "save", Secrets: true, SaveLabel: ui.When(isNew, "Anlegen", "Speichern"),
+		Title: ui.When(isNew, "Konto anlegen", "Konto „"+p.Form.Name+"“")}) {
+		<div class="mt-2 grid grid-cols-1 gap-4 md:grid-cols-2">
+			@ui.TextField(ui.T{Model: "form.name", ID: "acc-name", Label: "Name", Help: "Zum Wiedererkennen, z. B. „Cloudflare privat“.", Required: true, Attrs: ui.A{"maxlength": "60"}})
+			@ui.Field(ui.F{Label: "Anbieter", For: "acc-provider", Field: "form.provider", Help: ui.When(isNew, "", "Lässt sich nicht ändern.")}) {
+				if isNew {
+					@ui.Select(ui.In{Field: "form.provider", Class: "mt-1", Attrs: ui.A{"id": "acc-provider", "wire:model.live": "form.provider"}}) {
+						for _, k := range p.list {
+							<option value={ k.ID }>{ p.list.name(k.ID) }</option>
+						}
+					}
+				} else {
+					<p class="mt-1 flex min-h-[42px] items-center text-sm text-gray-900 dark:text-gray-100">{ p.list.name(p.Form.Provider) }</p>
+				}
+			}
+			if chosen.Help != "" || chosen.Docs != "" {
+				<p class="text-sm text-gray-600 md:col-span-2 dark:text-gray-300" data-provider-help wire:key={ "help-" + chosen.ID }>
+					{ chosen.Help }
+					if chosen.Docs != "" {
+						<a href={ templ.URL(chosen.Docs) } target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-0.5 font-medium text-cerulean-700 hover:underline dark:text-cerulean-300">
+							Anleitung des Anbieters
+							@ui.Icon(ui.I{Name: "external", Class: "h-3.5 w-3.5"})
+						</a>
+					}
+				</p>
+			}
+			@inputs(chosen.Account, "form.config", "acc-config")
+			for _, f := range chosen.Account.with(true) {
+				{{ id, name := "acc-secret-"+f.Key, "form.secrets."+f.Key }}
+				<div class={ ui.When(f.Type == "text", "md:col-span-2", "min-w-0") } wire:key={ "acc-secret-" + p.Editing + "-" + f.Key }>
+					@ui.Field(ui.F{Label: f.label(), For: id, Field: name, Required: f.Required, Help: f.Help}) {
+						@ui.Secret(ui.W{Name: f.Key, ID: id, Field: name, State: p.Secrets[f.Key], Lines: f.Type == "text", Placeholder: ui.When(p.Secrets[f.Key] == "", "", "Neuer Wert"),
+							Change: "changeSecret(" + ui.JS(f.Key) + ")", Restore: "keepSecret(" + ui.JS(f.Key) + ")", Remove: ui.When(f.Required, "", "clearSecret("+ui.JS(f.Key)+")")})
+					}
+				</div>
+			}
+		</div>
+		if !isNew {
+			<p class="mt-3 text-xs text-gray-500 dark:text-gray-400">Geänderte Zugangsdaten heben eine Sperre wegen abgelehnter Anmeldung auf; die Einträge werden bei der nächsten Prüfung aktualisiert.</p>
+		}
+	}
+}
+
+// inputs are the fields of a provider that are no secret. The app names them "config.username" or
+// "options.zone" when it refuses one.
+templ inputs(list fields, model, prefix string) {
+	for _, f := range list.with(false) {
+		{{ name, id := model+"."+f.Key, prefix+"-"+f.Key }}
+		<div class={ ui.When(f.Type == "bool" || f.Type == "text", "md:col-span-2", "min-w-0") } wire:key={ id }>
+			{{ t := ui.T{Model: name, ID: id, Label: f.label(), Help: f.Help, Required: f.Required, Attrs: f.attrs()} }}
+			switch f.Type {
+				case "bool":
+					@ui.Checkbox(f.label(), f.Help, ui.A{"wire:model": name})
+					@ui.FieldError(name, "", false)
+				case "select":
+					@ui.Choice(ui.T{Model: name, ID: id, Label: f.label(), Help: f.Help, Required: f.Required}, f.options())
+				case "text":
+					@ui.TextArea(t, 3)
+				case "int":
+					{{ t.Type = "number" }}
+					@ui.TextField(t)
+				default:
+					{{ t.Type, t.Mono = ui.When(f.Type == "url", "url", ""), f.Type == "regex" }}
+					@ui.TextField(t)
+			}
+		</div>
+	}
+}
+
+templ accountTable(p *accounts) {
+	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto", Attrs: ui.A{"wire:key": "accounts"}}) {
+		<table class="w-full text-left text-sm text-gray-900 dark:text-gray-100" data-accounts>
+			<thead class="border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:text-gray-400">
+				<tr>
+					<th class="px-4 py-3">Name</th>
+					<th class="hidden px-4 py-3 md:table-cell">Anbieter</th>
+					<th class="hidden px-4 py-3 sm:table-cell">Einträge</th>
+					<th class="px-4 py-3">Status</th>
+					<th class="px-4 py-3"><span class="sr-only">Aktionen</span></th>
+				</tr>
+			</thead>
+			<tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+				for _, a := range p.items {
+					{{
+						id, state := fmt.Sprint(a.ID), accountStates.Of(a.State)
+						test := "test(" + id + ", " + ui.JS(a.Name) + ")"
+					}}
+					<tr wire:key={ "account-" + id } data-account={ id }>
+						<td class="min-w-40 px-4 py-3 align-top">
+							<button type="button" wire:click={ "edit(" + id + ")" } class="text-left font-DINPro-bold text-cerulean-700 hover:underline dark:text-cerulean-300">{ a.Name }</button>
+							<span class="block text-xs text-gray-500 md:hidden dark:text-gray-400">{ p.list.name(a.Provider) }</span>
+						</td>
+						<td class="hidden px-4 py-3 align-top md:table-cell">{ p.list.name(a.Provider) }</td>
+						<td class="hidden px-4 py-3 align-top tabular-nums sm:table-cell">{ fmt.Sprint(a.Entries) }</td>
+						<td class="px-4 py-3 align-top">
+							@ui.Tag(state.Label, state.Tone, ui.A{"data-state": a.State})
+							if a.Message != "" {
+								<span class="mt-1 block max-w-80 text-xs text-rose-700 dark:text-rose-300">{ a.Message }</span>
+							}
+						</td>
+						<td class="px-4 py-3 align-top">
+							<div class="flex justify-end gap-2">
+								if p.list.of(a.Provider).CanTest {
+									@ui.Button(ui.B{Type: "button", Label: "Verbindung testen", Size: "sm", Color: "gray", Class: "whitespace-nowrap",
+										Attrs: ui.A{"wire:click": test, "wire:loading.attr": "disabled", "wire:target": test}})
+								}
+								@ui.IconButton(ui.IB{Title: "Bearbeiten", Icon: "pencil", Attrs: ui.A{"wire:click": "edit(" + id + ")"}})
+								@ui.IconButton(ui.IB{Title: "Löschen", Icon: "trash", Tone: "red", Attrs: ui.Ask(ui.Q{Title: "Konto löschen?", Text: a.farewell(), Button: "Löschen",
+									OK: "$wire.deleteAccount(" + id + ", " + ui.JS(a.Name) + ")"})})
+							</div>
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	}
+}

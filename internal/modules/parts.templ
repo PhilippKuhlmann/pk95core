@@ -1,0 +1,143 @@
+package modules
+
+import (
+	"fmt"
+	"pk95core/internal/chart"
+	"pk95core/internal/figures"
+	"pk95core/internal/format"
+	"pk95core/internal/ui"
+)
+
+templ skeleton(p *Page) {
+	@ui.Skeleton("") {
+		@ui.SkHeader(p.Env, p.App, p.head.Title, p.head.Lines, p.head.Buttons, p.head.Wide)
+		for _, part := range p.parts {
+			@part
+		}
+	}
+}
+
+// Silent says that the app gave no data.
+templ Silent(app string, f *Failure) {
+	if f != nil {
+		@ui.Callout(ui.Note{Title: app + " antwortet nicht", Warn: true, Class: "m-3", Attrs: ui.A{"wire:key": "silent"}}) {
+			{ f.Text }
+		}
+	}
+}
+
+// New is the button of a page that adds something.
+templ New(label, call string) {
+	@ui.Button(ui.B{Type: "button", Attrs: ui.A{"wire:click": call}}) {
+		@ui.Icon(ui.I{Name: "plus", Class: "h-4 w-4", Stroke: "2.2"})
+		{ label }
+	}
+}
+
+// KV is a row with a text, a dash when there is none.
+templ KV(label, value string, mono bool) {
+	@ui.KV(label, value, mono) {
+		@ui.Dash()
+	}
+}
+
+// Axes draws the grid and the times of a chart. label writes a value of the grid.
+templ Axes(c *chart.Chart, label func(float64) string) {
+	for _, g := range c.Grid {
+		<line x1={ chart.N(c.Left) } x2={ chart.N(c.Width - 4) } y1={ chart.N(g.Y) } y2={ chart.N(g.Y) } class={ ui.When(g.Value == 0, "stroke-gray-300 dark:stroke-gray-600", "stroke-gray-100 dark:stroke-gray-700") }></line>
+		<text x={ chart.N(c.Left - 8) } y={ chart.N(g.Y + 4) } text-anchor="end" class="fill-current text-[11px]">{ label(g.Value) }</text>
+	}
+	for _, l := range c.Labels {
+		<text x={ chart.N(l.X) } y={ chart.N(c.Height - 6) } text-anchor="middle" class="fill-current text-[11px]">{ l.Text }</text>
+	}
+}
+
+// Slot is the area of a bar that reacts to the mouse.
+templ Slot(c *chart.Chart, b chart.Bar) {
+	<rect x={ chart.N(b.SlotX) } y={ chart.N(c.Top) } width={ chart.N(b.SlotWidth) } height={ chart.N(c.PlotHeight + 1) } class="fill-transparent group-hover:fill-gray-100 dark:group-hover:fill-gray-700/50"></rect>
+}
+
+// Info is a remark in small print.
+templ Info(class string, attrs ui.A) {
+	<p class={ "flex gap-2 text-xs text-gray-500 dark:text-gray-400", class } { attrs... }>
+		@ui.Icon(ui.I{Name: "info", Class: "mt-0.5 h-3.5 w-3.5 shrink-0"})
+		<span>
+			{ children... }
+		</span>
+	</p>
+}
+
+// Inline is the look of a link within a text.
+const Inline = "text-cerulean-700 hover:underline dark:text-cerulean-300"
+
+const (
+	Title   = "font-DINPro-bold text-gray-900 dark:text-gray-100"                // of a panel
+	Explain = "mt-1 text-sm text-gray-500 dark:text-gray-400"                    // below it
+	Caption = "text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400" // of a figure
+	Small   = "mt-2 space-y-0.5 text-xs text-gray-500 dark:text-gray-400"        // lines below a figure
+)
+
+// Warnings shows what an app noticed. remedy gives the page that deals with it and the words of the link.
+templ Warnings(p *Page, list []Warning, remedy func(code string) (page, link string)) {
+	if len(list) > 0 {
+		@ui.Panel(ui.P{Flat: true, Class: "m-3 p-4", Attrs: ui.A{"data-warnings": true, "wire:key": "warnings"}}) {
+			<ul class="space-y-2">
+				for _, w := range list {
+					<li class="flex flex-wrap items-start gap-x-2 gap-y-1 text-sm" data-warning={ w.Code }>
+						@ui.Icon(ui.I{Name: "warn", Class: "mt-0.5 h-4 w-4 shrink-0 " + ui.When(w.Level == "critical", "text-rose-600 dark:text-rose-400", "text-amber-600 dark:text-amber-400"), Stroke: "2"})
+						<span class="min-w-0 flex-1 basis-56 text-gray-800 dark:text-gray-200">{ ui.When(w.Message == "", w.Code, w.Message) }</span>
+						if remedy != nil {
+							if page, link := remedy(w.Code); page != "" {
+								<a href={ templ.URL(p.Link(page)) } wire:navigate class="ml-6 shrink-0 text-sm font-medium text-cerulean-700 hover:underline sm:ml-0 dark:text-cerulean-300">{ link }</a>
+							}
+						}
+					</li>
+				}
+			</ul>
+		}
+	}
+}
+
+// Again is the button below "the app does not answer".
+templ Again(call string) {
+	@ui.Button(ui.B{Type: "button", Color: "gray", Attrs: ui.A{"wire:click": call}}) {
+		@ui.Icon(ui.I{Name: "refresh", Class: "h-4 w-4"})
+		Erneut versuchen
+	}
+}
+
+// Section is a part of the settings with a form of its own. Without submit the children bring the form.
+templ Section(key, title, text, submit string) {
+	@ui.Panel(ui.P{Class: "m-3", Attrs: ui.A{"data-section": key}}) {
+		<div class={ Title }>{ title }</div>
+		<p class={ Explain }>{ text }</p>
+		if submit == "" {
+			{ children... }
+		} else {
+			<form wire:submit={ submit } class="mt-3 flex flex-col gap-4">
+				{ children... }
+				<div>
+					@ui.Button(ui.B{Label: "Speichern"})
+				</div>
+			</form>
+		}
+	}
+}
+
+// Number is a field for a whole number.
+templ Number(model, id, label, help string, least, most int, width string) {
+	@ui.Field(ui.F{Label: label, For: id, Field: model, Help: help}) {
+		@ui.Input(ui.In{Field: model, Class: "mt-1 " + width, Attrs: ui.A{"id": id, "type": "number", "min": fmt.Sprint(least), "max": fmt.Sprint(most), "wire:model": model}})
+	}
+}
+
+// CountryBar: green was let through, red blocked; most is the total of the biggest country.
+templ CountryBar(r figures.CountryRow, most int64, split bool) {
+	{{ share := func(n int64) string { return "width: " + chart.N(float64(n)/float64(max(1, most))*100) + "%" } }}
+	<div class="mt-1 flex h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700" role="img" aria-label={ format.Count(r.Passed) + " durchgelassen" + ui.When(split, ", "+format.Count(r.Blocked)+" geblockt", "") }>
+		<div class="h-1.5 bg-green-500" style={ share(r.Passed) }></div>
+		if split && r.Blocked > 0 {
+			<div class="h-1.5 bg-rose-500" style={ share(r.Blocked) }></div>
+		}
+	</div>
+}
