@@ -180,6 +180,8 @@ func TestProxAppsDeployForm(t *testing.T) {
 		"local-zfs", "Automatisch (neueste vorhandene)")
 	p.hides("angepasst", "Bitte die rot markierten Felder prüfen.")
 	p.has(`data-secret="params.ADMIN_PASSWORD"`, `data-secret="root_password"`, `min="1"`, `max="65535"`)
+	// only the browser has a typed password: by these keys it finds the fields again when a message comes or goes
+	p.has(`<form wire:key="form"`, `<div wire:key="errors">`, `<div wire:key="problem">`, `wire:key="f-param_ADMIN_PASSWORD"`, `wire:key="f-rootpw"`)
 
 	// what only the page decides needs no call
 	b.asked("proxapps")
