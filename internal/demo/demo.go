@@ -26,6 +26,7 @@ var samples = []struct {
 	id  string
 	new func() sample
 }{
+	{"proxy", func() sample { return proxy{} }},
 	{"dns", func() sample { return dns{} }},
 	{"dyndns", func() sample { return dyndns{} }},
 	{"ad", func() sample { return ad{} }},
