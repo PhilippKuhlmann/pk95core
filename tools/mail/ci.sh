@@ -50,6 +50,13 @@ for raw in mails:
     seen.add(str(m["subject"]))
     assert "Grüße von PK95 Core.\n.\nDie Zeile mit dem Punkt beendet die Mail nicht. Lang Lang" in text.replace("\r", ""), text
     assert str(m["from"]) == "core@example.com" and m["message-id"] and m["date"], m.items()
-    assert "TLS" in str(m["received"]) or any("TLS" in str(v) for k, v in m.items() if k.lower() == "received"), "unverschlüsselt"
 assert seen == {"Prüfung über STARTTLS: äöü €", "Prüfung über TLS: äöü €"}, seen
 print("Beide Mails sind richtig angekommen.")'
+# both came encrypted and signed in (the server takes the line about it out of the mail itself)
+docker exec mail sh -c 'cat /var/log/mail/mail.log' > "$work/log"
+for service in submission submissions; do
+    grep -q "postfix/$service/smtpd.*TLS connection established" "$work/log" &&
+        grep -q "postfix/$service/smtpd.*sasl_username=core@example.com" "$work/log" ||
+        { grep "postfix/subm" "$work/log" | tail -20; echo "$service: nicht verschlüsselt oder nicht angemeldet"; exit 1; }
+done
+echo "Beide kamen verschlüsselt und angemeldet."
