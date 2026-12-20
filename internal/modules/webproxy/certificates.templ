@@ -350,7 +350,7 @@ templ ownCerts(p *certificates) {
 		</thead>
 		<tbody class={ tableRows }>
 			for _, c := range p.custom {
-				<tr wire:key={ "cert-" + number(c.ID) }>
+				<tr wire:key={ "cert-" + c.ID }>
 					<td class="py-2 pr-3">{ c.Name }</td>
 					<td class="py-2 pr-3 text-xs">{ strings.Join(c.Domains, ", ") }</td>
 					<td class="py-2 pr-3">
@@ -364,7 +364,7 @@ templ ownCerts(p *certificates) {
 					</td>
 					<td class="py-2 text-right">
 						@deleteButton(c.Name+" löschen", ui.Q{Title: "Zertifikat löschen?", Button: "Löschen",
-							Text: c.Name + " wird entfernt. Für öffentliche Domains holt Caddy dann automatisch ein Zertifikat, das dauert einen Moment.", OK: "$wire.deleteCert(" + number(c.ID) + ")"})
+							Text: c.Name + " wird entfernt. Für öffentliche Domains holt Caddy dann automatisch ein Zertifikat, das dauert einen Moment.", OK: "$wire.deleteCert(" + ui.JS(c.ID) + ")"})
 					</td>
 				</tr>
 			}

@@ -65,7 +65,7 @@ func (c *hostCert) source() string {
 }
 
 type ownCert struct {
-	ID      int64    `json:"id"`
+	ID      string   `json:"id"`
 	Name    string   `json:"name"`
 	Domains []string `json:"domains"`
 	Issuer  string   `json:"issuer"`
@@ -314,7 +314,7 @@ func (p *certificates) upload(c *live.Ctx, args live.Args) error {
 }
 
 func (p *certificates) deleteCert(c *live.Ctx, args live.Args) error {
-	_, err := p.Send(c, modules.Request{Method: http.MethodDelete, Path: modules.Path("/api/certificates/%s", number(args.Int(0))), Done: "Gelöscht."})
+	_, err := p.Send(c, modules.Request{Method: http.MethodDelete, Path: modules.Path("/api/certificates/%s", args.String(0)), Done: "Gelöscht."})
 	return err
 }
 

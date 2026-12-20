@@ -1589,9 +1589,9 @@ func ownCerts(p *certificates) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var65 string
-			templ_7745c5c3_Var65, templ_7745c5c3_Err = templruntime.NewAttributeExpression("cert-" + number(c.ID)).Resolve(ctx)
+			templ_7745c5c3_Var65, templ_7745c5c3_Err = templruntime.NewAttributeExpression("cert-" + c.ID).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/webproxy/certificates.templ`, Line: 353, Col: 41}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/webproxy/certificates.templ`, Line: 353, Col: 33}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var65)
 			if templ_7745c5c3_Err != nil {
@@ -1659,7 +1659,7 @@ func ownCerts(p *certificates) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			templ_7745c5c3_Err = deleteButton(c.Name+" löschen", ui.Q{Title: "Zertifikat löschen?", Button: "Löschen",
-				Text: c.Name + " wird entfernt. Für öffentliche Domains holt Caddy dann automatisch ein Zertifikat, das dauert einen Moment.", OK: "$wire.deleteCert(" + number(c.ID) + ")"}).Render(ctx, templ_7745c5c3_Buffer)
+				Text: c.Name + " wird entfernt. Für öffentliche Domains holt Caddy dann automatisch ein Zertifikat, das dauert einen Moment.", OK: "$wire.deleteCert(" + ui.JS(c.ID) + ")"}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

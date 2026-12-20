@@ -60,18 +60,18 @@ func TestProxyCertificates(t *testing.T) {
 	off, pending := host("aus.example.de", "proxy", "auto", 0), host("wartet.example.de", "proxy", "auto", 0)
 	off["enabled"], pending["status"], pending["issuer"] = false, "pending", ""
 	w.answer("proxy", step{"/api/certificates": step{"hosts": list{host("app.example.de", "proxy", "auto", expires(5)), host("alt.example.de", "redirect", "custom", expires(1)), host("intern.example.de", "dead", "local", noon.Unix()-1), off, pending},
-		"custom": list{step{"id": 3, "name": "Firma", "domains": list{"*.example.de", "example.de"}, "issuer": "Eigene CA", "trusted": false, "not_after": expires(29)}}},
-		"DELETE /api/certificates/3": step{"ok": true}, "DELETE /api/acme-certs/7": step{"ok": true}})
+		"custom": list{step{"id": "0f3a5c7e9b1d2f4a6c8e0b1d3f5a7c9e", "name": "Firma", "domains": list{"*.example.de", "example.de"}, "issuer": "Eigene CA", "trusted": false, "not_after": expires(29)}}},
+		"DELETE /api/certificates/0f3a5c7e9b1d2f4a6c8e0b1d3f5a7c9e": step{"ok": true}, "DELETE /api/acme-certs/7": step{"ok": true}})
 	p := w.page("proxy", "certificates")
 	p.shows("Zertifikate deiner Hosts", "app.example.de", "Automatisch", "13.11.2026 (5 Tage)", "alt.example.de", "Weiterleitung", "Eigenes: Firma", "09.11.2026 (1 Tag)", "intern.example.de", "404-Host", "Lokale CA (nur intern gültig)", "08.11.2026 (abgelaufen)",
 		"aus.example.de", "Host deaktiviert", "wartet.example.de", "Wird noch geholt",
 		"Let's Encrypt für andere Anwendungen", "mail.example.de", "Mailserver", "27.01.2027 (80 Tage)", "neu.example.de", "Wird geholt …", "spaet.example.de", "Noch nicht ausgestellt: DNS und Port 80 prüfen",
 		"Eigene Zertifikate", "Firma", "*.example.de, example.de", "Eigene CA", "nicht öffentlich vertraut", "07.12.2026 (29 Tage)")
-	p.has("wire:poll.30s", "$wire.deleteAcme(7)", "$wire.deleteCert(3)", "Der Name steht danach dauerhaft in den öffentlichen Zertifikatslogs")
+	p.has("wire:poll.30s", "$wire.deleteAcme(7)", `$wire.deleteCert("0f3a5c7e9b1d2f4a6c8e0b1d3f5a7c9e")`, "Der Name steht danach dauerhaft in den öffentlichen Zertifikatslogs")
 
-	p.call("deleteCert", 3).notice("success", "Gelöscht.")
+	p.call("deleteCert", "0f3a5c7e9b1d2f4a6c8e0b1d3f5a7c9e").notice("success", "Gelöscht.")
 	p.call("deleteAcme", 7).notice("success", "Gelöscht.")
-	if c := w.asked("proxy"); !slices.Contains(c, "/api/certificates/3") || !slices.Contains(c, "/api/acme-certs/7") {
+	if c := w.asked("proxy"); !slices.Contains(c, "/api/certificates/0f3a5c7e9b1d2f4a6c8e0b1d3f5a7c9e") || !slices.Contains(c, "/api/acme-certs/7") {
 		t.Errorf("gefragt: %v", c)
 	}
 

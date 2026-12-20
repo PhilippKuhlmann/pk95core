@@ -228,7 +228,7 @@ func TestDemoPagesOfTheAppsShowTheRefusal(t *testing.T) {
 			{"uptime", "status-pages", "setupPublic", nil},
 			{"dns", "settings", "save", []any{"upstreams"}},
 			{"proxapps", "updates", "checkAll", nil},
-			{"proxapps", "deployment", "start", nil},
+			{"proxapps", "deployment", "action", []any{"reboot"}},
 		} {
 			path := "/apps/" + c.app + "/" + c.page
 			if c.page == "deployment" {
@@ -385,8 +385,15 @@ func TestDemoShowsEveryPageOfEveryApp(t *testing.T) {
 		for _, m := range a.Manifest.Menu {
 			menu = append(menu, m.Key)
 		}
-		if slices.Sort(menu); !slices.Equal(menu, pages) {
-			t.Errorf("%s: das Menü nennt %v, Seiten sind %v", a.AppID, menu, pages)
+		for _, key := range pages {
+			if !slices.Contains(menu, key) {
+				t.Errorf("%s: das Menü nennt %s nicht", a.AppID, key)
+			}
+		}
+		for _, key := range menu {
+			if !slices.Contains(pages, key) && b.server.modules.Subs[a.AppID][key].Component == "" {
+				t.Errorf("%s: die Seite %s fehlt", a.AppID, key)
+			}
 		}
 		for _, key := range pages {
 			all = append(all, sight{page: a.AppID + "/" + key})

@@ -321,9 +321,10 @@ func proxyStreams(now int64) M {
 			id, name, proto = 2, "Nextcloud Talk (TURN)", "udp"
 		}
 		denied := id == 3 && pick < 10
-		var ip, country string
+		var ip, country, reason string
 		switch {
 		case denied:
+			reason = "nicht freigegeben"
 			p := proxyOne(r, proxyScanners)
 			ip, country = p.ip, p.country
 		case id == 3:
@@ -347,7 +348,7 @@ func proxyStreams(now int64) M {
 			}
 		}
 		recent = append(recent, M{"ts": now - int64(ago)*1000, "stream_id": id, "name": name, "protocol": proto, "ip": ip, "country": country,
-			"bytes_in": in, "bytes_out": out, "seconds": seconds, "denied": denied})
+			"bytes_in": in, "bytes_out": out, "seconds": seconds, "denied": reason})
 		ago += r.Int(240, 2600)
 	}
 	return M{"service_ok": true, "streams": streams, "recent": recent}

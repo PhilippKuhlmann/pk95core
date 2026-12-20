@@ -1,11 +1,17 @@
 package demo
 
 import (
+	"bytes"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"math"
+	"net/http"
+	"os"
 	"testing"
 	"time"
+
+	"pk95core/internal/catalog"
 )
 
 // The numbers were made with PHP 8.5: new Randomizer(new Mt19937(crc32('demo'))).
@@ -121,5 +127,75 @@ func TestWritesAreRemembered(t *testing.T) {
 		if got := ask(c.method, c.path, c.body); got != c.want {
 			t.Errorf("%s %s\n got %s\nwant %s", c.method, c.path, got, c.want)
 		}
+	}
+}
+
+// The real samples remember what is written to them until the next start.
+func TestSamplesRememberChanges(t *testing.T) {
+	list, err := catalog.Load(os.DirFS("../../catalog"), catalog.Options{BindRoot: "/srv", HostAddress: "192.0.2.10"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := New(list)
+	ask := func(app, method, path string, body M) any {
+		t.Helper()
+		raw, _ := json.Marshal(body)
+		r, err := http.NewRequest(method, list.Find(app).BaseURL()+path, bytes.NewReader(raw))
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, err := b.RoundTrip(r)
+		if err != nil || res.StatusCode >= 300 {
+			t.Fatal(app, method, path, res.StatusCode, err)
+		}
+		var v any
+		if err := json.NewDecoder(res.Body).Decode(&v); err != nil && res.StatusCode != http.StatusNoContent {
+			t.Fatal(err)
+		}
+		return v
+	}
+	entry := func(v any, field string, value any) M {
+		for _, e := range v.([]any) {
+			if e.(M)[field] == value {
+				return e.(M)
+			}
+		}
+		return nil
+	}
+
+	hosts := ask("proxy", "GET", "/api/hosts", nil)
+	host := entry(hosts, "id", 1.0)
+	host["enabled"] = false
+	ask("proxy", "PUT", "/api/hosts/1", host)
+	ask("proxy", "DELETE", "/api/hosts/2", nil)
+	ask("proxy", "POST", "/api/hosts", M{"domains": L{"neu.muster.example"}, "enabled": true})
+	after := ask("proxy", "GET", "/api/hosts", nil)
+	if len(after.([]any)) != len(hosts.([]any)) || entry(after, "id", 1.0)["enabled"] != false || entry(after, "id", 2.0) != nil || entry(after, "id", 3.0)["enabled"] != true {
+		t.Error("die Hosts des Proxys vergessen Änderungen")
+	}
+
+	for _, v := range [][2]string{{"A", "192.168.10.13"}, {"AAAA", "2001:db8:4711:10::123"}} {
+		made := ask("dns", "POST", "/api/records", M{"name": "zeit.muster.internal", "type": v[0], "value": v[1], "managed_by": "core"}).(M)
+		if got := entry(ask("dns", "GET", "/api/records?name=zeit.muster.internal", nil), "type", v[0]); got["id"] != made["id"] {
+			t.Errorf("%s: angelegt als %v, in der Liste %v", v[0], made["id"], got["id"])
+		}
+	}
+
+	ask("proxy", "PUT", "/api/waf/settings", M{"use_internal_networks": false, "central": M{"paranoia": 3}})
+	waf := ask("proxy", "GET", "/api/waf/settings", nil).(M)
+	if waf["use_internal_networks"] != false || waf["central"].(M)["paranoia"] != 3.0 || len(waf["central"].(M)) < 2 || waf["exceptions"] == nil {
+		t.Error("die Einstellungen der Web-Firewall:", waf)
+	}
+
+	if entry(ask("uptime", "GET", "/api/monitors", nil), "id", "router")["status"] == "paused" {
+		t.Fatal("router ist schon angehalten")
+	}
+	ask("uptime", "POST", "/api/monitors/router/pause", nil)
+	if entry(ask("uptime", "GET", "/api/monitors", nil), "id", "router")["status"] != "paused" {
+		t.Error("der Monitor läuft weiter")
+	}
+	ask("uptime", "POST", "/api/monitors/router/resume", nil)
+	if entry(ask("uptime", "GET", "/api/monitors", nil), "id", "router")["status"] == "paused" {
+		t.Error("der Monitor bleibt angehalten")
 	}
 }
