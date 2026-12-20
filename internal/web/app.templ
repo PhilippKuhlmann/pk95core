@@ -14,10 +14,10 @@ const panelTitle = "text-lg font-CoconPro text-gray-900 dark:text-gray-100"
 
 templ actionButton(label, icon, call, color, tip string) {
 	{{
-	attrs := ui.A{"wire:click": call}
-	if tip != "" {
-		attrs["data-tip"] = tip
-	}
+		attrs := ui.A{"wire:click": call}
+		if tip != "" {
+			attrs["data-tip"] = tip
+		}
 	}}
 	@ui.Button(ui.B{Type: "button", Color: color, Attrs: attrs}) {
 		@ui.Icon(ui.I{Name: icon, Class: "h-4 w-4", Stroke: "2"})
@@ -60,11 +60,11 @@ func ago(p *Server, a *apps.App, checked bool) string {
 
 templ appView(p *appPageView) {
 	{{
-	a, def := p.app, p.def
-	summary, volumes := "", []catalog.Volume(nil)
-	if def != nil {
-		summary, volumes = def.Summary, def.Volumes
-	}
+		a, def := p.app, p.def
+		summary, volumes := "", []catalog.Volume(nil)
+		if def != nil {
+			summary, volumes = def.Summary, def.Volumes
+		}
 	}}
 	<div
 		if a.Transitional() || a.Step != "" {
@@ -158,13 +158,13 @@ templ appView(p *appPageView) {
 					<ul class="divide-y divide-gray-100 text-sm dark:divide-gray-700">
 						for _, e := range p.history {
 							{{
-							color := "text-gray-700 dark:text-gray-200"
-							switch e.Level {
-							case "error":
-								color = "text-red-600 dark:text-red-400"
-							case "success":
-								color = "text-green-700 dark:text-green-400"
-							}
+								color := "text-gray-700 dark:text-gray-200"
+								switch e.Level {
+								case "error":
+									color = "text-red-600 dark:text-red-400"
+								case "success":
+									color = "text-green-700 dark:text-green-400"
+								}
 							}}
 							<li class="flex gap-3 py-1.5">
 								<span class="shrink-0 font-mono text-xs text-gray-500 dark:text-gray-400">{ format.DayClock(e.Created) }</span>
