@@ -304,6 +304,7 @@ func TestProxAppsDeploymentDomainAndRemoval(t *testing.T) {
 	}
 	b.answer("proxapps", step{"/api/deployments/6": lxcDetail("removed", step{"result": step{"container_removed": true}, "remove_steps": done("done")})})
 	p.call("$refresh").shows("Container entfernen", "Container löschen", "Proxy & Monitore entfernen", "Container wurde auf Proxmox entfernt.")
+	p.has(`wire:key="columns"`, `wire:ignore wire:key="log"`) // else the sections above the log make the browser start it anew, without its lines
 	if strings.Count(p.html, `aria-current="step"`) != 1 {
 		t.Error("der Schritt von Core läuft nicht")
 	}
