@@ -422,8 +422,8 @@ func TestDemoCorePages(t *testing.T) {
 	p.hides("PK95 DNS")
 }
 
-// asks is a request to an app as Core sends it, not a visitor.
-func (b *browser) asks(app, path string) any {
+// find asks an app as Core does, not a visitor, for the id of an entry of a list.
+func (b *browser) find(app, path, field, value string) string {
 	b.t.Helper()
 	client, err := b.server.Apps.Client(b.installed(app))
 	if err != nil {
@@ -437,7 +437,27 @@ func (b *browser) asks(app, path string) any {
 	if err := json.Unmarshal(res.Body, &v); err != nil {
 		b.t.Fatal(err)
 	}
-	return v
+	id := ""
+	var walk func(any)
+	walk = func(v any) {
+		switch v := v.(type) {
+		case []any:
+			for _, x := range v {
+				walk(x)
+			}
+		case map[string]any:
+			if v[field] == value && id == "" {
+				id = fmt.Sprint(v["id"])
+			}
+			for _, x := range v {
+				walk(x)
+			}
+		}
+	}
+	if walk(v); id == "" {
+		b.t.Fatalf("%s %s: kein Eintrag mit %s = %s", app, path, field, value)
+	}
+	return id
 }
 
 func TestDemoProxApps(t *testing.T) {
@@ -636,4 +656,61 @@ func TestDemoProxy(t *testing.T) {
 	b.page("proxy", "views").call("showVisitors", "wiki.muster.example", time.Now().AddDate(0, 0, -1).Format("2006-01-02")).works().sees("192.168.10.")
 	b.page("proxy", "error-pages").want("pages.unavailable.title", "Dienst kurz nicht verfügbar")
 	b.page("proxy", "settings").want("acmeEmail", "it@muster.example")
+}
+
+func TestDemoAD(t *testing.T) {
+	b := demoCore(t)
+	ou := func(name string) string { return b.find("ad", "/api/ous", "name", name) }
+	gpo := func(name string) string { return b.find("ad", "/api/gpos", "name", name) }
+	group := func(name string) string { return b.find("ad", "/api/groups", "name", name) }
+	b.look([]sight{
+		{"ad/domain", []string{"ad.muster.example", "srv-dc01.ad.muster.example", "192.168.10.10", "NetBIOS MUSTER", "33 Benutzer", "13 Computer",
+			"12 Gruppenrichtlinien", "synchron mit de.pool.ntp.org", "ptbtime1.ptb.de", "Ohne Fehler", "-data-ntp-warning", "-data-idmap-warning"}},
+		{"ad/users", []string{"Anna Schmidt", "Jonas Weber", "Lea Fischer", "Thomas Becker", "Julia Schäfer", "Felix Neumann", "Administrator",
+			"Scanner Drucker EG", "-krbtgt"}},
+		{"ad/users?q=weber", []string{"Jonas Weber", "-Anna Schmidt"}},
+		{"ad/users?ou=" + ou("Benutzer"), []string{"Sabine Wagner", "-Built-in account for guest access"}},
+		{"ad/groups", []string{"Alle Mitarbeiter", "Geschäftsführung", "IT-Admins", "Domain Admins", "Remote Desktop Users"}},
+		{"ad/groups?ou=" + ou("Gruppen"), []string{"Buchhaltung", "-Enterprise Admins"}},
+		{"ad/groups?scope=universal", []string{"Enterprise Admins", "-Vertrieb"}},
+		{"ad/computers", []string{"PC-EMPFANG", "PC-BUCHHALTUNG2", "NB-WEBER", "MAC-BECKER", "SRV-DC01", "SRV-FILE01", "Windows 11 Pro"}},
+		{"ad/computers?ou=" + ou("Computer"), []string{"NB-KOCH", "PC-TECHNIK1", "-SRV-FILE01"}},
+		{"ad/ous", []string{"Benutzer", "Arbeitsplätze", "Notebooks", "Gruppen", "Server", "Domain Controllers"}},
+		{"ad/gpo", []string{"Laufwerke Vertrieb", "Drucker EG", "Kennwortrichtlinie", "Basisschutz Clients", "Default Domain Policy"}},
+		{"ad/gpo?target=" + ou("Benutzer"), []string{"Netzlaufwerke", "Desktop und Verknüpfungen"}},
+		{"ad/dns", []string{"srv-dc01.ad.muster.example", "srv-file01.ad.muster.example", "192.168.10.12", "pc-empfang.ad.muster.example", "_ldap._tcp.ad.muster.example"}},
+		{"ad/dns?zone=_msdcs.ad.muster.example", []string{"gc._msdcs.ad.muster.example"}},
+		{"ad/dns?type=CNAME", []string{"intranet.ad.muster.example", "-pc-empfang.ad.muster.example"}},
+		{"ad/scripts", []string{"logon.bat", "signatur.ps1", "inventar.ps1", `\\ad.muster.example\NETLOGON`}},
+	})
+	p := b.page("ad", "domain")
+	p.want("policy.min_length", "10")
+	p.want("policy.lockout_threshold", "5")
+
+	jonas := b.find("ad", "/api/users", "username", "j.weber")
+	p = b.page("ad", "users").call("edit", jonas).works()
+	p.sees("S-1-5-21-", "-1114")
+	p.want("editing", jonas)
+	p.want("form.username", "j.weber")
+	p.want("form.group_ids", list{group("Vertrieb")})
+	b.page("ad", "groups").call("edit", group("Vertrieb")).works().sees("Sabine Wagner", "Jonas Weber")
+	b.page("ad", "computers").call("edit", b.find("ad", "/api/computers", "name", "NB-WEBER")).works().sees("nb-weber.ad.muster.example")
+	b.page("ad", "ous").call("inheritance", ou("Notebooks")).works().sees("Energie Notebooks", "Basisschutz Clients", "Kennwortrichtlinie", "Default Domain Policy")
+	b.page("ad", "ous").call("edit", ou("Server")).works().want("form.block_inheritance", true)
+	b.page("ad", "scripts").call("edit", "logon.bat").works().want("form.name", "logon.bat")
+
+	p = b.page("ad", "gpo")
+	for _, c := range [][]string{
+		{"Laufwerke Vertrieb", "user", `\\srv-file01\Vertrieb`, "Preislisten", "Mitglieder von Vertrieb"},
+		{"Drucker EG", "", `\\srv-file01\Drucker-EG`, "Alle außer Mitgliedern von Technik"},
+		{"Desktop und Verknüpfungen", "", "https://wiki.muster.example", "Passwort-Tresor"},
+		{"Basisschutz Clients", "computer", "Windows-Firewall einschalten", "IT-Admins"},
+	} {
+		p.call("openSettings", gpo(c[0])).works().sees(c[2:]...)
+		if c[1] != "" {
+			p.want("settingsTab", c[1])
+		}
+	}
+	p = b.open(`/apps/ad/gpo?laufwerk=`+url.QueryEscape(`\\srv-file01.ad.muster.example\Technik`), "ad.gpo").call("openSettings", gpo("Netzlaufwerke")).works()
+	b.unchanged(func() { p.set("gpp.drives.4.letter", "X").call("saveSettings").notice("error", locked) })
 }
