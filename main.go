@@ -20,6 +20,7 @@ import (
 	"pk95core/internal/catalog"
 	"pk95core/internal/certsync"
 	"pk95core/internal/config"
+	"pk95core/internal/demo"
 	"pk95core/internal/docker"
 	"pk95core/internal/events"
 	"pk95core/internal/format"
@@ -74,7 +75,8 @@ func run() error {
 			return err
 		}
 		defer os.RemoveAll(dir)
-		cfg.Storage, cfg.Database = dir, filepath.Join(dir, "database.sqlite")
+		cfg.Storage, cfg.Database, cfg.DataDir = dir, filepath.Join(dir, "database.sqlite"), filepath.Join(dir, "data")
+		cfg.HealthTimeout, cfg.PollInterval = 5*time.Second, 200*time.Millisecond
 	}
 	if err := os.MkdirAll(filepath.Dir(cfg.Database), 0o750); err != nil {
 		return err
@@ -88,14 +90,6 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	code, err := web.EnsureSetupCode(ctx, cfg, st)
-	if err != nil {
-		return err
-	}
-	if code != "" {
-		fmt.Printf("\n  Einrichtungscode für das erste Konto: %s\n\n", code)
-	}
-
 	public, err := fs.Sub(embedded, "public")
 	if err != nil {
 		return err
@@ -107,16 +101,33 @@ func run() error {
 	})
 
 	queue := tasks.New(st)
-	var services web.Services
-	if !cfg.Demo { // the demo must not touch the Docker it runs in
-		if services, err = newServices(cfg, st, queue); err != nil {
+	list, err := loadCatalog(cfg)
+	if err != nil {
+		return err
+	}
+	var network http.RoundTripper // nil = the real one
+	if cfg.Demo {
+		backend := demo.New(list)
+		if err := backend.Seed(ctx, st, cfg.DataDir); err != nil {
 			return err
 		}
-		if err := services.Apps.Recover(ctx); err != nil {
-			return err
-		}
-		queue.Start(ctx)
-		schedule(ctx, time.Minute, "Abgleich mit Docker", services.Apps.Sync)
+		network = backend
+	}
+	services := newServices(cfg, st, queue, list, network)
+	code, err := web.EnsureSetupCode(ctx, cfg, st)
+	if err != nil {
+		return err
+	}
+	if code != "" {
+		fmt.Printf("\n  Einrichtungscode für das erste Konto: %s\n\n", code)
+	}
+
+	if err := services.Apps.Recover(ctx); err != nil {
+		return err
+	}
+	queue.Start(ctx)
+	schedule(ctx, time.Minute, "Abgleich mit Docker", services.Apps.Sync)
+	if !cfg.Demo { // the sample data needs no backups, updates or checks
 		schedule(ctx, time.Minute, "Wartungsfenster", func(ctx context.Context) error { return services.Apps.Maintain(ctx, false) })
 		schedule(ctx, 10*time.Minute, "Automatik", services.Automation.Run)
 		schedule(ctx, 6*time.Hour, "Suche nach Updates", services.Apps.CheckAll)
@@ -149,34 +160,39 @@ func run() error {
 	return nil
 }
 
-func newServices(cfg *config.Config, st *store.Store, queue *tasks.Queue) (s web.Services, err error) {
+func loadCatalog(cfg *config.Config) (*catalog.Catalog, error) {
 	files, err := fs.Sub(catalogFiles, "catalog")
 	if err != nil {
-		return s, err
+		return nil, err
 	}
 	if cfg.CatalogDir != "" {
 		files = os.DirFS(cfg.CatalogDir)
 	}
 	list, err := catalog.Load(files, catalog.Options{BindRoot: cfg.BindRoot, HostAddress: cfg.HostAddress})
 	if err != nil {
-		return s, fmt.Errorf("Katalog: %w", err)
+		return nil, fmt.Errorf("Katalog: %w", err)
 	}
-	engine := docker.New(cfg.DockerSocket, cfg.DockerAPI, cfg.PullTimeout, nil)
+	return list, nil
+}
+
+// newServices connects the parts of Core; network replaces everything outside of it in the demo.
+func newServices(cfg *config.Config, st *store.Store, queue *tasks.Queue, list *catalog.Catalog, network http.RoundTripper) (s web.Services) {
+	engine := docker.New(cfg.DockerSocket, cfg.DockerAPI, cfg.PullTimeout, network)
 	s.Events = events.New(st)
 	s.Apps = apps.New(apps.Options{
 		Config: cfg, Store: st, Catalog: list, Events: s.Events, Tasks: queue, Modules: apps.Modules,
-		Docker: engine, Registry: registry.New(nil),
+		Docker: engine, Registry: registry.New(network), Transport: network,
 	})
 	s.Certsync = certsync.New(cfg.DataDir, engine, cfg.HelperImage)
-	s.Notify = notify.New(st, s.Events, queue, s.Apps.NameOf, nil)
+	s.Notify = notify.New(st, s.Events, queue, s.Apps.NameOf, network)
 	s.Automation = automation.New(automation.Options{
-		Store: st, Apps: s.Apps, Events: s.Events, Tasks: queue, Docker: engine, HelperImage: cfg.HelperImage,
+		Store: st, Apps: s.Apps, Events: s.Events, Tasks: queue, Docker: engine, HelperImage: cfg.HelperImage, Transport: network,
 	})
 	s.Apps.LinkStatusPages = func(ctx context.Context) error {
 		_, err := s.Automation.LinkStatusPages(ctx)
 		return err
 	}
-	return s, nil
+	return s
 }
 
 // schedule runs fn at every full minute, hour and so on (UTC), never twice at the same time. The same

@@ -1,6 +1,7 @@
 package web
 
 import (
+	"pk95core/internal/demo"
 	"pk95core/internal/live"
 	"pk95core/internal/ui"
 	"strconv"
@@ -19,7 +20,7 @@ templ loginPage(p ui.Page, f loginForm) {
 				}
 				if f.Demo {
 					<p class="mb-5 rounded-md bg-cerulean-50 px-3 py-2 text-sm text-cerulean-800 dark:bg-cerulean-950 dark:text-cerulean-200">
-						Demo-Modus: Benutzer <strong>{ DemoUser }</strong>, Passwort <strong>{ DemoPassword }</strong>
+						Demo-Modus: Benutzer <strong>{ demo.User }</strong>, Passwort <strong>{ demo.Password }</strong>
 					</p>
 				}
 				<div>

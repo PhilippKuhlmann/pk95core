@@ -17,6 +17,7 @@ import (
 	_ "modernc.org/sqlite"
 
 	"pk95core/internal/laravel"
+	"pk95core/internal/readonly"
 )
 
 //go:embed schema.sql
@@ -252,8 +253,11 @@ func (s *Store) SettingStored(ctx context.Context, key string) (bool, error) {
 	return stored, err
 }
 
-// PutSetting saves a setting.
+// PutSetting saves a setting, but not for the visitors of the demo.
 func (s *Store) PutSetting(ctx context.Context, key string, value any) error {
+	if readonly.On(ctx) {
+		return readonly.Err
+	}
 	var b strings.Builder
 	enc := json.NewEncoder(&b)
 	enc.SetEscapeHTML(false)

@@ -12,6 +12,7 @@ import (
 	"pk95core/internal/apps"
 	"pk95core/internal/format"
 	"pk95core/internal/live"
+	"pk95core/internal/readonly"
 	"pk95core/internal/version"
 )
 
@@ -75,6 +76,9 @@ func policyOf(list []apps.Policy, key string) string {
 
 // Updated saves a rule as soon as it is chosen; what is not on the list goes back.
 func (p *updatesPage) Updated(c *live.Ctx, field string) error {
+	if readonly.On(c) && field != "allPolicy" {
+		return cmp.Or(p.load(c), readonly.Err)
+	}
 	save := func(list []apps.Policy, key, value, text string) error {
 		if !known(list, value) {
 			return p.load(c)

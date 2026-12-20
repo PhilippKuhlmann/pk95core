@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -28,6 +29,8 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
+
+	"pk95core/internal/readonly"
 )
 
 // Limits of one request. A page has far fewer components, a form far less data.
@@ -84,6 +87,9 @@ type Engine struct {
 
 	// CheckToken compares the CSRF token of the request with the session's.
 	CheckToken func(r *http.Request, token string) bool
+
+	// Locked says which actions are refused when the request may not change anything (package readonly).
+	Locked func(component, method string) bool
 }
 
 // New creates an engine. The key signs the snapshots.
@@ -118,6 +124,15 @@ func Register[P Component](e *Engine, name string, create func() P, o Options[P]
 		}
 	}
 	e.defs[name] = d
+}
+
+// Actions returns the names of the actions of every component.
+func (e *Engine) Actions() map[string][]string {
+	out := map[string][]string{}
+	for name, d := range e.defs {
+		out[name] = slices.Sorted(maps.Keys(d.actions))
+	}
+	return out
 }
 
 // ---- errors of fields --------------------------------------------------------------------------
@@ -761,7 +776,7 @@ func (e *Engine) update(r *http.Request, u update) (any, error) {
 	returns := make([]any, 0, len(u.Calls))
 	for _, call := range u.Calls {
 		c.result = nil
-		if err := c.call(call.Method, call.Params); err != nil {
+		if err := c.unlessLocked(c.call(call.Method, call.Params)); err != nil {
 			return nil, err
 		}
 		returns = append(returns, c.result)
@@ -818,7 +833,7 @@ func (c *Ctx) apply(updates map[string]any) error {
 	}
 	if up, ok := c.comp.(Updater); ok {
 		for _, path := range paths {
-			if err := up.Updated(c, path); err != nil {
+			if err := c.unlessLocked(up.Updated(c, path)); err != nil {
 				return err
 			}
 		}
@@ -857,13 +872,28 @@ func (c *Ctx) call(method string, args Args) error {
 		if action == "$refresh" {
 			return nil
 		}
-		return c.def.actions[action](c.comp, c, Args{args.at(1)})
+		return c.run(action, Args{args.at(1)})
 	}
-	action, ok := c.def.actions[method]
-	if !ok {
+	if _, ok := c.def.actions[method]; !ok {
 		return refuse(http.StatusNotFound, "%s kennt %q nicht", c.def.name, method)
 	}
-	return action(c.comp, c, args)
+	return c.run(method, args)
+}
+
+func (c *Ctx) run(method string, args Args) error {
+	if readonly.On(c) && c.engine.Locked != nil && c.engine.Locked(c.def.name, method) {
+		return readonly.Err
+	}
+	return c.def.actions[method](c.comp, c, args)
+}
+
+// unlessLocked shows a visitor of the demo that something is not possible there, the page stays.
+func (c *Ctx) unlessLocked(err error) error {
+	if errors.Is(err, readonly.Err) {
+		c.Notice("error", readonly.Err.Error())
+		return nil
+	}
+	return err
 }
 
 // Status sets the HTTP status an action or Mount answers with, e.g. 404 for a missing record.

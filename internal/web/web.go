@@ -38,6 +38,7 @@ import (
 	"pk95core/internal/modules/webproxy"
 	"pk95core/internal/notify"
 	"pk95core/internal/passkeys"
+	"pk95core/internal/readonly"
 	"pk95core/internal/store"
 	"pk95core/internal/ui"
 )
@@ -82,6 +83,7 @@ func New(cfg *config.Config, st *store.Store, public fs.FS, services Services) (
 	s.passkeys = passkeys.New(st, cfg.AppURL, cfg.AppKey, func() time.Time { return s.now() })
 	s.live = live.New(st.Crypt.Derive("live"))
 	s.live.CheckToken = func(r *http.Request, token string) bool { return validToken(r, token) }
+	s.live.Locked = lockedAction
 	env.LivePrefix, env.Version, env.Demo = s.live.Prefix, cfg.VersionLabel(), cfg.Demo
 	env.LiveScript = s.live.Prefix + "/livewire.min.js?id=" + live.ScriptVersion
 	env.IconOf = s.iconOf
@@ -258,6 +260,9 @@ func (s *Server) background(r *http.Request) bool {
 func (s *Server) session(next http.HandlerFunc) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
+		if s.cfg.Demo && !s.cfg.DemoWritable {
+			ctx = readonly.Mark(ctx)
+		}
 		v, err := s.visit(w, r)
 		if err != nil {
 			slog.Error("Sitzung nicht lesbar", "err", err)
@@ -299,6 +304,10 @@ func (s *Server) session(next http.HandlerFunc) http.Handler {
 				s.fail(w, r, 419, "Die Seite war zu lange offen. Bitte lade sie neu und versuche es noch einmal.")
 				return
 			}
+		}
+		if s.lockedRoute(r, safe) {
+			s.refuse(w, r)
+			return
 		}
 		next(w, r)
 	})

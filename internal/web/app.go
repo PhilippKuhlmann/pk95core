@@ -1,6 +1,7 @@
 package web
 
 import (
+	"cmp"
 	"context"
 	"io"
 	"log/slog"
@@ -15,6 +16,7 @@ import (
 	"pk95core/internal/catalog"
 	"pk95core/internal/docker"
 	"pk95core/internal/live"
+	"pk95core/internal/readonly"
 )
 
 // appPageView is Core's own page of an app: container, manifest, updates, backups and logs. Every
@@ -50,6 +52,9 @@ func (p *appPageView) Mount(c *live.Ctx) error {
 func (p *appPageView) Updated(c *live.Ctx, field string) error {
 	if field != "updatePolicy" && field != "autoBackup" {
 		return nil
+	}
+	if readonly.On(c) {
+		return cmp.Or(p.Mount(c), readonly.Err)
 	}
 	a, err := p.server.app(c, p.App)
 	if err != nil {
