@@ -2,7 +2,8 @@
 
 Core moves from PHP/Laravel to a single Go program. Look, behaviour, app protocol, image name, port,
 volumes and environment variables stay the same. Work happens on the branch `go`; 1.43.x stays on
-`main`. The PHP code stays in the branch as the reference until the last page is done, then it goes.
+`main`, where the PHP code can still be read. One PHP file is left: `tools/upgrade/old.php` runs inside the
+image of 1.43 to test the update from it.
 
 No release tag before the owner has seen every page and agreed: a tag installs itself at night.
 
@@ -24,7 +25,7 @@ No release tag before the owner has seen every page and agreed: a tag installs i
 - `internal/laravel` encryption, cookies of 1.x
 - `internal/store` database, settings, users, sessions
 - `internal/live` interactive pages
-- `internal/ui` templ components (from `resources/views/components` and `layouts`)
+- `internal/ui` templ components and the layout
 - `internal/uikit` the UI kit of the other apps: templates from the same components, icons, logos, drawings
 - `internal/web` routes, sign-in, pages of Core
 - `internal/docker`, `internal/registry`, `internal/catalog`, `internal/version` Docker, the image registry
@@ -35,7 +36,7 @@ No release tag before the owner has seen every page and agreed: a tag installs i
   of the SFTP user for certificates
 - `internal/modules` what all app pages share: loading with a skeleton, requests to the app and its errors at the
   fields, lists kept per version, states in words, write-only secrets, warnings, sections, charts
-- `internal/modules/<app>` the pages of one app (from `app/Modules/<App>` and `resources/views/modules/<app>`)
+- `internal/modules/<app>` the pages of one app
 - `internal/figures` the numbers of the apps for the dashboard and the list of problems; `internal/chart` the
   geometry of the bar charts; `internal/country` names and flags
 - `internal/passkeys` passkeys in the table and format of 1.x; the checks come from
@@ -55,7 +56,7 @@ No release tag before the owner has seen every page and agreed: a tag installs i
      rolls back and removes on a made-up cluster. Not yet with a real one.
    - PK95 AD and PK95 File stay Python because of Samba.
 5. Demo mode and UI kit (done): `npm run ui-kit` needs Node and Go, no PHP
-6. Image, update from 1.43 and back (done), comparison of old and new, release
+6. Image, update from 1.43 and back, comparison of old and new, PHP removed (done); release
 
 ## Demo mode
 

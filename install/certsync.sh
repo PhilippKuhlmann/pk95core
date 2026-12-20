@@ -85,7 +85,7 @@ printf 'CERTS_GID=%s\nCERTSYNC_UID=%s\n' "$(getent group pk95-certs | cut -d: -f
 chmod 0644 /opt/pk95/ssh/certsync.env
 
 # --- sshd -------------------------------------------------------------------------------
-# (the block up to "end sshd" is also run by tests/Unit/InstallScriptsTest.php)
+# (the block up to "end sshd" is also run by repository_test.go)
 # (read -d: no command substitution around the here-document, works with every bash)
 read -r -d '' conf <<'EOF' || true
 # PK95 Core: certsync may only read /srv/pk95 (the certificates of PK95 Proxy) with scp/sftp.

@@ -1,15 +1,19 @@
 # PK95 Core
 
-Laravel 13 + Livewire 4 + Tailwind 4 (Vite). Central web UI that starts the PK95 apps as Docker containers
-(Docker Engine API over the mounted socket) and renders their pages through Core modules.
-Base code and DokuVault design taken from ProxApps (~/Proxmox/proxapps).
+One Go program with the web interface built in. Central web UI that starts the PK95 apps as Docker containers
+(Docker Engine API over the mounted socket) and shows their pages through Core modules.
 
-- Run tests: `php artisan test` (Docker and apps are faked via `tests/Concerns/FakesDocker.php`)
-- Format: `vendor/bin/pint`
-- Build assets: `npm run build`
+- Run tests: `go vet ./... && go test ./...` (Docker, registry and apps are faked; `go test ./internal/web` takes
+  minutes, pick tests with `-run` while working)
+- Format: `gofmt -w .`; after a change to a `.templ` file run `templ generate` and commit the `_templ.go` file
+- Build assets: `npm run build` (Tailwind and Vite, written to `public/build` and embedded in the program, needed
+  before the first `go build`)
+- Run with sample data, without Docker: `PK95_DEMO=1 go run .`
 - UI language: German. Code/comments: English.
 - App contract: `docs/app-protocol.md`. Change it only together with the apps.
-- New app: add `catalog/<id>.yaml`, a module in `app/Modules/<App>/` (extends `App\Modules\Module`) and
-  register it in `config/pk95.php → modules`. Module pages are Livewire components with a public
-  `InstalledApp $installedApp` and use `$installedApp->client()` for the app API.
-- Never use `$component` as a view variable inside `<x-…>` slots (Blade reserves it).
+- New app: `catalog/<id>.yaml`, the module in `internal/apps/modules.go`, its pages in `internal/modules/<app>/`,
+  registered in `internal/web/web.go`, sample data in `internal/demo/<app>.go`.
+- How pages, packages and the demo mode work, and the rules for a page: `docs/go-rewrite.md`.
+- The database and `app.key` keep the formats of 1.x (Laravel), so an installation can go back to 1.43: change the
+  schema only by adding.
+- Public repository: only example values (`example.com`, `192.0.2.0/24` …), never real addresses or names.

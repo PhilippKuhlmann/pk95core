@@ -32,7 +32,7 @@ document.addEventListener('livewire:init', () => {
     });
 });
 
-// ---- loading skeletons (partials/skeleton.blade.php) -----------------------------
+// ---- loading skeletons (internal/ui/skeleton.templ) -----------------------------
 // When a deferred page or tile replaces its skeleton, the real content fades in briefly
 // (150 ms) instead of switching hard. Not with reduced motion.
 document.addEventListener('livewire:init', () => {

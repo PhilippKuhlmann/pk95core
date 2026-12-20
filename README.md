@@ -176,18 +176,17 @@ Startet eine neue Version nicht, kehrt Core zur vorigen zurück.
 
 ## Entwicklung
 
+Gebraucht werden Go und Node.js.
+
 ```bash
-composer install && npm ci && npm run build
-cp .env.example .env && php artisan key:generate && touch database/database.sqlite && php artisan migrate
-php artisan serve
-php artisan test
+npm ci && npm run build
+go run .
+go test ./...
 ```
 
-Zum Ausprobieren ohne Docker: `composer demo` startet Core auf http://127.0.0.1:18099 mit Beispieldaten
-(Benutzer `demo`, Passwort `pk95-demo-2026`). Alle Screenshots oben stammen aus diesem Demo-Modus. Mehr in
-[docs/development.md](docs/development.md).
-
-Neue App: `catalog/<id>.yaml`, ein Modul in `app/Modules/<App>/` und der Eintrag in `config/pk95.php`.
+Zum Ausprobieren ohne Docker startet `PK95_DEMO=1 PK95_LISTEN=127.0.0.1:18099 go run .` Core auf
+http://127.0.0.1:18099 mit Beispieldaten (Benutzer `demo`, Passwort `pk95-demo-2026`). Alle Screenshots oben stammen aus
+diesem Demo-Modus. Mehr, auch zu neuen Apps, steht in [docs/development.md](docs/development.md).
 
 ## Lizenz
 

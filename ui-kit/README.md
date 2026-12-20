@@ -166,15 +166,15 @@ does not); otherwise they answer `423`, the page asks for the password, posts it
 
 ## Demo mode
 
-Every app runs as a demo with `PK95_DEMO=1` (`1`, `true`, `yes`, `on`), like Core's
-`composer demo`: for the PK95 website, a demo server where visitors click through every app, and
+Every app runs as a demo with `PK95_DEMO=1` (`1`, `true`, `yes`, `on`), like Core
+itself: for the PK95 website, a demo server where visitors click through every app, and
 for screenshots.
 
 - **Nothing real.** In demo mode the app touches nothing outside itself: no chrony, Samba, DNS
   server, Docker, Proxmox, Caddy, nftables, mail, webhook or other outgoing connection. Every
   backend is a fake in the app. The interface, the API and the background jobs work as usual
   against it.
-- **Sample data** as in Core's demo (`app/Demo/Apps/<App>Demo.php`): same names, numbers and
+- **Sample data** as in Core's demo (`internal/demo/<app>.go`): same names, numbers and
   states, so the app looks the same standalone and in Core: take the values of the Core demo
   as they are. New values only from the example ranges (`example.com`, `192.0.2.0/24`,
   `198.51.100.0/24`, `203.0.113.0/24`, `2001:db8::/32`) or the Muster GmbH (LAN

@@ -1,9 +1,37 @@
 # Entwicklung
 
+Core ist ein einzelnes Go-Programm, die Oberfläche ist darin eingebaut. Gebraucht werden Go und Node.js (nur für
+Stile und Skripte).
+
+```bash
+npm ci && npm run build      # Stile und Skripte nach public/build, vor dem ersten Start
+go run .                     # Core auf Port 8080
+go vet ./... && go test ./...
+```
+
+- Die Seiten sind [templ](https://templ.guide)-Dateien (`.templ`). Nach einer Änderung `templ generate` ausführen und
+  die erzeugte `_templ.go` mit einchecken.
+- `npm run watch` baut Stile und Skripte bei jeder Änderung neu, `npm run ui-kit` das UI-Kit der anderen Apps.
+- Aufbau, Pakete und die Regeln für eine Seite stehen in [go-rewrite.md](go-rewrite.md) (englisch).
+
+**Neue App:** `catalog/<id>.yaml`, das Modul in `internal/apps/modules.go`, die Seiten in `internal/modules/<app>/`,
+angemeldet in `internal/web/web.go`, und Beispieldaten in `internal/demo/<app>.go`.
+
+## Einstellungen
+
+Die Umgebungsvariablen einer Installation stehen in `docker-compose.yml`. Zum Entwickeln sind dazu nützlich:
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `PK95_LISTEN` | `:8080` | Adresse und Port |
+| `PK95_STORAGE` | `/app/storage` | Ordner für Datenbank und Schlüssel |
+| `PK95_DOCKER_SOCKET` | `/var/run/docker.sock` | Docker Engine API |
+| `PK95_CATALOG` | eingebaut | Ordner mit einem anderen App-Katalog |
+
 ## Demo-Modus
 
 ```bash
-composer demo        # oder: php artisan pk95:demo [--port=18099] [--host=127.0.0.1]
+PK95_DEMO=1 PK95_LISTEN=127.0.0.1:18099 go run .
 ```
 
 Startet Core auf http://127.0.0.1:18099 mit Beispieldaten der erfundenen Muster GmbH. Docker, Proxmox und die
@@ -11,24 +39,20 @@ App-Container werden dafür nicht gebraucht. Alle Apps mit Core-Modul laufen (Pr
 Uptime, ProxApps), dazu Ereignisse, Benachrichtigungskanäle, Sicherungen und die Automatik. Anmeldung: Benutzer `demo`,
 Passwort `pk95-demo-2026`. Die Anmeldeseite zeigt beides im Demo-Modus an.
 
-- Eingeschaltet wird er nur mit `PK95_DEMO=1` (`1`, `true`, `yes`, `on`). Das setzt `pk95:demo` selbst, `.env`
-  bleibt unberührt. Dann beantwortet `App\Demo\DemoBackend` jede HTTP-Anfrage von Core: Docker über
-  `App\Demo\DemoDocker` (alle Container laufen), die App-APIs über `app/Demo/Apps/*Demo.php`. Andere Ziele wie
-  Registries oder Benachrichtigungsdienste bekommen eine leere Antwort, nichts verlässt den Rechner.
-- Schreibende Aktionen melden Erfolg, ändern aber nichts. Jobs laufen synchron (`QUEUE_CONNECTION=sync`).
-- Die Daten liegen in `storage/demo/` (SQLite, App-Schlüssel; per `storage/demo/.gitignore` ignoriert). Bei jedem
-  Start wird die Datenbank neu angelegt (`database/seeders/DemoSeeder.php`), damit alle Zeiten aktuell sind.
-- Die Demo ist nur lesbar: Speichern, Ändern und Löschen antwortet mit „In der Demo nicht möglich.“
-  (`App\Demo\DemoLock`). Gesperrt ist alles, was dort nicht ausdrücklich erlaubt ist. Zum Entwickeln hebt
-  `PK95_DEMO_WRITABLE=1 composer demo` das auf; auf einem öffentlichen Server nie setzen.
-- Im Container: `docker run -e PK95_DEMO=1 ghcr.io/philippkuhlmann/pk95core` startet dieselbe Demo, die Daten liegen
-  dann in `/tmp/pk95-demo` und werden bei jedem Start neu angelegt. Den Demoserver mit Core und allen Apps beschreibt
-  [deploy/demo/README.md](../deploy/demo/README.md).
-- Eine neue App bekommt ihre Demo-Daten in `app/Demo/Apps/<App>Demo.php` (eingetragen in `DemoBackend::APPS`)
-  und einen Test in `tests/Feature/Demo/`.
+- Eingeschaltet wird er nur mit `PK95_DEMO=1` (`1`, `true`, `yes`, `on`). Dann beantwortet `internal/demo` jede Anfrage
+  von Core an Docker und an die Apps selbst. Nichts verlässt den Rechner.
+- Datenbank und Schlüssel liegen in einem neuen temporären Ordner. Jeder Start beginnt frisch, eine vorhandene
+  Installation wird nie angefasst.
+- Die Demo ist nur lesbar: Speichern, Ändern und Löschen antwortet mit „In der Demo nicht möglich.“ Gesperrt ist alles,
+  was nicht ausdrücklich erlaubt ist. Zum Entwickeln hebt `PK95_DEMO_WRITABLE=1` das auf; auf einem öffentlichen Server
+  nie setzen.
+- Im Container: `docker run -e PK95_DEMO=1 ghcr.io/philippkuhlmann/pk95core` startet dieselbe Demo. Den Demoserver mit
+  Core und allen Apps beschreibt [deploy/demo/README.md](../deploy/demo/README.md).
 
-**Release:** Ein Git-Tag `v1.2.3` baut das Image als `1.2.3`, `1.2` und `latest`, mit der Version im Image
-(`PK95_VERSION`). Pushes auf `main` bauen nur `main` und `sha-…`, laufende Installationen bekommen davon nichts.
+## Release
+
+Ein Git-Tag `v1.2.3` baut das Image als `1.2.3`, `1.2` und `latest`, mit der Version im
+Programm. Pushes auf `main` bauen nur `main` und `sha-…`, laufende Installationen bekommen davon nichts.
 
 ```bash
 git tag v1.2.3 && git push origin v1.2.3

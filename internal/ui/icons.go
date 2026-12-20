@@ -1,4 +1,4 @@
-// Code generated from the Blade component icon.blade.php of 1.x; edit freely. DO NOT reorder by hand.
+// The icons, taken over from 1.x.
 
 package ui
 
