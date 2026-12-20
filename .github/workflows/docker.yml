@@ -28,11 +28,15 @@ jobs:
           go run github.com/a-h/templ/cmd/templ@$(go list -m -f '{{.Version}}' github.com/a-h/templ) generate
           git diff --exit-code
       - run: go vet ./...
-      - run: go test -race -timeout 20m ./...
+      # two at a time: internal/web takes as long as all others together
+      - run: |
+          go test -race -timeout 20m ./internal/web & web=$!
+          go test -race -timeout 20m $(go list ./... | grep -v 'internal/web$')
+          wait $web
 
   # Pull requests build the image too (without pushing), so a broken Dockerfile shows before the release tag.
   image:
-    needs: test
+    needs: [test, upgrade]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -100,7 +104,6 @@ jobs:
 
   # The last release of 1.x, its data and PK95 Uptime as a real container: to 2.0 with the button, back, forward.
   upgrade:
-    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
