@@ -27,6 +27,7 @@ var samples = []struct {
 	new func() sample
 }{
 	{"dns", func() sample { return dns{} }},
+	{"dyndns", func() sample { return dyndns{} }},
 }
 
 // Backend is the network of Core in the demo.
