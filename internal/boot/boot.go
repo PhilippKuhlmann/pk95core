@@ -67,7 +67,9 @@ func own(dir string, id int) error {
 	})
 }
 
-// backups: the archives are written by helper containers as root and stay theirs, Core only deletes them.
+// backups: the archives are written by helper containers as root and stay theirs, Core only deletes them. The
+// folders are Core's, each app's too: Core must look into them to find a new archive. One that Docker or
+// an older Core made as root would make every backup of that app fail.
 func backups(data string, id int) error {
 	if _, err := os.Stat(data); err != nil {
 		return nil // not mounted: backups say so themselves
@@ -76,15 +78,12 @@ func backups(data string, id int) error {
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return err
 	}
-	if err := os.Lchown(dir, id, id); err != nil {
-		return err
-	}
 	return filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 		switch {
 		case err != nil:
 			return err
 		case d.IsDir():
-			return os.Chmod(path, 0o750)
+			return errors.Join(os.Lchown(path, id, id), os.Chmod(path, 0o750))
 		case d.Type().IsRegular():
 			return os.Chmod(path, 0o640)
 		}

@@ -269,6 +269,9 @@ func TestUpgradeAndBack(t *testing.T) {
 				t.Errorf("%s: %s statt %s", file, got, want)
 			}
 		}
+		if got := x.run("backups", "file"); got != "750 82" {
+			t.Errorf("der Ordner der Sicherungen von PK95 File: %s statt 750 82", got)
+		}
 	}
 
 	// ---- back to 1.43

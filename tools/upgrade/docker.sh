@@ -24,6 +24,8 @@ new)
         up latest
     else # the first time with the button of 1.43
         touch $DIR/.later
+        # a folder of backups that is root's, as Docker or an older Core left it on a live LXC
+        sudo install -d -o 0 -g 0 -m 750 "$DIR/backups/file"
         docker tag pk95core:new $REPO:latest
         docker push -q $REPO:latest >&2
         php update >&2
@@ -36,4 +38,5 @@ new)
     fi ;;
 php) shift; php "$@" ;;
 file) docker exec pk95core stat -c '%a %u' "/app/storage/$2" ;;
+backups) sudo stat -c '%a %u' "$DIR/backups/$2" ;;
 esac
