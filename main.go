@@ -142,6 +142,7 @@ func run() error {
 	schedule(ctx, time.Minute, "Abgleich mit Docker", services.Apps.Sync)
 	if !cfg.Demo { // the sample data needs no backups, updates or checks
 		schedule(ctx, time.Minute, "Wartungsfenster", func(ctx context.Context) error { return services.Apps.Maintain(ctx, false) })
+		schedule(ctx, time.Minute, "Wiederholen der Benachrichtigungen", services.Notify.Retry)
 		schedule(ctx, 10*time.Minute, "Automatik", services.Automation.Run)
 		schedule(ctx, 6*time.Hour, "Suche nach Updates", services.Apps.CheckAll)
 	}

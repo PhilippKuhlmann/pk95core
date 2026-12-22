@@ -174,7 +174,20 @@ func (s *Service) runBackup(ctx context.Context, a *App, t tasks.Task) error {
 		return err
 	}
 	_, err := s.backUp(ctx, a, o.Reason)
+	s.awaken(ctx, a)
 	return err
+}
+
+// awaken waits until an app that was running answers again. The task holds the app that long: the regular
+// check would take the start for a failure.
+func (s *Service) awaken(ctx context.Context, a *App) {
+	def, err := s.catalog.Get(a.AppID)
+	if err != nil || a.Status != Running {
+		return
+	}
+	if err := s.waitForHealth(ctx, a, def); err != nil { // the regular check reports it
+		slog.Warn("App antwortet nach dem Auftrag noch nicht", "app", a.AppID, "err", err)
+	}
 }
 
 func (s *Service) runRestore(ctx context.Context, a *App, t tasks.Task) error {
@@ -187,7 +200,9 @@ func (s *Service) runRestore(ctx context.Context, a *App, t tasks.Task) error {
 		return err
 	}
 	up := a.Status == Running || a.Status == Unhealthy
-	return s.restore(ctx, b, a, o.Resumed > 0 && up, false)
+	err = s.restore(ctx, b, a, o.Resumed > 0 && up, false)
+	s.awaken(ctx, a)
+	return err
 }
 
 func (s *Service) runUpdate(ctx context.Context, a *App, t tasks.Task) error {

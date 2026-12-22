@@ -28,9 +28,10 @@ type sent struct {
 
 type bench struct {
 	*Service
-	t    *testing.T
-	sent []sent
-	down bool
+	t      *testing.T
+	sent   []sent
+	down   bool
+	refuse string // answers messages with this text with an error
 }
 
 func (b *bench) RoundTrip(r *http.Request) (*http.Response, error) {
@@ -38,6 +39,9 @@ func (b *bench) RoundTrip(r *http.Request) (*http.Response, error) {
 		return nil, errors.New("connection refused")
 	}
 	raw, _ := io.ReadAll(r.Body)
+	if b.refuse != "" && strings.Contains(string(raw), b.refuse) {
+		return &http.Response{StatusCode: 400, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(`{}`))}, nil
+	}
 	b.sent = append(b.sent, sent{r.URL.String(), string(raw), r.Header})
 	status, answer := 200, `{"ok":true}`
 	if strings.Contains(r.URL.Path, "fail") {

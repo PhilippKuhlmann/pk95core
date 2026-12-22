@@ -31,6 +31,7 @@ const (
 	taskBackup  = "backup"
 	taskRestore = "restore"
 	taskUpdate  = "update"
+	taskClean   = "clean"
 )
 
 const interrupted = "Unterbrochen durch einen Neustart von Core."

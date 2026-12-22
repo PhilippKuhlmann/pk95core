@@ -213,6 +213,12 @@ bis zu 3 Minuten auf `/up` der neuen Version und startet sonst wieder das vorige
 unter Ereignisse und auf der Karte. Voraussetzung: Core wurde mit `docker compose` gestartet, wie bei der
 Installation.
 
+Nach einem gelungenen Update löscht Core die alten Images der App (oder die eigenen). Das vorige bleibt als Rückweg,
+ebenso jedes Image, zu dem es noch einen Container gibt.
+
+Kommt eine Benachrichtigung nicht an, etwa weil das Internet ausgefallen ist, versucht Core es bis zu 24 Stunden lang
+weiter: nach 1, 2, 5, 10 und 30 Minuten, danach stündlich.
+
 Von Hand im LXC:
 
 ```bash

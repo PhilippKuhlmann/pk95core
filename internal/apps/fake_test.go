@@ -39,6 +39,7 @@ type world struct {
 	containers        map[string]*box // by name
 	volumes, networks map[string]bool
 	images            map[string]*image // by reference
+	stored            []docker.Stored   // what "docker images" lists
 	pullError         string
 	dockerDown        bool
 	helperExit        int
@@ -50,6 +51,7 @@ type world struct {
 
 	broken    string // image whose app never answers
 	unhealthy bool
+	slow      int    // so many health checks fail after a start
 	version   string // of all apps; "" = the tag of their image
 	otherID   string // the manifest names this app
 	prepares  bool   // capability "backup"
@@ -67,6 +69,7 @@ type box struct {
 	spec     docker.M
 	running  bool
 	restarts int
+	waking   int
 	log      []string
 }
 
@@ -147,6 +150,18 @@ func (w *world) docker(r *http.Request, body docker.M) (*http.Response, error) {
 			}
 			return answer(200, `{"status":"Pulling"}`+"\n"+`{"status":"Downloaded newer image"}`), nil
 		}
+		if rest == "json" {
+			return answer(200, w.stored), nil
+		}
+		if r.Method == http.MethodDelete {
+			w.stored = slices.DeleteFunc(w.stored, func(i docker.Stored) bool { return i.ID == rest })
+			for n := range w.stored {
+				is := func(name string) bool { return name == rest }
+				w.stored[n].RepoTags = slices.DeleteFunc(w.stored[n].RepoTags, is)
+				w.stored[n].RepoDigests = slices.DeleteFunc(w.stored[n].RepoDigests, is)
+			}
+			return answer(200, []docker.M{}), nil
+		}
 		ref := strings.TrimSuffix(rest, "/json")
 		i := w.images[ref]
 		if i == nil {
@@ -168,10 +183,13 @@ func (w *world) docker(r *http.Request, body docker.M) (*http.Response, error) {
 		}
 		return answer(200, docker.M{}), nil
 	case "containers":
-		if rest == "json" { // the helpers of Run
+		if rest == "json" { // all, or the helpers of Run
 			list := []docker.M{}
 			for name, c := range w.containers {
-				if labels, _ := c.spec["Labels"].(docker.M); labels["pk95.run"] != nil {
+				if q.Get("filters") == "" {
+					ref, _ := c.spec["Image"].(string)
+					list = append(list, docker.M{"Id": "cid-" + name, "ImageID": w.imageID(ref)})
+				} else if labels, _ := c.spec["Labels"].(docker.M); labels["pk95.run"] != nil {
 					list = append(list, docker.M{"Id": "cid-" + name})
 				}
 			}
@@ -208,7 +226,7 @@ func (w *world) container(r *http.Request, c *box, action string) (*http.Respons
 		if w.startError != "" {
 			return answer(500, docker.M{"message": w.startError}), nil
 		}
-		c.running = true
+		c.running, c.waking = true, w.slow
 	case action == "stop":
 		c.running = false
 	case action == "json":
@@ -265,6 +283,10 @@ func (w *world) app(r *http.Request, host string) (*http.Response, error) {
 	switch r.URL.Path {
 	case "/core/health":
 		if w.unhealthy || ref == w.broken {
+			return answer(503, docker.M{"ok": false}), nil
+		}
+		if c.waking > 0 {
+			c.waking--
 			return answer(503, docker.M{"ok": false}), nil
 		}
 		return answer(200, docker.M{"ok": true}), nil

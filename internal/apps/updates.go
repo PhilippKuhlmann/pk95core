@@ -1,18 +1,22 @@
 package apps
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"time"
 
 	"pk95core/internal/catalog"
+	"pk95core/internal/docker"
 	"pk95core/internal/events"
 	"pk95core/internal/format"
 	"pk95core/internal/registry"
 	"pk95core/internal/store"
+	"pk95core/internal/tasks"
 	"pk95core/internal/version"
 )
 
@@ -254,6 +258,9 @@ func (s *Service) exchange(ctx context.Context, a *App, def *catalog.App, o upda
 				from = way.Tag
 			}
 			s.record(ctx, a.AppID, "core.update.done", events.Info, name+" wurde aktualisiert", from+" → "+a.Version)
+			if n := s.dropImages(ctx, def.Image, a.ImageID, way.Image); n > 0 {
+				s.log(ctx, a, "info", "Alte Images gelöscht: %d", n)
+			}
 			return true
 		}
 		way.Back, way.Cause = true, err.Error()
@@ -274,6 +281,66 @@ func (s *Service) exchange(ctx context.Context, a *App, def *catalog.App, o upda
 	}
 	s.record(ctx, a.AppID, "core.update.failed", events.Critical, "Update von "+name+" fehlgeschlagen – vorige Version läuft wieder", err.Error())
 	return false
+}
+
+// dropImages deletes the images of a repository that updates have left over and says how many. The one in use
+// and the one before stay, and so does every image with a container. previous "" = the newest of the others.
+// A failure only costs space.
+func (s *Service) dropImages(ctx context.Context, repository, current, previous string) (n int) {
+	list, err := s.docker.Images(ctx)
+	if err != nil {
+		slog.Warn("Alte Images nicht gelöscht", "image", repository, "err", err)
+		return 0
+	}
+	used, err := s.docker.ImagesInUse(ctx)
+	if err != nil {
+		slog.Warn("Alte Images nicht gelöscht", "image", repository, "err", err)
+		return 0
+	}
+	at := slices.IndexFunc(list, func(i docker.Stored) bool { return i.ID == current })
+	if at < 0 {
+		return 0
+	}
+	source := list[at].Labels[docker.LabelSource]
+	old := slices.DeleteFunc(list, func(i docker.Stored) bool { return i.ID == current || len(i.Of(repository, source)) == 0 })
+	slices.SortStableFunc(old, func(a, b docker.Stored) int { return cmp.Compare(b.Created, a.Created) })
+	if len(old) > 0 && (previous == "" || previous == current) {
+		previous = old[0].ID
+	}
+	for _, i := range old {
+		if i.ID == previous || used[i.ID] {
+			continue
+		}
+		var err error
+		for _, name := range i.Of(repository, source) {
+			if err = s.docker.RemoveImage(ctx, name); err != nil {
+				slog.Warn("Altes Image nicht gelöscht", "image", name, "err", err)
+				break
+			}
+		}
+		if err == nil {
+			n++
+		}
+	}
+	return n
+}
+
+// runClean is dropImages for Core itself. There may be many, the page waiting for the update does not.
+func (s *Service) runClean(ctx context.Context, t tasks.Task) {
+	var previous string
+	err := t.Options(&previous)
+	if err == nil {
+		var c *docker.Container
+		if c, err = s.coreContainer(ctx); err == nil && c != nil && !s.updating(ctx) {
+			name, _ := docker.SplitRef(c.Config.Image)
+			if n := s.dropImages(ctx, name, c.Image, previous); n > 0 {
+				slog.Info("Alte Images von PK95 Core gelöscht", "anzahl", n)
+			}
+		}
+	}
+	if err != nil {
+		slog.Warn("Alte Images von PK95 Core nicht gelöscht", "err", err)
+	}
 }
 
 func (s *Service) rollBack(ctx context.Context, a *App, way *wayBack) error {

@@ -163,6 +163,70 @@ func (c *Client) InspectImage(ctx context.Context, ref string) (*Image, error) {
 	return get[Image](ctx, c, "/images/"+url.PathEscape(ref)+"/json")
 }
 
+// LabelSource is the label with the address of the source code.
+const LabelSource = "org.opencontainers.image.source"
+
+// Stored is an image as the list of all images shows it.
+type Stored struct {
+	ID          string `json:"Id"`
+	Created     int64  // when it was built
+	RepoTags    []string
+	RepoDigests []string
+	Labels      map[string]string
+}
+
+// Of returns what to remove so that a repository no longer has the image: its tags there, without any its
+// digests. An image whose tag has moved on may have lost all names, then only its source tells where it is from.
+func (i *Stored) Of(repository, source string) []string {
+	repository = strings.TrimPrefix(repository, "docker.io/")
+	var tags, digests []string
+	for _, ref := range i.RepoTags {
+		if name, _ := SplitRef(ref); name == repository {
+			tags = append(tags, ref)
+		}
+	}
+	for _, ref := range i.RepoDigests {
+		if name, _, _ := strings.Cut(ref, "@"); name == repository {
+			digests = append(digests, ref)
+		}
+	}
+	if len(tags) > 0 {
+		return tags // Docker drops the digests with the last tag
+	}
+	if len(i.RepoTags)+len(i.RepoDigests) == 0 && source != "" && i.Labels[LabelSource] == source {
+		return []string{i.ID}
+	}
+	return digests
+}
+
+// Images returns all images there are.
+func (c *Client) Images(ctx context.Context) ([]Stored, error) {
+	list, err := get[[]Stored](ctx, c, "/images/json")
+	if err != nil || list == nil {
+		return nil, err
+	}
+	return *list, nil
+}
+
+// ImagesInUse returns the ids of the images any container was made from, also a stopped one.
+func (c *Client) ImagesInUse(ctx context.Context) (map[string]bool, error) {
+	list, err := get[[]struct{ ImageID string }](ctx, c, "/containers/json?all=true")
+	if err != nil || list == nil {
+		return nil, err
+	}
+	used := map[string]bool{}
+	for _, c := range *list {
+		used[c.ImageID] = true
+	}
+	return used, nil
+}
+
+// RemoveImage takes a name from an image and deletes the image with its last one. Docker refuses that
+// for an image in use.
+func (c *Client) RemoveImage(ctx context.Context, ref string) error {
+	return gone(c.send(ctx, http.MethodDelete, "/images/"+url.PathEscape(ref), nil, nil, nil))
+}
+
 // InspectContainer returns nil when there is no such container.
 func (c *Client) InspectContainer(ctx context.Context, ref string) (*Container, error) {
 	return get[Container](ctx, c, "/containers/"+url.PathEscape(ref)+"/json")

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -67,6 +68,7 @@ func (b *CoreBuild) Describe() string {
 type CoreRun struct {
 	Started time.Time `json:"started_at"`
 	From    nullable  `json:"from"`
+	Image   string    `json:"image,omitempty"` // id of the old one, since 2.0.4
 }
 
 // CoreResult is how the last one ended: done, current, rolled_back or failed.
@@ -281,7 +283,7 @@ func (s *Service) UpdateCore(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	run := CoreRun{Started: s.store.Now().UTC().Truncate(time.Second), From: nullable(status.Revision)}
+	run := CoreRun{Started: s.store.Now().UTC().Truncate(time.Second), From: nullable(status.Revision), Image: c.Image}
 	if err := s.store.PutSetting(ctx, coreRunning, run); err != nil {
 		return err
 	}
@@ -398,6 +400,9 @@ func (s *Service) FinishCoreUpdate(ctx context.Context) (string, error) {
 	switch r.Result {
 	case "done":
 		s.record(ctx, events.Core, "core.update.done", events.Info, "PK95 Core wurde aktualisiert", known(string(run.From))+" → "+known(status.Revision))
+		if err := s.tasks.Add(ctx, taskClean, "", run.Image); err != nil {
+			slog.Warn("Alte Images von PK95 Core nicht gelöscht", "err", err)
+		}
 	case "current":
 	case "rolled_back":
 		s.record(ctx, events.Core, "core.update.failed", events.Critical, "Update von PK95 Core fehlgeschlagen – vorige Version läuft wieder", problem)

@@ -28,6 +28,8 @@ func (b *Backend) docker(r *http.Request) *http.Response {
 		return response(r, 200, M{"Version": "28.1.1", "ApiVersion": "1.49", "Os": "linux", "Arch": "amd64"})
 	case at == "/images/create":
 		return response(r, 200, `{"status":"Pulling"}`+"\n"+`{"status":"Image is up to date"}`)
+	case at == "/images/json":
+		return response(r, 200, L{})
 	case kind == "images":
 		ref := strings.TrimSuffix(rest, "/json")
 		repository, _, _ := strings.Cut(ref, ":")
