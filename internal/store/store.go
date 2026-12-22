@@ -74,6 +74,14 @@ CREATE TABLE IF NOT EXISTS tasks (
 	created_at integer not null,
 	started_at integer                      -- set while it runs
 );
+CREATE TABLE IF NOT EXISTS outbox (             -- messages a channel has not taken yet
+	id integer primary key autoincrement,
+	channel_id integer not null references notification_channels(id) on delete cascade,
+	event_id integer not null references app_events(id) on delete cascade,
+	attempts integer not null default 0,
+	next_at integer not null,
+	created_at integer not null
+);
 `
 
 // ErrNotFound says that there is no such record.

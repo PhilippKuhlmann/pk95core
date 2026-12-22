@@ -124,10 +124,15 @@ func (s *Service) deliver(ctx context.Context, id int64) error {
 	if err != nil {
 		return err
 	}
+	// all of them are noted before the first is sent: Core may stop at any moment
+	var letters []*letter
 	for _, c := range channels {
 		if c.Matches(found[0]) {
-			s.Send(ctx, c, found[0]) // its failure is kept with the channel
+			letters = append(letters, s.note(ctx, c, found[0]))
 		}
+	}
+	for _, m := range letters {
+		s.attempt(ctx, m)
 	}
 	return nil
 }

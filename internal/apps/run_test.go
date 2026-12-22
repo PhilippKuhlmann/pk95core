@@ -133,18 +133,28 @@ func TestCoreUpdateEnds(t *testing.T) {
 	b.must(err)
 	b.must(b.UpdateCore(b.ctx))
 	eq(t, "läuft noch", b.finish(), "")
+	st, err := b.CoreStatus(b.ctx)
+	b.must(err)
+	eq(t, "merkt sich das alte Image", st.Running.Image, "sha256:old")
 	b.helperSays("10:00:01 Lade das neue Image", "10:00:40 RESULT done")
+	b.images[coreImage] = &image{id: "sha256:new"}
+	b.images["sha256:new"] = &image{labels: map[string]string{registry.LabelRevision: "9876543210fed"}}
+	name, _ := docker.SplitRef(coreImage)
+	source := map[string]string{docker.LabelSource: "https://example.com/core"}
+	b.stored = []docker.Stored{{ID: "sha256:new", RepoTags: []string{coreImage}, Labels: source}, {ID: "sha256:older", Labels: source},
+		{ID: "sha256:old", Labels: source}, {ID: "sha256:1x", RepoTags: []string{name + ":1.43.1"}}}
 	second := "nicht gefragt"
 	b.onLogs = func() { second, _ = b.FinishCoreUpdate(b.ctx) } // the open page asks at the same moment
 	eq(t, "Ergebnis", b.finish(), "done")
 	eq(t, "nur einer schreibt auf", second, "")
-	eq(t, "Ereignis", b.event("core.update.done").Body, "abcdef1 → abcdef1")
-	st, err := b.CoreStatus(b.ctx)
+	eq(t, "Ereignis", b.event("core.update.done").Body, "abcdef1 → 9876543")
+	st, err = b.CoreStatus(b.ctx)
 	b.must(err)
 	eq(t, "fertig", st.Running == nil && st.Available == nil, true)
 	eq(t, "Log", st.Last.Log, "10:00:01 Lade das neue Image\n10:00:40 RESULT done")
 	eq(t, "Hilfscontainer ist weg", b.containers[updater] == nil, true)
 	eq(t, "danach nichts mehr", b.finish(), "")
+	eq(t, "alte Images sind weg", b.stored[0].ID+" "+b.stored[1].ID, "sha256:new sha256:old")
 }
 
 func TestCoreUpdateFails(t *testing.T) {

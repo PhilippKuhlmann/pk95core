@@ -198,6 +198,7 @@ func New(o Options) *Service {
 	s.tasks.Handle(taskRestore, tasks.Apps, s.operation("Wiederherstellung", s.runRestore))
 	// one after another: an update of PK95 DNS or Proxy can cut off the others' downloads
 	s.tasks.HandleSerial(taskUpdate, tasks.Apps, s.operation("Update", s.runUpdate))
+	s.tasks.Handle(taskClean, tasks.Quick, s.runClean)
 	return s
 }
 
