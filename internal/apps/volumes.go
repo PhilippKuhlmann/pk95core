@@ -42,7 +42,9 @@ func (s *Service) pack(ctx context.Context, def *catalog.App, v catalog.Volume, 
 			script += " " + quote("--exclude=./"+rest)
 		}
 	}
-	exit, output, err := s.docker.Run(ctx, s.packer(ctx), []string{"sh", "-c", script + " -C /source ."}, []docker.M{
+	// Core itself may not be root: the file gets the owner of the folder
+	script += " -C /source . && chown \"$(stat -c %u:%g /backups)\" " + quote("/backups/"+file)
+	exit, output, err := s.docker.Run(ctx, s.packer(ctx), []string{"sh", "-c", script}, []docker.M{
 		{"Type": "volume", "Source": def.Volume(v.Name), "Target": "/source", "ReadOnly": true},
 		{"Type": "bind", "Source": dir, "Target": "/backups"},
 	}, time.Hour, "none")

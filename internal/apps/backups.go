@@ -334,7 +334,8 @@ func (s *Service) unpack(ctx context.Context, b *Backup, a *App, again, force bo
 	}
 	if a.AppID == "ad" {
 		for _, file := range b.Files {
-			if ok, err := withPermissions(file); err == nil && !ok {
+			// those also belong to root, so Core may not be able to look inside
+			if ok, err := withPermissions(file); !ok && (err == nil || errors.Is(err, os.ErrPermission)) {
 				s.log(ctx, a, "warning", "Diese Sicherung ist von einem Core vor 2.0.3 und enthält keine Windows-Berechtigungen. Bitte die Gruppenrichtlinien prüfen.")
 				break
 			}

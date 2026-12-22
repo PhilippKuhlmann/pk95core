@@ -175,6 +175,11 @@ func TestPackKeepsPermissions(t *testing.T) {
 	a := b.put(App{AppID: "packtest", Status: Stopped, Tag: "1.0.0", Version: "1.0.0", Policy: "off"})
 	k, err := b.backUp(b.ctx, a, "manual")
 	b.must(err)
+	folder := filepath.Dir(k.Files["data"])
+	owner := func(path string) string {
+		return cli("run", "--rm", "-v", folder+":/b", "alpine:3.25", "stat", "-c", "%u:%g", "/b/"+path)
+	}
+	eq(t, "gehört dem Besitzer des Ordners", owner(filepath.Base(k.Files["data"])), owner("."))
 	if ok, err := withPermissions(k.Files["data"]); err != nil || !ok {
 		t.Error("die Sicherung enthält keine Berechtigungen", err)
 	}
@@ -183,7 +188,6 @@ func TestPackKeepsPermissions(t *testing.T) {
 	eq(t, "alles wie vorher", in(look), before)
 
 	// an archive of an older Core
-	folder := filepath.Dir(k.Files["data"])
 	in(`rm -r sysvol && echo alt > nur-alt`)
 	cli("run", "--rm", "-v", volume+":/d", "-v", folder+":/b", "alpine:3.21", "tar", "czf", "/b/old.tar.gz", "-C", "/d", ".")
 	in(`rm nur-alt`)
