@@ -9,10 +9,8 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
-	"pk95core/internal/docker"
 	"pk95core/internal/events"
 	"pk95core/internal/format"
 	"pk95core/internal/store"
@@ -87,8 +85,15 @@ func (s *Service) Backup(ctx context.Context, id int64) (*Backup, error) {
 // ---- in the background ---------------------------------------------------------------------------
 
 type backupOptions struct{ Reason string }
-type restoreOptions struct{ Backup int64 }
-type updateOptions struct{ Tag string }
+type restoreOptions struct {
+	Backup  int64
+	Resumed int `json:",omitempty"` // counted by tasks.Recover
+}
+type updateOptions struct {
+	Tag     string
+	Way     *wayBack `json:",omitempty"` // set before the old version is replaced
+	Resumed int      `json:",omitempty"`
+}
 
 // QueueBackup backs an app up in the background.
 func (s *Service) QueueBackup(ctx context.Context, appID, reason string) error {
@@ -97,12 +102,12 @@ func (s *Service) QueueBackup(ctx context.Context, appID, reason string) error {
 
 // QueueRestore puts the data of a backup back in the background.
 func (s *Service) QueueRestore(ctx context.Context, b *Backup) error {
-	return s.tasks.Add(ctx, taskRestore, b.AppID, restoreOptions{b.ID})
+	return s.tasks.Add(ctx, taskRestore, b.AppID, restoreOptions{Backup: b.ID})
 }
 
 // QueueUpdate updates an app in the background; tag "" = the version found last.
 func (s *Service) QueueUpdate(ctx context.Context, appID, tag string) error {
-	return s.tasks.Add(ctx, taskUpdate, appID, updateOptions{tag})
+	return s.tasks.Add(ctx, taskUpdate, appID, updateOptions{Tag: tag})
 }
 
 // UpdateNow, BackupNow and RestoreNow are the buttons of the pages. The app shows at once that something
@@ -181,7 +186,8 @@ func (s *Service) runRestore(ctx context.Context, a *App, t tasks.Task) error {
 	if err != nil {
 		return err
 	}
-	return s.restore(ctx, b, a)
+	up := a.Status == Running || a.Status == Unhealthy
+	return s.restore(ctx, b, a, o.Resumed > 0 && up, false)
 }
 
 func (s *Service) runUpdate(ctx context.Context, a *App, t tasks.Task) error {
@@ -189,7 +195,7 @@ func (s *Service) runUpdate(ctx context.Context, a *App, t tasks.Task) error {
 	if err := t.Options(&o); err != nil {
 		return err
 	}
-	s.update(ctx, a, o.Tag)
+	s.update(ctx, a, o, func(o updateOptions) error { return s.tasks.Keep(ctx, t, o) })
 	return nil
 }
 
@@ -220,30 +226,15 @@ func (s *Service) backUp(ctx context.Context, a *App, reason string) (*Backup, e
 	}
 	s.log(ctx, a, "info", "Sicherung gestartet")
 
-	err = s.paused(ctx, a, func() error {
+	err = s.paused(ctx, a, false, func() error {
 		dir := filepath.Join(s.backupDir(), a.AppID)
 		if err := os.MkdirAll(dir, 0o750); err != nil {
 			return err
 		}
 		for _, v := range def.Volumes {
 			file := fmt.Sprintf("%s-%d-%s.tar.gz", now.UTC().Format("20060102-150405"), b.ID, v.Name)
-			// for the owner and the group only: the files hold databases, tokens and keys
-			script := "umask 027 && tar czf " + quote("/backups/"+file)
-			inside := strings.TrimRight(v.Target, "/") + "/"
-			for _, bind := range def.Binds { // a folder of the host does not belong to the volume
-				if rest, ok := strings.CutPrefix(bind.Target, inside); ok {
-					script += " " + quote("--exclude=./"+rest)
-				}
-			}
-			exit, output, err := s.docker.Run(ctx, s.cfg.HelperImage, []string{"sh", "-c", script + " -C /source ."}, []docker.M{
-				{"Type": "volume", "Source": def.Volume(v.Name), "Target": "/source", "ReadOnly": true},
-				{"Type": "bind", "Source": dir, "Target": "/backups"},
-			}, time.Hour, "none")
-			if err == nil && exit != 0 {
-				err = fmt.Errorf("tar für Volume %s endete mit Code %d: %s", v.Name, exit, output)
-			}
 			path := filepath.Join(dir, file)
-			if err != nil {
+			if err := s.pack(ctx, def, v, dir, file); err != nil {
 				os.Remove(path) // half a file helps nobody
 				return err
 			}
@@ -280,9 +271,9 @@ func (s *Service) saveBackup(ctx context.Context, b *Backup) error {
 }
 
 // paused does something while the container of the app stands still, and starts it again if it was
-// running.
-func (s *Service) paused(ctx context.Context, a *App, do func() error) (err error) {
-	if a.Status == Running && a.Manifest.Has("backup") {
+// running or start says so. With half of its data the app stays stopped.
+func (s *Service) paused(ctx context.Context, a *App, start bool, do func() error) (err error) {
+	if !start && a.Status == Running && a.Manifest.Has("backup") {
 		// the app writes into its files what it still holds in memory
 		client, err := s.Client(a)
 		if err != nil {
@@ -293,8 +284,11 @@ func (s *Service) paused(ctx context.Context, a *App, do func() error) (err erro
 		}
 	}
 	running, err := s.pause(ctx, a)
-	if running {
+	if running || start {
 		defer func() {
+			if errors.Is(err, errHalf) {
+				return
+			}
 			if serr := s.docker.StartContainer(ctx, s.containerRef(a)); serr != nil {
 				err = errors.Join(err, fmt.Errorf("Die App startet nicht wieder: %w", serr))
 			}
@@ -306,18 +300,22 @@ func (s *Service) paused(ctx context.Context, a *App, do func() error) (err erro
 	return do()
 }
 
-// restore replaces the data of the app with those of a backup.
-func (s *Service) restore(ctx context.Context, b *Backup, a *App) error {
-	if err := s.unpack(ctx, b, a); err != nil {
+// restore replaces the data of the app with those of a backup. again: a restart of Core cut the last attempt
+// off, so the container stands still although the app was running. force: see replace.
+func (s *Service) restore(ctx context.Context, b *Backup, a *App, again, force bool) error {
+	if err := s.unpack(ctx, b, a, again, force); err != nil {
 		s.log(ctx, a, "error", "Wiederherstellen fehlgeschlagen: %v", err)
 		s.record(ctx, a.AppID, "core.backup.restore_failed", events.Critical, "Wiederherstellen von "+s.Name(a)+" fehlgeschlagen", err.Error())
+		if errors.Is(err, errHalf) {
+			s.fail(ctx, a, errHalf)
+		}
 		return err
 	}
 	s.log(ctx, a, "success", "Sicherung wiederhergestellt")
 	return nil
 }
 
-func (s *Service) unpack(ctx context.Context, b *Backup, a *App) error {
+func (s *Service) unpack(ctx context.Context, b *Backup, a *App, again, force bool) error {
 	if b.Status != "done" || len(b.Files) == 0 {
 		return errors.New("Diese Sicherung ist unvollständig und lässt sich nicht zurückspielen.")
 	}
@@ -331,23 +329,19 @@ func (s *Service) unpack(ctx context.Context, b *Backup, a *App) error {
 		}
 	}
 	s.log(ctx, a, "info", "Stelle Sicherung vom %s wieder her", format.DateTime(b.Created))
-	return s.paused(ctx, a, func() error {
-		for _, volume := range sortedKeys(b.Files) {
-			file := b.Files[volume]
-			exit, output, err := s.docker.Run(ctx, s.cfg.HelperImage,
-				[]string{"sh", "-c", "find /target -mindepth 1 -delete && tar xzf /backups/" + quote(filepath.Base(file)) + " -C /target"}, []docker.M{
-					{"Type": "volume", "Source": def.Volume(volume), "Target": "/target"},
-					{"Type": "bind", "Source": filepath.Dir(file), "Target": "/backups", "ReadOnly": true},
-				}, time.Hour, "none")
-			if err != nil {
-				return err
-			}
-			if exit != 0 {
-				return fmt.Errorf("Wiederherstellen von Volume %s endete mit Code %d: %s", volume, exit, output)
+	if err := s.paused(ctx, a, again, func() error { return s.replace(ctx, def, b, force) }); err != nil {
+		return err
+	}
+	if a.AppID == "ad" {
+		for _, file := range b.Files {
+			// those also belong to root, so Core may not be able to look inside
+			if ok, err := withPermissions(file); !ok && (err == nil || errors.Is(err, os.ErrPermission)) {
+				s.log(ctx, a, "warning", "Diese Sicherung ist von einem Core vor 2.0.3 und enthält keine Windows-Berechtigungen. Bitte die Gruppenrichtlinien prüfen.")
+				break
 			}
 		}
-		return nil
-	})
+	}
+	return nil
 }
 
 // DeleteBackup deletes a backup and its files.

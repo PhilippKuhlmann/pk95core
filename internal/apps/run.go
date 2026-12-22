@@ -193,7 +193,7 @@ func (s *Service) appsBusy(ctx context.Context, ids []string, lane string) (bool
 		return false, err
 	}
 	for _, a := range list {
-		if (ids == nil || slices.Contains(ids, a.AppID)) && (a.Step != "" || a.Transitional()) {
+		if (ids == nil || slices.Contains(ids, a.AppID)) && (a.Step != "" && a.Status != Failed || a.Transitional()) {
 			return true, nil
 		}
 	}

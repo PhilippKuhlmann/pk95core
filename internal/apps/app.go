@@ -192,6 +192,7 @@ func New(o Options) *Service {
 	s := &Service{cfg: o.Config, store: o.Store, docker: o.Docker, registry: o.Registry, catalog: o.Catalog,
 		events: o.Events, tasks: o.Tasks, modules: o.Modules, http: o.Transport}
 	s.hostname, _ = os.Hostname()
+	s.tasks.Hold = s.updating
 	s.tasks.Handle(taskInstall, tasks.Apps, s.runInstall)
 	s.tasks.Handle(taskBackup, tasks.Apps, s.operation("Sicherung", s.runBackup))
 	s.tasks.Handle(taskRestore, tasks.Apps, s.operation("Wiederherstellung", s.runRestore))

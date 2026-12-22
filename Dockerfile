@@ -30,9 +30,10 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /pk95core .
 
 # -------------------------------------------------------------------- Runtime
-FROM alpine:3.21
+FROM alpine:3.25
 # uid and gid 82 are www-data, as in the image of 1.x: the files in the volume keep their owner.
-RUN apk add --no-cache ca-certificates && adduser -u 82 -S -D -H -G www-data www-data
+# GNU tar packs the backups: the one of BusyBox loses extended attributes and ACLs (internal/apps/volumes.go).
+RUN apk add --no-cache ca-certificates tar && adduser -u 82 -S -D -H -G www-data www-data
 COPY --from=program /pk95core /usr/local/bin/pk95core
 
 VOLUME ["/app/storage"]

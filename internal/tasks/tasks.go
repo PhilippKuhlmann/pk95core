@@ -45,6 +45,8 @@ type Queue struct {
 
 	// Direct runs every task at once inside Add (demo and tests).
 	Direct bool
+	// Hold keeps the waiting tasks of the lane Apps back while it says true. Set it before Start.
+	Hold func(context.Context) bool
 }
 
 func New(st *store.Store) *Queue {
@@ -78,12 +80,19 @@ func (q *Queue) Add(ctx context.Context, kind, app string, options any) error {
 		return err
 	}
 	if q.Direct {
-		for q.next(context.WithoutCancel(ctx), lane) {
-		}
+		q.RunWaiting(ctx)
 		return nil
 	}
 	q.signal(lane)
 	return nil
+}
+
+// RunWaiting runs all waiting tasks at once, for Direct and tests.
+func (q *Queue) RunWaiting(ctx context.Context) {
+	for lane := range q.wake {
+		for q.next(context.WithoutCancel(ctx), lane) {
+		}
+	}
 }
 
 // Busy says whether any task waits or runs, in one lane or ("") in all.
@@ -93,10 +102,42 @@ func (q *Queue) Busy(ctx context.Context, lane string) (bool, error) {
 	return busy, err
 }
 
-// Recover forgets the tasks that were running when Core stopped. Call it before Start.
-func (q *Queue) Recover(ctx context.Context) error {
-	_, err := q.store.DB.ExecContext(ctx, `DELETE FROM tasks WHERE started_at IS NOT NULL`)
+// Has says whether a task on this app waits or runs in the lane Apps.
+func (q *Queue) Has(ctx context.Context, app string) (bool, error) {
+	var has bool
+	err := q.store.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM tasks WHERE lane = ? AND app_id = ?)`, Apps, app).Scan(&has)
+	return has, err
+}
+
+// Keep replaces the options of a running task, so it knows how far it was when it begins again.
+func (q *Queue) Keep(ctx context.Context, t Task, options any) error {
+	raw, err := json.Marshal(options)
+	if err != nil {
+		return err
+	}
+	_, err = q.store.DB.ExecContext(ctx, `UPDATE tasks SET options = ? WHERE id = ?`, string(raw), t.ID)
 	return err
+}
+
+// resumes is how often a task begins again: one that takes Core down with it must not do so for ever.
+const resumes = 3
+
+// Recover deals with the tasks that were running when Core stopped. Those of the kinds in again wait for
+// another turn, their options count it as "Resumed"; the others are forgotten. Call it before Start.
+func (q *Queue) Recover(ctx context.Context, again ...string) error {
+	kinds, err := json.Marshal(append([]string{}, again...))
+	if err != nil {
+		return err
+	}
+	return q.store.Tx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM tasks WHERE started_at IS NOT NULL AND (kind NOT IN (SELECT value FROM json_each(?))
+			OR coalesce(json_extract(options, '$.Resumed'), 0) >= ?)`, string(kinds), resumes); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, `UPDATE tasks SET started_at = NULL, options = json_set(options, '$.Resumed', coalesce(json_extract(options, '$.Resumed'), 0) + 1)
+			WHERE started_at IS NOT NULL`)
+		return err
+	})
 }
 
 // Start runs the workers until ctx ends; tasks already running go on, see Wait.
@@ -142,6 +183,9 @@ func (q *Queue) Wait(d time.Duration) bool {
 
 // next runs the next waiting task of a lane; false when there is none.
 func (q *Queue) next(ctx context.Context, lane string) bool {
+	if lane == Apps && q.Hold != nil && q.Hold(ctx) {
+		return false
+	}
 	serial, err := json.Marshal(append([]string{}, q.serial...))
 	if err != nil {
 		return false

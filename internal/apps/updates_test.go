@@ -148,7 +148,7 @@ func TestFailedUpdateRollsBack(t *testing.T) {
 	eq(t, "App", strings.Join([]string{a.Tag, a.Version, a.Status, a.Step, a.Error}, "|"), "1.0.0|1.0.0|running||")
 	eq(t, "Image unter seinem Namen", b.containers["pk95-demo"].spec["Image"].(string), "example/demo:1.0.0")
 	eq(t, "Image", a.ImageID, old.ImageID)
-	contains(t, b.runs[len(b.runs)-1].script, "tar xzf")
+	contains(t, b.runs[len(b.runs)-1].script, "MODE=force; ")
 	contains(t, b.event("core.update.failed").Title, "vorige Version läuft wieder")
 	eq(t, "nur das Update ist ein Ereignis", b.eventCount("core.app.failed"), 0)
 }
