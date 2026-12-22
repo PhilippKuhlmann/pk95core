@@ -219,7 +219,7 @@ templ logSection(p *settings) {
 	@part("Abfragelog und Statistik", "", "log", "gap-4", nil) {
 		@ui.Checkbox("Abfragen protokollieren", "Das Log enthält, welches Gerät welche Domain gefragt hat.", ui.A{"wire:model": "s.querylog_enabled"})
 		<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-			@modules.Number("s.querylog_hours", "s-qh", "Log aufbewahren (Stunden)", "1 bis 2160 (90 Tage).", 1, 2160, "w-full")
+			@modules.Number("s.querylog_hours", "s-qh", "Log aufbewahren (Stunden)", "1 bis 2160 (90 Tage). Wird das Log sehr groß (Vorgabe: 10 Millionen Einträge), gehen die ältesten früher.", 1, 2160, "w-full")
 			@modules.Number("s.stats_days", "s-sd", "Statistik aufbewahren (Tage)", "1 bis 90.", 1, 90, "w-full")
 		</div>
 		@ui.Checkbox("IP-Adressen kürzen", "Speichert IPv4 ohne letzte Stelle und IPv6 nur bis /48. Clients lassen sich im Log dann nicht mehr genau zuordnen.", ui.A{"wire:model": "s.anonymize_ip"})
