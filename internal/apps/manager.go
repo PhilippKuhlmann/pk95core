@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"log/slog"
 	"net/netip"
+	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -62,7 +64,9 @@ func (s *Service) Activate(ctx context.Context, appID, tag string) (*App, error)
 	now := store.DBTime(s.store.Now())
 	err = s.store.Tx(ctx, func(tx *sql.Tx) error {
 		var status string
-		err := tx.QueryRowContext(ctx, `SELECT status FROM installed_apps WHERE app_id = ?`, appID).Scan(&status)
+		var busy bool
+		err := tx.QueryRowContext(ctx, `SELECT status, EXISTS (SELECT 1 FROM tasks t WHERE t.lane = ? AND t.app_id = a.app_id)
+			FROM installed_apps a WHERE app_id = ?`, tasks.Apps, appID).Scan(&status, &busy)
 		switch {
 		case errors.Is(err, sql.ErrNoRows):
 			_, err = tx.ExecContext(ctx, `INSERT INTO installed_apps (app_id, status, tag, token, step, update_policy, created_at, updated_at)
@@ -70,7 +74,7 @@ func (s *Service) Activate(ctx context.Context, appID, tag string) (*App, error)
 			return err
 		case err != nil:
 			return err
-		case (&App{Status: status}).Transitional():
+		case busy || (&App{Status: status}).Transitional():
 			return fmt.Errorf("%s wird gerade bearbeitet.", def.Name)
 		}
 		_, err = tx.ExecContext(ctx, `UPDATE installed_apps SET status = ?, tag = coalesce(nullif(?, ''), tag), token = ?, step = 'Eingeplant',
@@ -453,15 +457,20 @@ func (s *Service) lock(appID string) *sync.Mutex {
 	return mu.(*sync.Mutex)
 }
 
-func (s *Service) guard(a *App) error {
-	if a.Transitional() && a.Status != Starting {
+// guard keeps the buttons away from an app a task works on: its container stands still on purpose.
+func (s *Service) guard(ctx context.Context, a *App) error {
+	busy, err := s.tasks.Has(ctx, a.AppID)
+	if err != nil {
+		return err
+	}
+	if busy || a.Transitional() && a.Status != Starting {
 		return fmt.Errorf("%s wird gerade bearbeitet.", s.Name(a))
 	}
 	return nil
 }
 
 func (s *Service) control(ctx context.Context, a *App, do func(context.Context, string) error, status, message string) error {
-	if err := s.guard(a); err != nil {
+	if err := s.guard(ctx, a); err != nil {
 		return err
 	}
 	mu := s.lock(a.AppID)
@@ -492,7 +501,7 @@ func (s *Service) Restart(ctx context.Context, a *App) error {
 
 // Remove deletes the container and forgets the app; its volumes only go without keepData.
 func (s *Service) Remove(ctx context.Context, a *App, keepData bool) error {
-	if err := s.guard(a); err != nil {
+	if err := s.guard(ctx, a); err != nil {
 		return err
 	}
 	mu := s.lock(a.AppID)
@@ -663,13 +672,26 @@ func (s *Service) Sync(ctx context.Context) error {
 }
 
 // Recover cleans up after a stop of Core in the middle of something. Call it before the tasks start:
-// those still waiting go on, those that were running are lost.
+// those still waiting go on. Of those that were running, a restore and an update begin again, since the app
+// stands still or has no container without them; the others are lost.
 func (s *Service) Recover(ctx context.Context) error {
-	if err := s.tasks.Recover(ctx); err != nil {
+	// a helper may still work on a volume
+	if err := s.docker.RemoveRuns(ctx); err != nil {
+		slog.Warn("Hilfscontainer von vorher nicht entfernt", "err", err)
+	}
+	halted, err := s.Find(ctx, `WHERE step IN ('Sicherung', 'Update') AND status IN (?, ?)`, Running, Unhealthy)
+	if err != nil {
 		return err
 	}
-	if _, err := s.store.DB.ExecContext(ctx, `UPDATE backups SET status = 'failed', error = ?, updated_at = ? WHERE status = 'running'`,
-		interrupted, store.DBTime(s.store.Now())); err != nil {
+	for _, a := range halted { // the backup had stopped the container
+		if err := s.docker.StartContainer(ctx, s.containerRef(a)); err != nil {
+			slog.Warn("App nach unterbrochener Sicherung nicht gestartet", "app", a.AppID, "err", err)
+		}
+	}
+	if err := s.tasks.Recover(ctx, taskRestore, taskUpdate); err != nil {
+		return err
+	}
+	if err := s.dropHalfBackups(ctx); err != nil {
 		return err
 	}
 	lost, err := s.Find(ctx, `WHERE (status IN (?, ?) OR step IS NOT NULL) AND app_id NOT IN (SELECT app_id FROM tasks)`, Installing, Removing)
@@ -677,18 +699,40 @@ func (s *Service) Recover(ctx context.Context) error {
 		return err
 	}
 	for _, a := range lost {
-		if a.Step == "Sicherung" && (a.Status == Running || a.Status == Unhealthy) {
-			// the backup had stopped the container
-			if err := s.docker.StartContainer(ctx, s.containerRef(a)); err != nil {
-				slog.Warn("App nach unterbrochener Sicherung nicht gestartet", "app", a.AppID, "err", err)
-			}
-		}
+		step := a.Step
 		a.Step = ""
 		if err := s.save(ctx, a, "step"); err != nil {
 			return err
 		}
-		if a.Status == Installing || a.Status == Removing {
+		if step == "Wiederherstellung" { // given up after several attempts
+			s.fail(ctx, a, errHalf)
+			s.record(ctx, a.AppID, "core.backup.restore_failed", events.Critical, "Wiederherstellen von "+s.Name(a)+" fehlgeschlagen", interrupted+" "+errHalf.Error())
+		} else if a.Status == Installing || a.Status == Removing {
 			s.fail(ctx, a, errors.New(interrupted))
+		}
+	}
+	return nil
+}
+
+// dropHalfBackups marks the backups that were being made when Core stopped and deletes what they have written.
+func (s *Service) dropHalfBackups(ctx context.Context) error {
+	half, err := s.FindBackups(ctx, `WHERE status = 'running'`)
+	if err != nil {
+		return err
+	}
+	for _, b := range half {
+		files, err := filepath.Glob(filepath.Join(s.backupDir(), b.AppID, fmt.Sprintf("*-%d-*.tar.gz", b.ID)))
+		if err != nil {
+			return err
+		}
+		for _, f := range files {
+			if err := os.Remove(f); err != nil {
+				slog.Warn("Halbe Sicherungsdatei nicht gelöscht", "file", f, "err", err)
+			}
+		}
+		b.Status, b.Error = "failed", interrupted
+		if err := s.saveBackup(ctx, b); err != nil {
+			return err
 		}
 	}
 	return nil

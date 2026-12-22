@@ -44,6 +44,7 @@ type world struct {
 	helperExit        int
 	helperOutput      string
 	runs              []helperRun
+	onRun             func(script string) int // the exit code of a helper
 	startError        string
 	onLogs            func() // once, while the log of a container is read
 
@@ -167,6 +168,15 @@ func (w *world) docker(r *http.Request, body docker.M) (*http.Response, error) {
 		}
 		return answer(200, docker.M{}), nil
 	case "containers":
+		if rest == "json" { // the helpers of Run
+			list := []docker.M{}
+			for name, c := range w.containers {
+				if labels, _ := c.spec["Labels"].(docker.M); labels["pk95.run"] != nil {
+					list = append(list, docker.M{"Id": "cid-" + name})
+				}
+			}
+			return answer(200, list), nil
+		}
 		if rest == "create" {
 			name := q.Get("name")
 			if name == "" {
@@ -215,7 +225,11 @@ func (w *world) container(r *http.Request, c *box, action string) (*http.Respons
 				w.t.Error(err)
 			}
 		}
-		return answer(200, docker.M{"StatusCode": w.helperExit}), nil
+		exit := w.helperExit
+		if f := w.onRun; f != nil {
+			exit = f(script)
+		}
+		return answer(200, docker.M{"StatusCode": exit}), nil
 	case action == "logs":
 		if f := w.onLogs; f != nil {
 			w.onLogs = nil

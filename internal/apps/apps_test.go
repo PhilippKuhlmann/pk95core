@@ -402,7 +402,7 @@ func TestBackup(t *testing.T) {
 		t.Error(err)
 	}
 	run := b.runs[0]
-	eq(t, "Befehl", run.script, "umask 027 && tar czf '/backups/"+filepath.Base(file)+"' -C /source .")
+	contains(t, run.script, "umask 027 && tar czf '/backups/"+filepath.Base(file)+"' $x '--exclude=./.pk95-*' -C /source .")
 	source := run.mounts[0].(docker.M)
 	eq(t, "Quelle", source["Source"].(string), "pk95-demo-data")
 	eq(t, "nur lesen", source["ReadOnly"].(bool), true)
@@ -423,7 +423,7 @@ func TestFailedBackup(t *testing.T) {
 	eq(t, "läuft wieder", b.containers["pk95-demo"].running, true)
 	eq(t, "Ereignis", b.event("core.backup.failed").Severity, "critical")
 	eq(t, "nicht angekündigt, nicht gefragt", slices.Contains(b.requests, "/core/backup/prepare"), false)
-	if err := b.restore(b.ctx, b.backups()[0], b.app1("demo")); err == nil {
+	if err := b.restore(b.ctx, b.backups()[0], b.app1("demo"), false, false); err == nil {
 		t.Error("eine halbe Sicherung lässt sich nicht zurückspielen")
 	}
 }
@@ -435,7 +435,7 @@ func TestRestore(t *testing.T) {
 	k := b.backups()[0]
 	b.must(b.QueueRestore(b.ctx, k))
 	run := b.runs[len(b.runs)-1]
-	eq(t, "Befehl", run.script, "find /target -mindepth 1 -delete && tar xzf /backups/'"+filepath.Base(k.Files["data"])+"' -C /target")
+	contains(t, run.script, "MODE=replace; set -- 'data' '0/"+filepath.Base(k.Files["data"])+"'\n")
 	eq(t, "Ziel", run.mounts[0].(docker.M)["Source"].(string), "pk95-demo-data")
 	eq(t, "läuft wieder", b.containers["pk95-demo"].running, true)
 

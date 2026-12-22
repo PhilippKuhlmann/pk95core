@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"pk95core/internal/catalog"
 	"pk95core/internal/events"
 	"pk95core/internal/format"
 	"pk95core/internal/registry"
@@ -165,9 +166,20 @@ func (s *Service) CheckAll(ctx context.Context) error {
 	return errors.Join(problems...)
 }
 
-// update backs the app up and runs the new version. If that does not work, the old version comes back
-// with the old data. Says whether the new version runs; what happened is in the log and the events.
-func (s *Service) update(ctx context.Context, a *App, target string) bool {
+// wayBack is what an update needs to return to the old version. The task keeps it, so an update that a restart
+// of Core has cut off knows where it was.
+type wayBack struct {
+	Target              string // the new tag
+	Tag, Version, Image string // the old ones
+	Backup              int64
+	Back                bool   // already on the way back
+	Cause               string `json:",omitempty"` // why
+}
+
+// update loads the new version, backs the app up and replaces it. If that does not work, the old version comes
+// back with the old data. keep stores how far it is. Says whether the new version runs; what happened is in the
+// log and the events.
+func (s *Service) update(ctx context.Context, a *App, o updateOptions, keep func(updateOptions) error) bool {
 	name := s.Name(a)
 	aborted := func(title string, err error) bool {
 		s.log(ctx, a, "error", "%s: %v", title, err)
@@ -178,6 +190,11 @@ func (s *Service) update(ctx context.Context, a *App, target string) bool {
 	if err != nil {
 		return aborted("Update von "+name+" abgebrochen", err)
 	}
+	if o.Way != nil {
+		s.log(ctx, a, "info", "Core wurde während des Updates neu gestartet, es geht weiter")
+		return s.exchange(ctx, a, def, o, keep)
+	}
+	target := o.Tag
 	if target == "" {
 		target = a.Available
 	}
@@ -191,38 +208,62 @@ func (s *Service) update(ctx context.Context, a *App, target string) bool {
 			target = release
 		}
 	}
-	oldTag, oldVersion, oldImage := a.Tag, a.Version, a.ImageID
-	if oldImage == "" {
+	way := &wayBack{Target: target, Tag: a.Tag, Version: a.Version, Image: a.ImageID}
+	if way.Image == "" {
 		if c, err := s.docker.InspectContainer(ctx, def.Container()); err == nil && c != nil {
-			oldImage = c.Image
+			way.Image = c.Image
 		}
 	}
-	var backup *Backup
+	// first of all, while the app still runs: without the image there is nothing to replace
+	s.log(ctx, a, "info", "Update auf %s: lade das Image", def.ImageRef(target))
+	next := *a
+	next.Tag = target
+	if err := s.pull(ctx, &next, def); err != nil {
+		return aborted("Update von "+name+" abgebrochen: Image nicht geladen", err)
+	}
 	if len(def.Volumes) > 0 {
-		if backup, err = s.backUp(ctx, a, "update"); err != nil {
+		b, err := s.backUp(ctx, a, "update")
+		if err != nil {
 			return aborted("Update von "+name+" abgebrochen: Sicherung fehlgeschlagen", err)
 		}
+		way.Backup = b.ID
 	}
+	o.Way = way
+	if err := keep(o); err != nil {
+		return aborted("Update von "+name+" abgebrochen", err)
+	}
+	return s.exchange(ctx, a, def, o, keep)
+}
 
-	s.log(ctx, a, "info", "Update auf %s", def.ImageRef(target))
-	a.Tag, a.Status, a.Step = target, Installing, "Update"
-	if err = s.save(ctx, a, "tag", "status", "step"); err == nil {
-		err = s.deploy(ctx, a, "")
-	}
-	if err == nil {
-		a.Available, a.Build = "", nil
-		if err := s.save(ctx, a, "available_version", "available_build"); err != nil {
-			slog.Error("Update nicht abgehakt", "app", a.AppID, "err", err)
+// exchange is the part of an update from which on the old version is gone.
+func (s *Service) exchange(ctx context.Context, a *App, def *catalog.App, o updateOptions, keep func(updateOptions) error) bool {
+	way, name := o.Way, s.Name(a)
+	err := errors.New(way.Cause)
+	if !way.Back {
+		a.Tag, a.Status, a.Step = way.Target, Installing, "Update"
+		if err = s.save(ctx, a, "tag", "status", "step"); err == nil {
+			err = s.deploy(ctx, a, def.ImageRef(way.Target))
 		}
-		if oldVersion == "" {
-			oldVersion = oldTag
+		if err == nil {
+			a.Available, a.Build = "", nil
+			if err := s.save(ctx, a, "available_version", "available_build"); err != nil {
+				slog.Error("Update nicht abgehakt", "app", a.AppID, "err", err)
+			}
+			from := way.Version
+			if from == "" {
+				from = way.Tag
+			}
+			s.record(ctx, a.AppID, "core.update.done", events.Info, name+" wurde aktualisiert", from+" → "+a.Version)
+			return true
 		}
-		s.record(ctx, a.AppID, "core.update.done", events.Info, name+" wurde aktualisiert", oldVersion+" → "+a.Version)
-		return true
+		way.Back, way.Cause = true, err.Error()
+		if err := keep(o); err != nil {
+			slog.Error("Stand des Updates nicht gespeichert", "app", a.AppID, "err", err)
+		}
 	}
 
 	s.log(ctx, a, "error", "Update fehlgeschlagen, stelle die vorige Version wieder her: %v", err)
-	if back := s.rollBack(ctx, a, oldTag, oldImage, backup); back != nil {
+	if back := s.rollBack(ctx, a, way); back != nil {
 		a.Step = ""
 		if err := s.save(ctx, a, "step"); err != nil {
 			slog.Error("Schritt nicht gelöscht", "app", a.AppID, "err", err)
@@ -235,7 +276,8 @@ func (s *Service) update(ctx context.Context, a *App, target string) bool {
 	return false
 }
 
-func (s *Service) rollBack(ctx context.Context, a *App, tag, image string, backup *Backup) error {
+func (s *Service) rollBack(ctx context.Context, a *App, way *wayBack) error {
+	tag, image := way.Tag, way.Image
 	if image == "" {
 		return errors.New("Das vorige Image ist nicht bekannt.")
 	}
@@ -243,15 +285,19 @@ func (s *Service) rollBack(ctx context.Context, a *App, tag, image string, backu
 	if err != nil {
 		return err
 	}
-	a.Tag = tag
-	if err := s.save(ctx, a, "tag"); err != nil {
+	a.Tag, a.Status = tag, Installing
+	if err := s.save(ctx, a, "tag", "status"); err != nil {
 		return err
 	}
-	if backup != nil {
+	if way.Backup != 0 {
+		backup, err := s.Backup(ctx, way.Backup)
+		if err != nil {
+			return err
+		}
 		if _, err := s.pause(ctx, a); err != nil { // and it stays stopped: deploy replaces it
 			return err
 		}
-		if err := s.restore(ctx, backup, a); err != nil {
+		if err := s.restore(ctx, backup, a, false, true); err != nil {
 			return err
 		}
 	}

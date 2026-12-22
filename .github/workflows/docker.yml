@@ -102,6 +102,12 @@ jobs:
           logs="$(docker logs demo 2>&1)"
           grep -q 'Demo-Modus' <<< "$logs" || { echo "$logs"; exit 1; }
           docker rm -f demo
+      # Backups with the image as it is shipped: permissions of files must survive.
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Backup and restore of a volume
+        run: PK95_PACK_TEST=pk95core:smoke go test ./internal/apps -run TestPackKeepsPermissions -v
       # A new installation: files for Core alone, and the line install/proxmox.sh waits for.
       - name: First start
         run: |

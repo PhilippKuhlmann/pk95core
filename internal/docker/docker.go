@@ -224,6 +224,27 @@ func (c *Client) RemoveContainer(ctx context.Context, ref string) error {
 	return gone(c.send(ctx, http.MethodDelete, "/containers/"+url.PathEscape(ref), url.Values{"force": {"true"}}, nil, nil))
 }
 
+// runLabel marks the containers of Run; Core's update helper, which outlives Core, does not have it.
+const runLabel = "pk95.run"
+
+// removeHelper also removes the volumes Docker made for what the image declares as one.
+func (c *Client) removeHelper(ctx context.Context, id string) error {
+	return gone(c.send(ctx, http.MethodDelete, "/containers/"+url.PathEscape(id), url.Values{"force": {"true"}, "v": {"true"}}, nil, nil))
+}
+
+// RemoveRuns ends helper containers of Run that a stopped Core has left behind.
+func (c *Client) RemoveRuns(ctx context.Context) error {
+	list, err := get[[]struct{ Id string }](ctx, c, "/containers/json?all=true&filters="+url.QueryEscape(`{"label":["`+runLabel+`=1"]}`))
+	if err != nil || list == nil {
+		return err
+	}
+	var problems []error
+	for _, h := range *list {
+		problems = append(problems, c.removeHelper(ctx, h.Id))
+	}
+	return errors.Join(problems...)
+}
+
 // Run starts a short-lived helper container, waits for its end and removes it. network is "none",
 // or "host" to look at the network of the Docker host.
 func (c *Client) Run(ctx context.Context, image string, cmd []string, mounts []M, timeout time.Duration, network string) (exit int, output string, err error) {
@@ -238,8 +259,9 @@ func (c *Client) Run(ctx context.Context, image string, cmd []string, mounts []M
 		}
 	}
 	id, err := c.CreateContainer(ctx, "", M{
-		"Image": image, "Cmd": cmd,
-		"Labels":     M{"pk95.managed": "1", "pk95.helper": "1"},
+		// the image may be Core's own: only the command counts
+		"Image": image, "Entrypoint": []string{""}, "Cmd": cmd, "Healthcheck": M{"Test": []string{"NONE"}},
+		"Labels":     M{"pk95.managed": "1", "pk95.helper": "1", runLabel: "1"},
 		"HostConfig": M{"Mounts": mounts, "NetworkMode": network},
 	})
 	if err != nil {
@@ -249,7 +271,7 @@ func (c *Client) Run(ctx context.Context, image string, cmd []string, mounts []M
 		// also after a timeout: nothing may stay behind
 		clean, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
 		defer cancel()
-		if rerr := c.RemoveContainer(clean, id); err == nil {
+		if rerr := c.removeHelper(clean, id); err == nil {
 			err = rerr
 		}
 	}()

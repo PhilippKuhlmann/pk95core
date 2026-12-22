@@ -14,6 +14,7 @@ import (
 	"pk95core/internal/events"
 	"pk95core/internal/format"
 	"pk95core/internal/registry"
+	"pk95core/internal/tasks"
 	"pk95core/internal/version"
 )
 
@@ -195,6 +196,34 @@ func (s *Service) CheckCore(ctx context.Context) (*CoreBuild, error) {
 	return found, s.store.PutSetting(ctx, coreChecked, s.store.Now().UTC().Format(time.RFC3339))
 }
 
+// idle returns an error while something is done with an app that a restart of Core would cut off.
+func (s *Service) idle(ctx context.Context) error {
+	// a failed app keeps the step at which it failed
+	list, err := s.Find(ctx, `WHERE step IS NOT NULL AND status <> ? OR status IN (?, ?)`, Failed, Installing, Removing)
+	if err != nil {
+		return err
+	}
+	if len(list) > 0 {
+		doing := list[0].Step
+		if doing != "" {
+			doing = " (" + doing + ")"
+		}
+		return fmt.Errorf("%s wird gerade bearbeitet%s. PK95 Core lässt sich danach aktualisieren.", s.Name(list[0]), doing)
+	}
+	busy, err := s.tasks.Busy(ctx, tasks.Apps)
+	if err == nil && busy {
+		err = errors.New("Gerade läuft noch ein Auftrag. PK95 Core lässt sich danach aktualisieren.")
+	}
+	return err
+}
+
+// updating says whether Core is about to be replaced. Tasks on apps wait for the new one.
+func (s *Service) updating(ctx context.Context) bool {
+	var run CoreRun
+	found, err := s.store.State(ctx, coreRunning, &run)
+	return err == nil && found
+}
+
 // UpdateCore starts the helper. A few seconds later Core stops and comes back as the new version.
 func (s *Service) UpdateCore(ctx context.Context) error {
 	s.coreMu.Lock()
@@ -205,6 +234,9 @@ func (s *Service) UpdateCore(ctx context.Context) error {
 	}
 	if status.Running != nil {
 		return errors.New("Ein Update von PK95 Core läuft bereits.")
+	}
+	if err := s.idle(ctx); err != nil {
+		return err
 	}
 	c, err := s.coreContainer(ctx)
 	if err != nil {
@@ -253,7 +285,12 @@ func (s *Service) UpdateCore(ctx context.Context) error {
 	if err := s.store.PutSetting(ctx, coreRunning, run); err != nil {
 		return err
 	}
-	if err := s.docker.StartContainer(ctx, id); err != nil {
+	// from here on no task begins, see updating; one may have done so a moment ago
+	err = s.idle(ctx)
+	if err == nil {
+		err = s.docker.StartContainer(ctx, id)
+	}
+	if err != nil {
 		return errors.Join(err, s.store.PutSetting(ctx, coreRunning, nil), s.docker.RemoveContainer(ctx, id))
 	}
 	return nil
