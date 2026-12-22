@@ -1333,7 +1333,7 @@ func logSection(p *settings) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = modules.Number("s.querylog_hours", "s-qh", "Log aufbewahren (Stunden)", "1 bis 2160 (90 Tage).", 1, 2160, "w-full").Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = modules.Number("s.querylog_hours", "s-qh", "Log aufbewahren (Stunden)", "1 bis 2160 (90 Tage). Wird das Log sehr groß (Vorgabe: 10 Millionen Einträge), gehen die ältesten früher.", 1, 2160, "w-full").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

@@ -100,7 +100,7 @@ func TestProxAppsSettings(t *testing.T) {
 	p.want("form.default_tags", "lab;web")
 	b.answer("proxapps", step{"PUT /api/settings": invalid(step{"timezone": "Unbekannte Zeitzone."})})
 	p.set("form.timezone", "Mond").call("save").refuses("form.timezone")
-	p.call("regenerateKey").notice("success", "Neues Deployer-Schlüsselpaar erzeugt. Bestehende Container behalten den alten Schlüssel.")
+	p.call("regenerateKey").notice("success", "Neues Deployer-Schlüsselpaar erzeugt. Bestehende Container bekommen es, sobald PK95 ProxApps sie das nächste Mal erreicht.")
 	p.call("deleteProfile", 3).notice("success", "Netzwerkprofil gelöscht.")
 	b.answer("proxapps", step{"/api/deployer-key": 500, "/api/profiles": step{"profiles": list{}}})
 	p.call("$refresh").shows("Der Schlüssel konnte nicht gelesen werden.", "Noch kein Netzwerkprofil angelegt.")

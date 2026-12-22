@@ -70,7 +70,7 @@ func (p *settings) save(c *live.Ctx, _ live.Args) error {
 }
 
 func (p *settings) regenerateKey(c *live.Ctx, _ live.Args) error {
-	_, err := p.Send(c, modules.Request{Method: http.MethodPost, Path: "/api/deployer-key", Done: "Neues Deployer-Schlüsselpaar erzeugt. Bestehende Container behalten den alten Schlüssel."})
+	_, err := p.Send(c, modules.Request{Method: http.MethodPost, Path: "/api/deployer-key", Done: "Neues Deployer-Schlüsselpaar erzeugt. Bestehende Container bekommen es, sobald PK95 ProxApps sie das nächste Mal erreicht."})
 	return err
 }
 
