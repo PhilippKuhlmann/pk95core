@@ -20,8 +20,8 @@ templ overviewView(p *overview) {
 			@modules.Warnings(&p.Page, st.Warnings, remedy)
 			if p.unconfigured() {
 				@ui.Panel(ui.P{Class: "m-3 max-w-3xl", Attrs: ui.A{"data-setup": true, "wire:key": "setup"}}) {
-					<div class="text-lg font-CoconPro text-gray-900 dark:text-gray-100">Zeitserver einrichten</div>
-					<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+					<div class="text-lg font-semibold text-ink">Zeitserver einrichten</div>
+					<p class="mt-1 text-sm text-muted">
 						PK95 Time beantwortet NTP-Anfragen auf einer eigenen IP-Adresse im LAN, nicht auf der des LXC: Port 123 des LXC
 						kann schon belegt sein (etwa vom chrony in PK95 AD). Bis die Adresse steht, gleicht PK95 Time nur die Uhr ab.
 					</p>
@@ -61,24 +61,24 @@ templ syncCard(p *overview) {
 			<span class={ modules.Caption }>Synchronisation</span>
 			@ui.Tag(state.Label, state.Tone, ui.A{"data-sync-state": s.State})
 		</div>
-		<p class="mt-2 text-lg font-medium break-all text-gray-900 dark:text-gray-100" data-reference>{ ui.When(s.Reference == "", "Keine Referenz", s.Reference) }</p>
+		<p class="mt-2 text-lg font-medium break-all text-ink" data-reference>{ ui.When(s.Reference == "", "Keine Referenz", s.Reference) }</p>
 		if s.ReferenceIP != "" && s.ReferenceIP != s.Reference {
-			<p class="font-mono text-xs text-gray-500 dark:text-gray-400">{ s.ReferenceIP }</p>
+			<p class="font-mono text-xs text-muted">{ s.ReferenceIP }</p>
 		}
 		<dl class={ modules.Small }>
 			<div>Stratum { stratum(s.Stratum) } · Schaltsekunde: { ui.LabelOf(leaps, s.Leap) }</div>
 			if s.LastSync != 0 {
-				<div data-tip={ modules.When(s.LastSync) }>Letzter Abgleich: { modules.Ago(s.LastSync, p.Now()) }</div>
+				<div data-pk-tip={ modules.When(s.LastSync) }>Letzter Abgleich: { modules.Ago(s.LastSync, p.Now()) }</div>
 			} else {
 				<div>Letzter Abgleich: noch keiner</div>
 			}
 			if s.Since != 0 {
-				<div data-tip={ modules.When(s.Since) }>In diesem Zustand seit { modules.Ago(s.Since, p.Now()) }</div>
+				<div data-pk-tip={ modules.When(s.Since) }>In diesem Zustand seit { modules.Ago(s.Since, p.Now()) }</div>
 			}
 			<div>chronyd { ui.LabelOf(chronydStates, chronyd.State) }{ ui.When(chronyd.Version != "", " · Version "+chronyd.Version, "") }</div>
 		</dl>
 		if chronyd.LastExit != "" && chronyd.State != "running" {
-			<p class="mt-2 text-xs text-rose-700 dark:text-rose-300">Zuletzt beendet: { chronyd.LastExit }</p>
+			<p class="mt-2 text-xs text-red-text">Zuletzt beendet: { chronyd.LastExit }</p>
 		}
 	}
 }
@@ -89,12 +89,12 @@ templ clockCard(p *overview) {
 		<div class="flex items-start justify-between gap-2">
 			<span class={ modules.Caption }>Uhr des Proxmox-Hosts</span>
 			if p.skew != nil {
-				@ui.Clock(p.Now().Add(time.Duration(*p.skew)*time.Millisecond), "text-sm font-DINPro-bold text-gray-900 dark:text-gray-100")
+				@ui.Clock(p.Now().Add(time.Duration(*p.skew)*time.Millisecond), "text-sm font-bold text-ink")
 			}
 		</div>
-		<p class="mt-2 text-lg font-DINPro-bold text-gray-900 tabular-nums dark:text-gray-100" data-offset>
+		<p class="mt-2 text-lg font-bold text-ink tabular-nums" data-offset>
 			{ format.Drift(s.Offset) }
-			<span class="text-sm font-normal text-gray-500 dark:text-gray-400">Abweichung</span>
+			<span class="text-sm font-normal text-muted">Abweichung</span>
 		</p>
 		<dl class={ modules.Small }>
 			<div>Schwankung (RMS) { format.Milliseconds(s.RMS) }</div>
@@ -121,7 +121,7 @@ templ serverCard(p *overview) {
 			@serverAddress("IPv6", s.IPv6)
 		</ul>
 		if s.Message != "" {
-			<p class="mt-2 text-xs text-gray-600 dark:text-gray-300" data-server-message>{ s.Message }</p>
+			<p class="mt-2 text-xs text-ink-2" data-server-message>{ s.Message }</p>
 		}
 		<dl class={ modules.Small }>
 			if s.IPMode != "" && !p.unconfigured() {
@@ -129,7 +129,7 @@ templ serverCard(p *overview) {
 			}
 		</dl>
 		if s.State == "port_in_use" {
-			<p class="mt-2 text-xs text-amber-800 dark:text-amber-300" data-port-hint>
+			<p class="mt-2 text-xs text-yellow-text" data-port-hint>
 				Meist hält ein anderes chrony Port 123 auf allen Adressen (0.0.0.0:123), etwa das von PK95 AD. Es darf nur die Adresse des
 				Domänencontrollers binden oder gar keinen Server-Port (<span class="font-mono">port 0</span>).
 			</p>
@@ -141,12 +141,12 @@ templ serverAddress(name string, a *address) {
 	if a != nil && a.Address != "" {
 		<li data-address={ name }>
 			<span class="inline-flex items-center gap-1.5">
-				<span class={ "h-2 w-2 shrink-0 rounded-full", ui.When(a.Listening, "bg-green-500", "bg-rose-500") } data-tip={ a.state() }></span>
-				<span class="text-xs text-gray-500 dark:text-gray-400">{ name }</span>
+				<span class={ "h-2 w-2 shrink-0 rounded-full", ui.When(a.Listening, "bg-green", "bg-red") } data-pk-tip={ a.state() }></span>
+				<span class="text-xs text-muted">{ name }</span>
 			</span>
-			@ui.Copy(a.Address, "", "font-mono break-all text-gray-900 dark:text-gray-100")
+			@ui.Copy(a.Address, "", "font-mono break-all text-ink")
 			if a.Error != "" {
-				<p class="text-xs text-rose-700 dark:text-rose-300" data-address-error>{ a.Error }</p>
+				<p class="text-xs text-red-text" data-address-error>{ a.Error }</p>
 			}
 		</li>
 	}
@@ -159,24 +159,24 @@ templ offsetCard(p *overview) {
 			@ui.Segments(ui.S{Label: "Zeitraum", Action: "setRange", Active: p.Range, Options: periods})
 		</div>
 		if p.statFailed != nil {
-			<p class="mt-2 text-sm text-amber-800 dark:text-amber-300">{ p.statFailed.Text }</p>
+			<p class="mt-2 text-sm text-yellow-text">{ p.statFailed.Text }</p>
 		} else if len(p.offsets) == 0 {
-			<p class="mt-2 text-sm text-gray-500 dark:text-gray-400">Noch keine Messwerte.</p>
+			<p class="mt-2 text-sm text-muted">Noch keine Messwerte.</p>
 		} else {
 			{{ c := p.chart() }}
-			<svg viewBox={ "0 0 " + chart.N(c.Width) + " " + chart.N(c.Height) } class="mt-3 w-full text-gray-400" role="img" aria-label="Abweichung der Uhr im Zeitverlauf" data-offset-chart>
+			<svg viewBox={ "0 0 " + chart.N(c.Width) + " " + chart.N(c.Height) } class="mt-3 w-full text-faint" role="img" aria-label="Abweichung der Uhr im Zeitverlauf" data-offset-chart>
 				@modules.Axes(&c.Chart, signed)
-				<path d={ c.Path } fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" class="stroke-cerulean-500"></path>
+				<path d={ c.Path } fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" class="stroke-blue"></path>
 				for i, o := range p.offsets {
-					<g class="group" data-tip={ o.tip(p.Range) }>
+					<g class="group" data-pk-tip={ o.tip(p.Range) }>
 						@modules.Slot(&c.Chart, c.Bars[i])
 						if o.own() {
-							<circle cx={ chart.N(c.Points[i].X) } cy={ chart.N(c.Points[i].Y) } r="3" class="fill-amber-500" pointer-events="none"></circle>
+							<circle cx={ chart.N(c.Points[i].X) } cy={ chart.N(c.Points[i].Y) } r="3" class="fill-yellow" pointer-events="none"></circle>
 						}
 					</g>
 				}
 			</svg>
-			<p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Positiv: die Uhr des Proxmox-Hosts geht vor. Orange Punkte: ohne Zeitquelle (lokale Uhr oder nicht synchron).</p>
+			<p class="mt-1 text-xs text-muted">Positiv: die Uhr des Proxmox-Hosts geht vor. Orange Punkte: ohne Zeitquelle (lokale Uhr oder nicht synchron).</p>
 		}
 	}
 }

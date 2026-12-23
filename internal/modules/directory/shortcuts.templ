@@ -3,8 +3,8 @@ package directory
 import "pk95core/internal/ui"
 
 templ shortcutCells(s *shortcut, l *line) {
-	<td class={ "px-2 py-2 align-top sm:px-3", templ.KV("border-l-4 border-cerulean-500", l.changed) }>
-		<span class="font-DINPro-bold">{ orDash(s.Name) }</span>
+	<td class={ "px-2 py-2 align-top sm:px-3", templ.KV("border-l-4 border-blue", l.changed) }>
+		<span class="font-bold">{ orDash(s.Name) }</span>
 		@changedMark(l)
 		<span class={ "block font-mono break-all md:hidden", small }>{ s.Target }</span>
 		<span class={ "block lg:hidden", small }>{ ui.LabelOf(locations, s.Location) }</span>
@@ -16,9 +16,9 @@ templ shortcutCells(s *shortcut, l *line) {
 			<span class={ "block font-mono", small }>{ s.Arguments }</span>
 		}
 	</td>
-	<td class="hidden px-2 py-2 sm:px-3 align-top text-gray-700 lg:table-cell dark:text-gray-300">{ ui.LabelOf(locations, s.Location) }</td>
+	<td class="hidden px-2 py-2 sm:px-3 align-top text-ink-2 lg:table-cell">{ ui.LabelOf(locations, s.Location) }</td>
 	@audienceCell(l)
-	<td class="hidden px-2 py-2 sm:px-3 align-top text-gray-700 md:table-cell dark:text-gray-300">{ ui.LabelOf(gppActions, s.Action) }</td>
+	<td class="hidden px-2 py-2 sm:px-3 align-top text-ink-2 md:table-cell">{ ui.LabelOf(gppActions, s.Action) }</td>
 }
 
 templ shortcutFields(s *shortcut, l *line) {
@@ -39,9 +39,9 @@ templ shortcutFields(s *shortcut, l *line) {
 			@ui.TextField(ui.T{Model: l.model("arguments"), ID: l.id("sc-args"), Label: "Argumente", Help: "Optional, bis 260 Zeichen.", Class: "md:col-span-2", Wait: "500ms", Look: "font-mono text-sm", Attrs: ui.A{"maxlength": "260"}})
 		}
 	</div>
-	<details class="mt-3 rounded-lg border border-gray-200 dark:border-gray-700" open?={ s.IconPath != "" }>
-		<summary class="cursor-pointer px-3 py-2 text-sm text-gray-700 dark:text-gray-300">Symbol</summary>
-		<div class="grid grid-cols-1 gap-4 border-t border-gray-200 p-3 md:grid-cols-[1fr_8rem] dark:border-gray-700">
+	<details class="mt-3 rounded-lg border border-line" open?={ s.IconPath != "" }>
+		<summary class="cursor-pointer px-3 py-2 text-sm text-ink-2">Symbol</summary>
+		<div class="grid grid-cols-1 gap-4 border-t border-line p-3 md:grid-cols-[1fr_8rem]">
 			@ui.TextField(ui.T{Model: l.model("icon_path"), ID: l.id("sc-icon"), Label: "Symboldatei", Help: "Optional, etwa eine .ico- oder .exe-Datei; leer: das Symbol des Ziels.", Wait: "500ms", Look: "font-mono text-sm", Attrs: ui.A{"maxlength": "260"}})
 			@ui.TextField(ui.T{Model: l.model("icon_index"), ID: l.id("sc-index"), Label: "Index", Help: "0 bis 255.", Type: "number", Wait: "500ms", Look: "tabular-nums", Attrs: ui.A{"min": "0", "max": "255"}})
 		</div>

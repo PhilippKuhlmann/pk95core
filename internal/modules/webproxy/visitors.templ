@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-const visitorBadge = "inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium"
+const visitorBadge = "pk-tag"
 
 var visitChoice = []ui.Option{{Value: "false", Label: "Nur Seitenaufrufe"}, {Value: "true", Label: "Alle Zugriffe"}}
 
@@ -28,7 +28,7 @@ func (v *visit) leftOut() string {
 templ visitorsDialog(p *views, v *visit) {
 	@ui.Modal(ui.M{Key: "visitors-dialog", Title: hostLabel(*p.VisitHost) + " · " + weekday(p.VisitDay) + " " + dayLabel(p.VisitDay), Close: "closeVisitors", Size: "2xl"}) {
 		if kind := hostTypeNames[v.Type]; kind != "" {
-			<p class="mb-3 text-xs text-gray-500 dark:text-gray-400" data-visit-host-type>
+			<p class="mb-3 text-xs text-muted" data-visit-host-type>
 				<span class={ kindBadge }>{ kind }</span>
 				Kein eingerichteter Host.
 			</p>
@@ -36,12 +36,12 @@ templ visitorsDialog(p *views, v *visit) {
 		<div class="flex flex-wrap items-center justify-between gap-3">
 			@ui.Segments(ui.S{Label: "Was gezählt wird", Model: "visitAll", Active: strconv.FormatBool(p.VisitAll), Options: visitChoice, Plain: true, Button: "whitespace-nowrap max-sm:py-2"})
 			if !v.Missing && v.Failed == "" {
-				<p class="text-sm text-gray-600 dark:text-gray-300" data-visitors-summary>{ v.sum() }</p>
+				<p class="text-sm text-ink-2" data-visitors-summary>{ v.sum() }</p>
 			}
 		</div>
 		// dims while the count switches or a client is hidden
 		@ui.Loading("visitAll, hideClient", "", false, nil) {
-			<p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+			<p class="mt-2 text-xs text-muted">
 				{ v.leftOut() } Die Hinweise an einem Besucher sind Beobachtungen, keine Bewertung.
 			</p>
 			if v.Estimated {
@@ -62,12 +62,12 @@ templ visitorsDialog(p *views, v *visit) {
 				}
 			} else {
 				if v.Truncated {
-					<p class="mt-3 text-xs text-amber-700 dark:text-amber-300" data-visitors-truncated>Gezeigt werden die { format.Count(int64(len(v.Visitors))) } Besucher mit den meisten Aufrufen, insgesamt waren es { format.Count(v.all()) + "." }</p>
+					<p class="mt-3 text-xs text-yellow-text" data-visitors-truncated>Gezeigt werden die { format.Count(int64(len(v.Visitors))) } Besucher mit den meisten Aufrufen, insgesamt waren es { format.Count(v.all()) + "." }</p>
 				}
 				if len(v.Visitors) == 0 {
-					<p class="mt-4 text-sm text-gray-500 dark:text-gray-400">{ "An diesem Tag gab es keine Besucher" + ui.When(p.VisitAll, "", " mit Seitenaufrufen") + "." }</p>
+					<p class="mt-4 text-sm text-muted">{ "An diesem Tag gab es keine Besucher" + ui.When(p.VisitAll, "", " mit Seitenaufrufen") + "." }</p>
 				} else {
-					<ul class="mt-3 divide-y divide-gray-100 rounded-lg border border-gray-200 dark:divide-gray-700 dark:border-gray-700" data-visitors>
+					<ul class="mt-3 divide-y divide-line-soft rounded-lg border border-line" data-visitors>
 						for i, who := range v.Visitors {
 							@visitorRow(p, v, who, fmt.Sprintf("visitor-%d-paths", i))
 						}
@@ -85,56 +85,56 @@ templ visitorRow(p *views, v *visit, who visitor, id string) {
 			x-on:click="open = ! open"
 			:aria-expanded="open.toString()"
 			aria-controls={ id }
-			class="flex w-full items-start gap-3 px-3 py-3 text-left hover:bg-gray-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cerulean-500 dark:hover:bg-gray-700/40"
+			class="flex w-full items-start gap-3 px-3 py-3 text-left hover:bg-hover"
 		>
-			@ui.Icon(ui.I{Name: "chevron-down", Class: "mt-1 h-4 w-4 shrink-0 text-gray-400 transition-transform", Stroke: "2", Attrs: ui.A{"x-bind:class": "open && 'rotate-180'"}})
+			@ui.Icon(ui.I{Name: "chevron-down", Class: "mt-1 h-4 w-4 shrink-0 text-faint transition-transform", Stroke: "2", Attrs: ui.A{"x-bind:class": "open && 'rotate-180'"}})
 			<span class="min-w-0 flex-1">
 				<span class="flex flex-wrap items-center gap-x-2 gap-y-1">
-					<span class="break-all font-mono text-sm font-semibold text-gray-900 dark:text-gray-100">{ who.IP }</span>
+					<span class="break-all font-mono text-sm font-semibold text-ink">{ who.IP }</span>
 					if name := v.Names[who.IP]; name != "" {
-						<span class="text-sm text-gray-700 dark:text-gray-200" data-ip-name>· { name }</span>
+						<span class="text-sm text-ink-2" data-ip-name>· { name }</span>
 					}
 					if isLAN(who.IP) {
-						<span class={ visitorBadge, "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200" }>Lokales Netz</span>
+						<span class={ visitorBadge }>Lokales Netz</span>
 					} else if who.Country != "" {
-						<span class="text-xs text-gray-600 dark:text-gray-300"><span aria-hidden="true">{ country.Flag(who.Country) }</span> { country.Name(who.Country) }</span>
+						<span class="text-xs text-ink-2"><span aria-hidden="true">{ country.Flag(who.Country) }</span> { country.Name(who.Country) }</span>
 					}
 					if v.Own == who.IP {
-						<span class={ visitorBadge, "bg-cerulean-100 text-cerulean-800 dark:bg-cerulean-900 dark:text-cerulean-100" }>eigene öffentliche IP</span>
+						<span class={ visitorBadge }>eigene öffentliche IP</span>
 					}
 					for _, hint := range who.hints() {
-						<span class={ visitorBadge, "bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-200 dark:bg-amber-900/30 dark:text-amber-200 dark:ring-amber-800" } data-visitor-hint>{ hint }</span>
+						<span class={ "pk-badge pk-badge--yellow" } data-visitor-hint>{ hint }</span>
 					}
 				</span>
-				<span class="mt-1 block text-xs text-gray-500 dark:text-gray-400">
+				<span class="mt-1 block text-xs text-muted">
 					{ ui.When(len(who.Clients) == 0, "Client unbekannt", strings.Join(who.Clients, ", ")) } · { second(who.First) + "–" + second(who.Last) } Uhr
 				</span>
 			</span>
-			<span class="shrink-0 text-right text-xs tabular-nums text-gray-500 dark:text-gray-400">
-				<span class="block"><span class="text-sm font-semibold text-gray-900 dark:text-gray-100">{ format.Count(who.Pages) }</span> Seiten</span>
+			<span class="shrink-0 text-right text-xs tabular-nums text-muted">
+				<span class="block"><span class="text-sm font-semibold text-ink">{ format.Count(who.Pages) }</span> Seiten</span>
 				<span class="block">{ format.Count(who.Requests) } Zugriffe</span>
 			</span>
 		</button>
-		<div id={ id } x-show="open" x-cloak class="border-t border-gray-100 bg-gray-50/70 px-3 py-3 dark:border-gray-700 dark:bg-gray-900/30">
+		<div id={ id } x-show="open" x-cloak class="border-t border-line-soft bg-panel-2 px-3 py-3">
 			if len(who.Paths) > 0 {
 				<ol class="space-y-1 text-xs" aria-label={ "Aufrufe von " + who.IP }>
 					for _, c := range who.Paths {
 						<li class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-							<span class="font-mono tabular-nums text-gray-500 dark:text-gray-400">{ second(c.At) }</span>
-							<span class="w-11 font-mono text-gray-600 dark:text-gray-300">{ c.Method }</span>
+							<span class="font-mono tabular-nums text-muted">{ second(c.At) }</span>
+							<span class="w-11 font-mono text-ink-2">{ c.Method }</span>
 							<span class={ "w-8 font-mono font-semibold", statusTone(c.Status) }>{ ui.When(c.Status == 0, "–", strconv.Itoa(c.Status)) }</span>
-							<span class="min-w-0 flex-1 break-all font-mono text-gray-900 dark:text-gray-100">{ c.Path }</span>
+							<span class="min-w-0 flex-1 break-all font-mono text-ink">{ c.Path }</span>
 							if c.Client != "" {
-								<span class="text-gray-500 dark:text-gray-400">{ c.Client }</span>
+								<span class="text-muted">{ c.Client }</span>
 							}
 						</li>
 					}
 				</ol>
 			} else {
-				<p class="text-xs text-gray-500 dark:text-gray-400">Keine Pfade übermittelt.</p>
+				<p class="text-xs text-muted">Keine Pfade übermittelt.</p>
 			}
 			if who.Truncated {
-				<p class="mt-2 text-xs text-amber-700 dark:text-amber-300" data-paths-truncated>Gekürzt: Nicht alle Aufrufe dieses Besuchers sind aufgeführt. Alle zeigt „In Zugriffe öffnen“.</p>
+				<p class="mt-2 text-xs text-yellow-text" data-paths-truncated>Gekürzt: Nicht alle Aufrufe dieses Besuchers sind aufgeführt. Alle zeigt „In Zugriffe öffnen“.</p>
 			}
 			<div class="mt-3 flex flex-wrap gap-2">
 				@ui.LinkButton(p.log("host", *p.VisitHost, "ip", who.IP, "day", p.VisitDay), ui.B{Label: "In Zugriffe öffnen", Color: "gray", Size: "sm", Class: "max-sm:min-h-11", Attrs: ui.A{"wire:navigate": true}})

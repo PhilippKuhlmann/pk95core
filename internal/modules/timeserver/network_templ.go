@@ -343,12 +343,12 @@ func (r check) look() (tone, icon, text string) {
 	text = r.Message
 	switch {
 	case !r.OK:
-		return "text-rose-700 dark:text-rose-300", "x", ui.When(text == "", "Die Adresse "+r.IP+" ist nicht frei.", text)
+		return "text-red-text", "x", ui.When(text == "", "Die Adresse "+r.IP+" ist nicht frei.", text)
 	case r.PortInUse:
-		return "text-amber-800 dark:text-amber-300", "warn", ui.When(text == "", "Die Adresse "+r.IP+" ist frei.", text) +
+		return "text-yellow-text", "warn", ui.When(text == "", "Die Adresse "+r.IP+" ist frei.", text) +
 			" Speichern geht trotzdem; der Zeitserver antwortet erst, wenn der Port frei ist (siehe unten)."
 	}
-	return "text-green-700 dark:text-green-300", "check", ui.When(text == "", "Die Adresse "+r.IP+" ist frei.", text)
+	return "text-green-text", "check", ui.When(text == "", "Die Adresse "+r.IP+" ist frei.", text)
 }
 
 // hint says where an address comes from.
@@ -472,7 +472,7 @@ func addressHelp(w *wizard, family string) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "<p class=\"mt-1 text-xs text-gray-500 dark:text-gray-400\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "<p class=\"mt-1 text-xs text-muted\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -489,7 +489,7 @@ func addressHelp(w *wizard, family string) templ.Component {
 		var templ_7745c5c3_Var20 string
 		templ_7745c5c3_Var20, templ_7745c5c3_Err = templ.JoinStringErrs(w.hint(family))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/timeserver/network.templ`, Line: 115, Col: 111}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/timeserver/network.templ`, Line: 115, Col: 89}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var20))
 		if templ_7745c5c3_Err != nil {

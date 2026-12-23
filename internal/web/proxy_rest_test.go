@@ -35,7 +35,7 @@ func TestProxyHealth(t *testing.T) {
 	p.shows("Erreichbarkeit", "1 von 3 Hosts ausgefallen.", "app.example.de", "http://10.0.0.5:8080", "Ausgefallen", "Verbindung abgelehnt, seit 10 Min.", "99,99 %", "–", "13 ms",
 		"a.example.de", "Erreichbar", "HTTP 200, 1,25 s", "100 %", "<1 ms", "b.example.de", "HTTP 200, 7 ms", "Ausfälle und Erholungen", "Bisher keine Ausfälle erfasst.")
 	p.has("wire:poll.20s", `href="/apps/proxy/log?host=app.example.de"`, `aria-label="Letzte 24 Stunden: 2 von 3 Abschnitten mit Fehlern"`, `aria-label="Noch keine Messwerte"`,
-		`data-tip="12:00 Uhr: 2 von 12 Prüfungen fehlgeschlagen"`, `data-tip="11:00 Uhr: 1 von 1 Prüfungen fehlgeschlagen"`, `data-tip="10:00 Uhr: alle 5 Prüfungen ok"`, `data-tip="09:00 Uhr: keine Messung"`)
+		`data-pk-tip="12:00 Uhr: 2 von 12 Prüfungen fehlgeschlagen"`, `data-pk-tip="11:00 Uhr: 1 von 1 Prüfungen fehlgeschlagen"`, `data-pk-tip="10:00 Uhr: alle 5 Prüfungen ok"`, `data-pk-tip="09:00 Uhr: keine Messung"`)
 
 	// the next event of a host ends its outage; without its beginning nobody knows how long it lasted
 	answer["hosts"] = list{checked(1, "aus.example.de", step{"enabled": false}), checked(2, "neu.example.de", step{"known": false}), checked(3, "wartung.example.de", step{"maintenance": true}),
@@ -68,7 +68,7 @@ func TestProxyStreams(t *testing.T) {
 	p.shows("Stream hinzufügen", "Minecraft", "25565 TCP", "10.0.0.9:25565", "Nur intern", "Läuft", "1 offen, 1.700 gesamt", "2 abgewiesen", "↑ 1 KB", "↓ 2 KB", "DNS", "für das Labor", "53 TCP und UDP", "[fd00::5]:53",
 		"203.0.113.7, 10.0.0.0/8", "Wird gestartet", "0 offen, 0 gesamt", "muss dein Router den Port an 127.0.0.1 weiterleiten", "Letzte Verbindungen", "Minecraft (TCP)", "198.51.100.4", "Verbunden", "3 s", "↑ 10 B ↓ 20 B",
 		"203.0.113.9", "Abgewiesen: nicht erlaubt")
-	p.has("wire:poll.5s", `data-tip="Niederlande"`, "Minecraft auf Port 25565 wird geschlossen, laufende Verbindungen werden getrennt.", `aria-label="Minecraft aktiv"`)
+	p.has("wire:poll.5s", `data-pk-tip="Niederlande"`, "Minecraft auf Port 25565 wird geschlossen, laufende Verbindungen werden getrennt.", `aria-label="Minecraft aktiv"`)
 
 	// a switch sends the stream back without what only the panel writes
 	p.call("toggle", 4).notice("success", "Minecraft ist deaktiviert.")
@@ -205,7 +205,7 @@ func TestProxySecurity(t *testing.T) {
 		"Gesperrte Länder", "China", "Länder · Zahl rechts: Zugriffe in 7 Tagen", "Übernehmen", "Blocklisten", "4.500 Netze gesperrt, 3 Pakete abgewiesen", "FireHOL Level 1", "Empfohlen", "Bekannte Angreifer",
 		"4.500 Einträge, Stand 08.11., 13:00 Uhr", "Automatische IP-Sperre", "Automatik aktiv, 1 Adresse gesperrt", "Bisher 9 Pakete verworfen (Stand 08.11. 13:00:00).", "203.0.113.9", "Scan (2.)", "/.env", "Dauerhaft",
 		"Regeln und Ausnahmen", "Scan-Pfade", "Etwa /.env oder /.git/config, auch bei Weiterleitungen auf das Login.", "Server-Kennung")
-	p.has("wire:poll.30s", "data-country-picker", `x-for="r in rows"`, "entangle('blockList').live", `{"c":"DE","f":"🇩🇪","n":"Deutschland","t":"1.100"},{"c":"FR"`, "1 Land wird gesperrt.", `data-tip="Niederlande"`)
+	p.has("wire:poll.30s", "data-country-picker", `x-for="r in rows"`, "entangle('blockList').live", `{"c":"DE","f":"🇩🇪","n":"Deutschland","t":"1.100"},{"c":"FR"`, "1 Land wird gesperrt.", `data-pk-tip="Niederlande"`)
 	p.hides("Noch nicht übernommen")
 	if len(p.html) > 150*1024 {
 		t.Errorf("die Seite hat %d KB", len(p.html)/1024)

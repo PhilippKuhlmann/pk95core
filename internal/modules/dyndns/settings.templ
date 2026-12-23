@@ -60,16 +60,16 @@ templ fritzForm(p *settings) {
 				}
 			</div>
 		} else {
-			<p class="text-xs text-gray-500 dark:text-gray-400" wire:key="upnp">UPnP braucht in der FRITZ!Box unter Heimnetz → Netzwerk → Netzwerkeinstellungen „Statusinformationen über UPnP übertragen“.</p>
+			<p class="text-xs text-muted" wire:key="upnp">UPnP braucht in der FRITZ!Box unter Heimnetz → Netzwerk → Netzwerkeinstellungen „Statusinformationen über UPnP übertragen“.</p>
 		}
-		<div class="flex flex-wrap items-center gap-2" wire:key="buttons">
-			@ui.Button(ui.B{Label: "Speichern"})
+		<div class="pk-actions pk-actions--end" wire:key="buttons">
 			@ui.Button(ui.B{Type: "button", Label: "Verbindung testen", Color: "gray", Attrs: ui.A{"wire:click": "testFritzbox", "wire:loading.attr": "disabled", "wire:target": "testFritzbox"}})
-			<span class="text-xs text-gray-500 dark:text-gray-400">Der Test nutzt die gespeicherten Einstellungen.</span>
+			<span class="text-xs text-muted">Der Test nutzt die gespeicherten Einstellungen.</span>
+			@ui.Button(ui.B{Label: "Speichern"})
 		</div>
 		if r := p.Result; r != nil {
 			<div
-				class={ "rounded-lg px-3 py-2 text-sm", ui.When(r.OK, "bg-green-50 text-green-900 dark:bg-green-900/30 dark:text-green-100", "bg-amber-50 text-amber-900 dark:bg-amber-900/30 dark:text-amber-100") }
+				class={ "rounded-lg px-3 py-2 text-sm", ui.When(r.OK, "bg-green-soft text-green-ink", "bg-yellow-soft text-yellow-ink") }
 				data-fritz-result={ ui.When(r.OK, "ok", "failed") }
 				wire:key="result"
 			>
@@ -101,17 +101,17 @@ templ sourceList(p *settings, family string) {
 		}
 	}}
 	@ui.Field(ui.F{Label: "Quellen", Field: "s." + family + "_sources"}) {
-		<ol class="mt-1 divide-y divide-gray-100 rounded-lg border border-gray-200 dark:divide-gray-700 dark:border-gray-700" data-sources={ family }>
+		<ol class="mt-1 divide-y divide-line-soft rounded-lg border border-line" data-sources={ family }>
 			for _, id := range order {
 				{{
 					pos, key := slices.Index(on, id), "src-"+family+"-"+id
 					args := "(" + ui.JS(family) + ", " + ui.JS(id)
 				}}
 				<li class="flex items-center gap-2 px-3 py-1.5" wire:key={ key } data-source={ id } data-on={ fmt.Sprint(pos >= 0) }>
-					<input type="checkbox" id={ key } checked?={ pos >= 0 } wire:click={ "toggleSource" + args + ")" } class="rounded border-gray-300 text-cerulean-600 focus:ring-cerulean-500 dark:border-gray-600 dark:bg-gray-700"/>
-					<label for={ key } class={ "min-w-0 flex-1 text-sm", ui.When(pos >= 0, "text-gray-900 dark:text-gray-100", "text-gray-500 dark:text-gray-400") }>
+					<input type="checkbox" id={ key } checked?={ pos >= 0 } wire:click={ "toggleSource" + args + ")" }/>
+					<label for={ key } class={ "min-w-0 flex-1 text-sm", ui.When(pos >= 0, "text-ink", "text-muted") }>
 						if pos >= 0 {
-							<span class="mr-1 tabular-nums text-gray-500 dark:text-gray-400">{ fmt.Sprint(pos + 1) }.</span>
+							<span class="mr-1 tabular-nums text-muted">{ fmt.Sprint(pos + 1) }.</span>
 						}
 						{ ui.LabelOf(all, id) }
 					</label>
@@ -127,7 +127,7 @@ templ sourceList(p *settings, family string) {
 }
 
 templ move(title, turn, call string, end bool) {
-	<button type="button" wire:click={ call } disabled?={ end } aria-label={ title } data-tip={ title } class="rounded p-1 text-gray-500 hover:bg-gray-100 disabled:opacity-30 dark:text-gray-400 dark:hover:bg-gray-700">
+	<button type="button" wire:click={ call } disabled?={ end } aria-label={ title } data-pk-tip={ title } class="rounded p-1 text-muted hover:bg-hover disabled:opacity-30">
 		@ui.Icon(ui.I{Name: "chevron-down", Class: "h-4 w-4 " + turn})
 	</button>
 }
@@ -156,14 +156,14 @@ templ interfaceAddresses(p *settings) {
 		if d := p.around.find(ui.When(p.Values.IPv6Interface == "", p.standard(), p.Values.IPv6Interface)); d != nil && len(d.IPv6) > 0 {
 			<ul class="mt-2 space-y-0.5 text-xs" data-iface-addresses>
 				for _, a := range d.IPv6 {
-					<li class={ "font-mono break-all", ui.When(a.Usable, "text-gray-800 dark:text-gray-200", "text-gray-400 dark:text-gray-500") }>
+					<li class={ "font-mono break-all", ui.When(a.Usable, "text-ink", "text-faint") }>
 						{ a.Address }/{ fmt.Sprint(a.Length) }
 						<span class="font-sans">{ ui.When(a.Usable, "", unused(a.Flags)) }</span>
 					</li>
 				}
 			</ul>
 		} else {
-			<p class="mt-2 text-xs text-amber-800 dark:text-amber-300">Diese Schnittstelle hat keine globale IPv6-Adresse.</p>
+			<p class="mt-2 text-xs text-yellow-text">Diese Schnittstelle hat keine globale IPv6-Adresse.</p>
 		}
 	}
 }

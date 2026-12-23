@@ -247,7 +247,7 @@ func marked(text, query string) string {
 	var out strings.Builder
 	at := 0
 	for _, hit := range find.FindAllStringIndex(text, -1) {
-		out.WriteString(templ.EscapeString(text[at:hit[0]]) + `<mark class="rounded-sm bg-amber-200 px-0.5 text-inherit dark:bg-amber-500/40">` + templ.EscapeString(text[hit[0]:hit[1]]) + "</mark>")
+		out.WriteString(templ.EscapeString(text[at:hit[0]]) + `<mark class="rounded-sm bg-yellow-line px-0.5 text-inherit">` + templ.EscapeString(text[hit[0]:hit[1]]) + "</mark>")
 		at = hit[1]
 	}
 	return out.String() + templ.EscapeString(text[at:])

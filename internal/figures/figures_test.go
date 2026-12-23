@@ -15,7 +15,7 @@ func n(v int64) *int64 { return &v }
 func TestDNSChart(t *testing.T) {
 	c := ChartDNS([]DNSBucket{{At: at, Queries: 400, Blocked: 100, Cached: n(200)}}, false, 1000, 220)
 	// the axis ends at 400 and the plot is 190 px high from y=8, so 100 queries are 47.5 px
-	if want := []chart.Part{{Key: 0, Y: 150.5, Height: 47.5}, {Key: 1, Y: 55.5, Height: 95}, {Key: 2, Y: 8, Height: 47.5}}; !c.Cached || !reflect.DeepEqual(c.Bars[0].Parts, want) {
+	if want := []chart.Part{{Key: 0, Y: 103, Height: 95}, {Key: 1, Y: 55.5, Height: 47.5}, {Key: 2, Y: 8, Height: 47.5}}; !c.Cached || !reflect.DeepEqual(c.Bars[0].Parts, want) {
 		t.Errorf("Balken: %+v", c.Bars[0].Parts)
 	}
 	if !strings.HasSuffix(c.Tips[0], "\n400 Anfragen, davon 200 aus dem Cache, 100 blockiert") {
@@ -24,7 +24,7 @@ func TestDNSChart(t *testing.T) {
 
 	// an older PK95 DNS does not count the cache
 	c = ChartDNS([]DNSBucket{{At: at, Queries: 400, Blocked: 100}}, false, 1000, 220)
-	if want := []chart.Part{{Key: 0, Y: 55.5, Height: 142.5}, {Key: 2, Y: 8, Height: 47.5}}; c.Cached || c.Bars[0].X != 509 || !reflect.DeepEqual(c.Bars[0].Parts, want) {
+	if want := []chart.Part{{Key: 1, Y: 55.5, Height: 142.5}, {Key: 2, Y: 8, Height: 47.5}}; c.Cached || c.Bars[0].X != 509 || !reflect.DeepEqual(c.Bars[0].Parts, want) {
 		t.Errorf("ohne Cache: %+v", c.Bars[0])
 	}
 	if !strings.HasSuffix(c.Tips[0], "\n400 Anfragen, davon 100 blockiert") {

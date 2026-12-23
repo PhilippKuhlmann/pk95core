@@ -196,7 +196,7 @@ func (s *setting) option(value string) *choice {
 
 // state is the badge of a setting: gray = not configured, green and red = on and off, blue = a value.
 func (s *setting) state(v values) modules.State {
-	none := modules.State{Label: "Nicht konfiguriert", Tone: "gray"}
+	none := modules.State{Label: "Nicht konfiguriert", Tone: "none"}
 	text := v.text(s.Key)
 	switch s.Type {
 	case "bool":
@@ -204,7 +204,7 @@ func (s *setting) state(v values) modules.State {
 		case "1":
 			return modules.State{Label: "Aktiviert", Tone: "green"}
 		case "0":
-			return modules.State{Label: "Deaktiviert", Tone: "red"}
+			return modules.State{Label: "Deaktiviert", Tone: "gray"}
 		}
 		return none
 	case "scripts":
@@ -212,7 +212,7 @@ func (s *setting) state(v values) modules.State {
 		if len(list) == 0 {
 			return none
 		}
-		return modules.State{Label: count(len(list), "Skript", "Skripte"), Tone: "blue"}
+		return modules.State{Label: count(len(list), "Skript", "Skripte")}
 	}
 	if text = strings.Join(strings.Fields(text), " "); text == "" {
 		return none
@@ -229,10 +229,10 @@ func (s *setting) state(v values) modules.State {
 			text = strings.TrimRight(string(r[:40]), " ") + "..."
 		}
 	}
-	return modules.State{Label: text, Tone: "blue"}
+	return modules.State{Label: text}
 }
 
-func (s *setting) configured(v values) bool { return s.state(v).Tone != "gray" }
+func (s *setting) configured(v values) bool { return s.state(v).Tone != "none" }
 
 // about explains a setting, with the numbers it takes.
 func (s *setting) about() string {

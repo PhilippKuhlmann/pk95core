@@ -38,27 +38,27 @@ templ automationView(p *automationPage) {
 						@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Label: "Erneut erkennen", Attrs: ui.A{"wire:click": "detectLanIp", "wire:loading.attr": "disabled", "wire:target": "detectLanIp"}})
 					</div>
 				}
-				<div>
+				<div class="pk-actions pk-actions--end">
 					@ui.Button(ui.B{Label: "Speichern", Attrs: ui.A{"wire:loading.attr": "disabled"}})
 				</div>
 			</form>
 		}
 		@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto", Attrs: ui.A{"wire:key": "links"}}) {
 			<div class="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
-				<div class="font-DINPro-bold text-gray-900 dark:text-gray-100">Automatisch eingerichtete Apps</div>
+				<div class="font-bold text-ink">Automatisch eingerichtete Apps</div>
 				if len(p.links) > 0 {
 					@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Label: "DNS abgleichen", Attrs: ui.A{"wire:click": "syncDns", "wire:loading.attr": "disabled", "wire:target": "syncDns",
-						"data-tip": "Fehlende lokale DNS-Einträge der Apps anlegen und auf die aktuelle LAN-IP setzen"}})
+						"data-pk-tip": "Fehlende lokale DNS-Einträge der Apps anlegen und auf die aktuelle LAN-IP setzen"}})
 				}
 			</div>
 			if len(p.links) == 0 {
-				<p class="px-4 pb-4 pt-2 text-sm text-gray-500 dark:text-gray-400">Noch keine. Rolle eine App mit PK95 ProxApps aus, dann erscheint sie hier.</p>
+				<p class="px-4 pb-4 pt-2 text-sm text-muted">Noch keine. Rolle eine App mit PK95 ProxApps aus, dann erscheint sie hier.</p>
 			} else {
-				<table class="mt-2 w-full text-left text-sm">
-					<thead class="border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:text-gray-400">
-						<tr><th class="px-4 py-2">App</th><th class="px-4 py-2">Domain</th><th class="px-4 py-2">Ziel</th><th class="px-4 py-2">Status</th><th class="px-4 py-2"></th></tr>
+				<table class="pk-table pk-table--stack mt-2">
+					<thead>
+						<tr><th>App</th><th>Domain</th><th>Ziel</th><th>Status</th><th></th></tr>
 					</thead>
-					<tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+					<tbody>
 						for _, l := range p.links {
 							@linkRow(l)
 						}
@@ -76,29 +76,29 @@ templ linkRow(l *automation.Link) {
 			class="opacity-60"
 		}
 	>
-		<td class="px-4 py-3 align-top">
-			<div class="font-medium text-gray-900 dark:text-gray-100">{ l.Name }</div>
-			<div class="text-xs text-gray-500">{ l.Hostname }</div>
+		<td>
+			<div class="font-medium text-ink">{ l.Name }</div>
+			<div class="text-xs text-muted">{ l.Hostname }</div>
 		</td>
-		<td class="px-4 py-3 align-top font-mono text-xs">
+		<td data-label="Domain" class="pk-mono text-xs">
 			if l.Domain != "" && l.State == automation.Active && l.HostID != 0 {
-				<a href={ templ.URL("https://" + l.Domain) } target="_blank" rel="noopener" class="text-cerulean-700 hover:underline dark:text-cerulean-300">{ l.Domain }</a>
+				<a href={ templ.URL("https://" + l.Domain) } target="_blank" rel="noopener" class="text-blue-text hover:underline">{ l.Domain }</a>
 			} else {
 				{ cmp.Or(l.Domain, "–") }
 			}
 		</td>
-		<td class="px-4 py-3 align-top font-mono text-xs">{ l.Target }</td>
-		<td class="px-4 py-3 align-top">
+		<td data-label="Ziel" class="pk-mono text-xs">{ l.Target }</td>
+		<td data-label="Status">
 			<div class="flex items-center gap-2"><span class={ "h-2 w-2 rounded-full", linkTone(l.State) }></span>{ cmp.Or(automation.StateNames[l.State], l.State) }</div>
-			<div class="text-xs text-gray-500">{ linkParts(l) }</div>
+			<div class="text-xs text-muted">{ linkParts(l) }</div>
 			if l.Message != "" {
-				<div class="mt-1 max-w-md text-xs text-gray-500 dark:text-gray-400">{ l.Message }</div>
+				<div class="mt-1 max-w-md text-xs text-muted">{ l.Message }</div>
 			}
 			if l.DNSMessage != "" && l.State != automation.Removed {
-				<div class="mt-1 max-w-md text-xs text-amber-700 dark:text-amber-300">{ l.DNSMessage }</div>
+				<div class="mt-1 max-w-md text-xs text-yellow-text">{ l.DNSMessage }</div>
 			}
 		</td>
-		<td class="px-4 py-3 text-right align-top">
+		<td class="pk-table__act">
 			switch l.State {
 				case automation.PendingDNS:
 					@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Label: "DNS jetzt prüfen", Attrs: ui.A{"wire:click": "recheck(" + id(l.ID) + ")", "wire:loading.attr": "disabled"}})

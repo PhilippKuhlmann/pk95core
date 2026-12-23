@@ -116,13 +116,13 @@ func blocked(status string) bool {
 func badge(status string) string {
 	switch {
 	case blocked(status):
-		return "bg-rose-100 text-rose-800 dark:bg-rose-900/70 dark:text-rose-100"
+		return ui.Tone("red")
 	case status == "allowed":
-		return "bg-green-100 text-green-800 dark:bg-green-900/70 dark:text-green-100"
+		return ui.Tone("green")
 	case status == "safesearch" || status == "rewrite":
-		return "bg-cerulean-100 text-cerulean-800 dark:bg-cerulean-900 dark:text-cerulean-100"
+		return ui.Tone("blue")
 	case status == "refused" || status == "error":
-		return "bg-amber-100 text-amber-900 dark:bg-amber-900/70 dark:text-amber-100"
+		return ui.Tone("yellow")
 	}
 	return ui.Tone("gray")
 }
@@ -158,11 +158,11 @@ func (u upstream) failing() bool { return !u.OK && !u.idle() }
 func (u upstream) dot() string {
 	switch {
 	case u.OK:
-		return "bg-green-500"
+		return "bg-green"
 	case u.idle():
-		return "bg-gray-400 dark:bg-gray-500"
+		return "bg-faint"
 	}
-	return "bg-rose-500"
+	return "bg-red"
 }
 
 // status is what PK95 DNS says about itself.

@@ -23,7 +23,7 @@ templ usersView(p *users) {
 		}
 		if !p.notReady {
 			<div class="mx-3 mt-2 flex flex-wrap items-center gap-2" wire:key="filters">
-				<input type="search" wire:model.live.debounce.400ms="q" placeholder="Name, Benutzername oder E-Mail …" aria-label="Suche" class={ filterInput, "w-full sm:w-72" }/>
+				@ui.Search("q", "Name, Benutzername oder E-Mail …", "w-full sm:w-72")
 				@unitFilter(&p.page, "w-full sm:w-64")
 				@resetButton(p.filtered())
 			</div>
@@ -53,7 +53,7 @@ templ userModal(p *users) {
 	@ui.Modal(ui.M{Key: "user-form", Submit: "save", Secrets: true, Size: "2xl", SaveLabel: ui.When(isNew, "Anlegen", "Speichern"),
 		Title: ui.When(isNew, "Benutzer anlegen", cmp.Or(d.DisplayName, "Benutzer bearbeiten")), Badge: builtinBadge(d.Builtin)}) {
 		if d.Protected {
-			<p class="mt-1 max-w-3xl text-sm text-gray-500 dark:text-gray-400">{ "Ein eingebautes Konto: Name, Ort und Anmeldename bleiben, wie sie sind" + ui.When(d.admin(), ", und es lässt sich nicht deaktivieren", "") + "." }</p>
+			<p class="mt-1 max-w-3xl text-sm text-muted">{ "Ein eingebautes Konto: Name, Ort und Anmeldename bleiben, wie sie sind" + ui.When(d.admin(), ", und es lässt sich nicht deaktivieren", "") + "." }</p>
 		}
 		<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
 			@ui.TextField(ui.T{Model: "form.given_name", ID: "u-given", Label: "Vorname", Attrs: ui.A{"maxlength": "64"}})
@@ -66,7 +66,7 @@ templ userModal(p *users) {
 			@ui.TextField(ui.T{Model: "form.email", ID: "u-mail", Label: "E-Mail", Type: "email"})
 			@ui.Field(ui.F{Label: "Organisationseinheit", Field: "form.ou_id", Help: "Leer beim Anlegen: der Container Users.", Class: "md:col-span-2"}) {
 				if d.Protected {
-					<div class="mt-1 text-sm text-gray-700 dark:text-gray-300">{ d.OUPath }</div>
+					<div class="mt-1 text-sm text-ink-2">{ d.OUPath }</div>
 				} else {
 					@ui.Combobox(ui.C{Model: "form.ou_id", Label: "Organisationseinheit", Options: p.units(), Placeholder: "Users", Reset: ui.When(isNew, "Users (Standard)", ""), Class: "mt-1", Attrs: ui.A{"wire:model": "form.ou_id"}})
 				}
@@ -87,9 +87,9 @@ templ userModal(p *users) {
 			@ui.Checkbox("Kennwort bei der nächsten Anmeldung ändern", "", ui.A{"wire:model": "form.must_change_password"})
 			@ui.Checkbox("Kennwort läuft nie ab", "", ui.A{"wire:model": "form.password_never_expires"})
 		</div>
-		<details class="mt-4 rounded-lg border border-gray-200 dark:border-gray-700" open?={ cmp.Or(p.Form.ProfilePath, p.Form.HomeDirectory, p.Form.ScriptPath) != "" }>
-			<summary class="cursor-pointer px-4 py-2 text-sm font-DINPro-bold text-gray-700 dark:text-gray-200">Profil, Basisordner und Anmeldeskript</summary>
-			<div class="grid grid-cols-1 gap-4 border-t border-gray-200 p-4 md:grid-cols-[2fr_2fr_1fr] dark:border-gray-700">
+		<details class="mt-4 rounded-lg border border-line" open?={ cmp.Or(p.Form.ProfilePath, p.Form.HomeDirectory, p.Form.ScriptPath) != "" }>
+			<summary class="cursor-pointer px-4 py-2 text-sm font-bold text-ink-2">Profil, Basisordner und Anmeldeskript</summary>
+			<div class="grid grid-cols-1 gap-4 border-t border-line p-4 md:grid-cols-[2fr_2fr_1fr]">
 				@ui.TextField(ui.T{Model: "form.profile_path", ID: "u-profile", Label: "Profilpfad", Help: "Servergespeichertes Profil, UNC-Pfad.", Mono: true, Look: "text-sm", Attrs: ui.A{"placeholder": `\\server\profiles\name`}})
 				@ui.TextField(ui.T{Model: "form.home_directory", ID: "u-home", Label: "Basisordner", Help: "UNC-Pfad, wird als Laufwerk verbunden.", Mono: true, Look: "text-sm", Attrs: ui.A{"placeholder": `\\nas\home\name`}})
 				@ui.TextField(ui.T{Model: "form.home_drive", ID: "u-drive", Label: "Laufwerk", Mono: true, Look: "text-sm uppercase", Attrs: ui.A{"placeholder": "H:", "maxlength": "2"}})
@@ -97,7 +97,7 @@ templ userModal(p *users) {
 			</div>
 		</details>
 		if !isNew {
-			<table class="mt-4 w-full text-sm" data-user-details>
+			<dl class="pk-kv mt-4" data-user-details>
 				@modules.KV("Primäre Gruppe", d.primary(), false)
 				@modules.KV("Letzte Anmeldung", modules.When(d.LastLogon), false)
 				@modules.KV("Kennwort gesetzt", modules.When(d.PasswordLastSet), false)
@@ -105,7 +105,7 @@ templ userModal(p *users) {
 				@modules.KV("Angelegt", modules.When(d.CreatedAt), false)
 				@modules.KV("SID", d.SID, true)
 				@modules.KV("DN", d.DN, true)
-			</table>
+			</dl>
 		}
 	}
 }
@@ -130,27 +130,20 @@ templ passwordModal(p *users) {
 // ---- list --------------------------------------------------------------------------------------
 templ userTable(p *users) {
 	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto"}) {
-		<table class={ tableClass } data-users>
-			<thead class={ headClass }>
+		<table class="pk-table pk-table--stack" data-users>
+			<thead>
 				<tr>
-					<th class="px-4 py-3">Aktiv</th>
-					<th class="px-4 py-3">Name</th>
-					<th class="hidden px-4 py-3 md:table-cell">Organisationseinheit</th>
-					<th class="hidden px-4 py-3 lg:table-cell">Letzte Anmeldung</th>
-					<th class="px-4 py-3"><span class="sr-only">Aktionen</span></th>
+					<th>Name</th>
+					<th class="hidden md:table-cell">Organisationseinheit</th>
+					<th class="hidden lg:table-cell">Letzte Anmeldung</th>
+					<th>Aktiv</th>
+					<th><span class="sr-only">Aktionen</span></th>
 				</tr>
 			</thead>
-			<tbody class={ rowsClass }>
+			<tbody>
 				for _, u := range p.items {
 					<tr wire:key={ "user-" + u.ID }>
-						<td class="px-4 py-3 align-top">
-							if u.Builtin && u.admin() {
-								@ui.Tag("immer", "gray", ui.A{"data-tip": "Der Administrator lässt sich nicht deaktivieren"})
-							} else {
-								@ui.Switch(u.Enabled, u.Username+" aktiv", "", ui.A{"wire:click": fmt.Sprintf("toggle(%s, %t)", ui.JS(u.ID), u.Enabled)})
-							}
-						</td>
-						<td class="min-w-48 px-4 py-3 align-top">
+						<td class="min-w-48">
 							<button type="button" wire:click={ "edit(" + ui.JS(u.ID) + ")" } class={ nameClass }>{ u.name() }</button>
 							<span class={ "block font-mono", small }>{ u.Username + ui.When(u.Email != "", " · "+u.Email, "") }</span>
 							<span class="mt-1 flex flex-wrap gap-1">
@@ -158,9 +151,16 @@ templ userTable(p *users) {
 							</span>
 							<span class={ "mt-1 block md:hidden", small }>{ u.OUPath }</span>
 						</td>
-						<td class="hidden px-4 py-3 align-top text-gray-700 md:table-cell dark:text-gray-300">{ u.OUPath }</td>
-						<td class="hidden whitespace-nowrap px-4 py-3 align-top tabular-nums text-gray-700 lg:table-cell dark:text-gray-300">{ modules.When(u.LastLogon) }</td>
-						<td class="px-4 py-3 align-top">
+						<td data-label="Organisationseinheit" class="hidden md:table-cell">{ u.OUPath }</td>
+						<td data-label="Letzte Anmeldung" class="hidden whitespace-nowrap tabular-nums lg:table-cell">{ modules.When(u.LastLogon) }</td>
+						<td data-label="Aktiv">
+							if u.Builtin && u.admin() {
+								@ui.Tag("immer", "", ui.A{"data-pk-tip": "Der Administrator lässt sich nicht deaktivieren"})
+							} else {
+								@ui.Switch(u.Enabled, u.Username+" aktiv", "", ui.A{"wire:click": fmt.Sprintf("toggle(%s, %t)", ui.JS(u.ID), u.Enabled)})
+							}
+						</td>
+						<td class="pk-table__act">
 							@userButtons(&u)
 						</td>
 					</tr>
@@ -183,13 +183,13 @@ templ userTags(u *user, now time.Time) {
 	}
 	if u.ExpiresAt > 0 {
 		if u.ExpiresAt < now.UnixMilli() {
-			@ui.Tag("Abgelaufen", "amber", nil)
+			@ui.Tag("Abgelaufen", "red", nil)
 		} else {
-			@ui.Tag("Läuft ab "+format.Date(time.UnixMilli(u.ExpiresAt)), "gray", nil)
+			@ui.Tag("Läuft ab "+format.Date(time.UnixMilli(u.ExpiresAt)), "", nil)
 		}
 	}
 	if u.MustChange {
-		@ui.Tag("Kennwort ändern", "blue", nil)
+		@ui.Tag("Kennwort ändern", "", nil)
 	}
 }
 

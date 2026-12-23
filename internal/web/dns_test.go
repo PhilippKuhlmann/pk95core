@@ -206,7 +206,7 @@ func TestDnsUpstreamWithoutQueriesIsNoFailure(t *testing.T) {
 	w := dnsPages(t)
 	w.page("dns", "overview").hides("quic://dns.adguard-dns.com")
 	p := w.page("dns", "settings")
-	if !regexp.MustCompile(`bg-gray-400[^>]*></span>\s*<span[^>]*>quic://dns\.adguard`).MatchString(p.html) {
+	if !regexp.MustCompile(`bg-faint[^>]*></span>\s*<span[^>]*>quic://dns\.adguard`).MatchString(p.html) {
 		t.Error("ein nie gefragter Upstream ist nicht grau")
 	}
 }
@@ -231,7 +231,7 @@ func TestDnsOverviewFigures(t *testing.T) {
 	p := w.page("dns", "overview")
 	p.shows("15,6 % aller Anfragen · 40 × Dienste", "SafeSearch", "12", "auf sichere Suche umgeleitet", "Beantwortet")
 	p.hides("Umgeschrieben", "Eigene Antworten", "Vom Upstream")
-	p.lacks("fill-emerald-400")
+	p.lacks("fill-green")
 	p.has("Anfragen, davon 80 blockiert")
 
 	w.stats["totals"].(step)["local"] = 7
@@ -240,7 +240,7 @@ func TestDnsOverviewFigures(t *testing.T) {
 	}
 	p = w.page("dns", "overview")
 	p.shows("Eigene Antworten", "19", "7 DNS-Einträge · 12 SafeSearch", "Vom Upstream", "Aus dem Cache", "Blockiert")
-	p.has("fill-emerald-400", "davon 300 aus dem Cache, 80 blockiert")
+	p.has("fill-green", "davon 300 aus dem Cache, 80 blockiert")
 
 	w.stats["totals"].(step)["queries"] = 0
 	w.page("dns", "overview").shows("In diesem Zeitraum gab es keine Anfragen.")

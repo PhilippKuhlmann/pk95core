@@ -641,7 +641,7 @@ func TestAppDetails(t *testing.T) {
 	p.hides("server listening")
 	p.has(`width="28"`)
 	p.call("toggleLogs").shows("server listening on :8080", "Entfernen")
-	p.has("text-rose-300")
+	p.has("bg-console")
 	b.open("/apps/uptime?logs=1", "app").shows("server listening on :8080")
 
 	p.set("updatePolicy", "minor").notice("success", "Update-Regel gespeichert.")

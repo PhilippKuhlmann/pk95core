@@ -28,7 +28,7 @@ templ streamsView(p *streams) {
 			}
 		} else if p.failed == nil {
 			@nothingYet("Noch keine Streams") {
-				<p class="mx-auto mt-2 max-w-xl text-sm text-gray-500 dark:text-gray-400">Ein Stream leitet einen TCP- oder UDP-Port an einen anderen Rechner weiter, zum Beispiel für einen Spieleserver oder SSH. Anders als ein Host funktioniert das ohne Domain und ohne Zertifikat.</p>
+				<p class="mx-auto mt-2 max-w-xl text-sm text-muted">Ein Stream leitet einen TCP- oder UDP-Port an einen anderen Rechner weiter, zum Beispiel für einen Spieleserver oder SSH. Anders als ein Host funktioniert das ohne Domain und ohne Zertifikat.</p>
 				if p.Editing == "" {
 					@ui.Button(ui.B{Type: "button", Class: "mt-4", Label: "Stream hinzufügen", Attrs: ui.A{"wire:click": "create"}})
 				}
@@ -74,27 +74,27 @@ templ portField(model, id, label string) {
 
 templ streamTable(p *streams) {
 	@ui.Panel(ui.P{Flat: true, Class: wide, Attrs: ui.A{"wire:key": "streams"}}) {
-		<table class="w-full text-left text-sm">
-			<thead class={ tableHead }>
+		<table class="pk-table pk-table--stack">
+			<thead>
 				<tr>
-					<th class="px-4 py-3">Aktiv</th>
-					<th class="px-4 py-3">Name</th>
-					<th class="px-4 py-3">Port</th>
-					<th class="px-4 py-3">Ziel</th>
-					<th class="px-4 py-3">Zugriff</th>
-					<th class="px-4 py-3">Status</th>
-					<th class="px-4 py-3">Verbindungen</th>
-					<th class="px-4 py-3 text-right">Daten</th>
-					<th class="px-4 py-3"></th>
+					<th>Name</th>
+					<th>Port</th>
+					<th>Ziel</th>
+					<th>Zugriff</th>
+					<th>Status</th>
+					<th>Verbindungen</th>
+					<th class="pk-table__num max-2xl:hidden">Daten</th>
+					<th>Aktiv</th>
+					<th></th>
 				</tr>
 			</thead>
-			<tbody class={ tableRows }>
+			<tbody>
 				for _, s := range p.answer.Streams {
 					@streamRow(&s)
 				}
 			</tbody>
 		</table>
-		<p class="border-t border-gray-100 px-4 py-3 text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
+		<p class="border-t border-line-soft px-4 py-3 text-xs text-muted">
 			Damit ein Stream aus dem Internet erreichbar ist, muss dein Router den Port an { p.server } weiterleiten. Die Zähler beginnen nach jedem Neustart des Dienstes bei null. IP-Sperren und Länderregeln gelten auch hier.
 		</p>
 	}
@@ -103,21 +103,18 @@ templ streamTable(p *streams) {
 templ streamRow(s *stream) {
 	{{ n := s.counters() }}
 	<tr wire:key={ "stream-" + number(s.ID) } class={ templ.KV("opacity-60", !s.Enabled) }>
-		<td class="px-4 py-3 align-top">
-			@ui.Switch(s.Enabled, s.Name+" aktiv", "", ui.A{"wire:click": "toggle(" + number(s.ID) + ")"})
-		</td>
-		<td class="px-4 py-3 align-top">
-			<div class="font-medium text-gray-900 dark:text-gray-100">{ s.Name }</div>
+		<td>
+			<div class="font-medium text-ink">{ s.Name }</div>
 			if s.Notes != "" {
-				<div class="text-xs text-gray-500">{ s.Notes }</div>
+				<div class="text-xs text-muted">{ s.Notes }</div>
 			}
 		</td>
-		<td class="whitespace-nowrap px-4 py-3 align-top">{ number(s.Port) } { ui.LabelOf(protocols, s.Protocol) }</td>
-		<td class="whitespace-nowrap px-4 py-3 align-top font-mono text-xs">{ s.target() }</td>
-		<td class="px-4 py-3 align-top text-xs">{ s.access() }</td>
-		<td class="px-4 py-3 align-top">
+		<td data-label="Port" class="whitespace-nowrap">{ number(s.Port) } { ui.LabelOf(protocols, s.Protocol) }</td>
+		<td data-label="Ziel" class="whitespace-nowrap pk-mono text-xs">{ s.target() }</td>
+		<td data-label="Zugriff" class="text-xs">{ s.access() }</td>
+		<td data-label="Status">
 			if !s.Enabled {
-				<span class="text-gray-500 dark:text-gray-400">Deaktiviert</span>
+				<span class="text-muted">Deaktiviert</span>
 			} else if s.Status == nil {
 				@status("warn", "animate-pulse", "Wird gestartet")
 			} else if n.failure() != "" {
@@ -126,17 +123,20 @@ templ streamRow(s *stream) {
 				@status("good", "", "Läuft")
 			}
 		</td>
-		<td class="whitespace-nowrap px-4 py-3 align-top text-xs">
+		<td data-label="Verbindungen" class="whitespace-nowrap text-xs">
 			<div>{ format.Count(n.Active) } offen, { format.Count(n.Total) } gesamt</div>
-			<div class="text-gray-500">{ format.Count(n.Denied) } abgewiesen</div>
+			<div class="text-muted">{ format.Count(n.Denied) } abgewiesen</div>
 		</td>
-		<td class="whitespace-nowrap px-4 py-3 text-right align-top text-xs tabular-nums" data-tip="Vom Besucher zum Ziel und zurück, seit dem letzten Start des Dienstes">
+		<td data-label="Daten" class="pk-table__num whitespace-nowrap text-xs tabular-nums sm:max-2xl:hidden" data-pk-tip="Vom Besucher zum Ziel und zurück, seit dem letzten Start des Dienstes">
 			<div>↑ { format.Traffic(n.In) }</div>
 			<div>↓ { format.Traffic(n.Out) }</div>
 		</td>
-		<td class="px-4 py-3 align-top">
+		<td data-label="Aktiv">
+			@ui.Switch(s.Enabled, s.Name+" aktiv", "", ui.A{"wire:click": "toggle(" + number(s.ID) + ")"})
+		</td>
+		<td class="pk-table__act">
 			<div class="flex justify-end gap-1">
-				@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Label: "Bearbeiten", Attrs: ui.A{"wire:click": "edit(" + number(s.ID) + ")"}})
+				@ui.IconButton(ui.IB{Title: "Bearbeiten", Icon: "pencil", Attrs: ui.A{"wire:click": "edit(" + number(s.ID) + ")"}})
 				@deleteButton(s.Name+" löschen", ui.Q{Title: "Stream löschen?", Button: "Löschen", OK: "$wire.delete(" + number(s.ID) + ")",
 					Text: s.Name + " auf Port " + number(s.Port) + " wird geschlossen, laufende Verbindungen werden getrennt."})
 			</div>
@@ -154,41 +154,39 @@ templ status(tone, class, text string) {
 
 // deleteButton asks first. The label names for screen readers what goes.
 templ deleteButton(label string, q ui.Q) {
-	@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Attrs: ui.With(ui.Ask(q), ui.A{"aria-label": label})}) {
-		@ui.Icon(ui.I{Name: "trash", Class: "h-4 w-4"})
-	}
+	@ui.IconButton(ui.IB{Title: label, Icon: "trash", Tone: "red", Attrs: ui.Ask(q)})
 }
 
 templ connections(list []connection) {
 	@ui.Panel(ui.P{Class: wide, Attrs: ui.A{"wire:key": "recent"}}) {
 		<div class={ modules.Title }>Letzte Verbindungen</div>
-		<table class="mt-3 w-full text-left text-xs">
-			<thead class="text-gray-500">
+		<table class="pk-table pk-table--stack mt-3">
+			<thead>
 				<tr>
-					<th class="py-1 pr-3">Ende</th>
-					<th class="py-1 pr-3">Stream</th>
-					<th class="py-1 pr-3">Adresse</th>
-					<th class="py-1 pr-3">Ergebnis</th>
-					<th class="py-1 pr-3 text-right">Dauer</th>
-					<th class="py-1 text-right">Daten</th>
+					<th>Ende</th>
+					<th>Stream</th>
+					<th>Adresse</th>
+					<th>Ergebnis</th>
+					<th class="pk-table__num">Dauer</th>
+					<th class="pk-table__num">Daten</th>
 				</tr>
 			</thead>
-			<tbody class={ tableRows }>
+			<tbody>
 				for _, e := range list {
 					<tr>
-						<td class="whitespace-nowrap py-1.5 pr-3 tabular-nums">{ stamp(e.At) }</td>
-						<td class="py-1.5 pr-3">{ e.Name } ({ strings.ToUpper(e.Protocol) })</td>
-						<td class="whitespace-nowrap py-1.5 pr-3 font-mono"><span data-tip={ country.Name(e.Country) }>{ country.Flag(e.Country) }</span> { e.IP }</td>
+						<td class="whitespace-nowrap tabular-nums">{ stamp(e.At) }</td>
+						<td data-label="Stream">{ e.Name } ({ strings.ToUpper(e.Protocol) })</td>
+						<td data-label="Adresse" class="pk-mono"><span data-pk-tip={ country.Name(e.Country) }>{ country.Flag(e.Country) }</span> { e.IP }</td>
 						if e.Denied != "" {
-							<td class="py-1.5 pr-3">
+							<td data-label="Ergebnis">
 								@status("bad", "", "Abgewiesen: "+e.Denied)
 							</td>
-							<td class="py-1.5 pr-3 text-right tabular-nums">–</td>
-							<td class="whitespace-nowrap py-1.5 text-right tabular-nums">–</td>
+							<td data-label="Dauer" class="pk-table__num">–</td>
+							<td data-label="Daten" class="pk-table__num whitespace-nowrap">–</td>
 						} else {
-							<td class="py-1.5 pr-3">Verbunden</td>
-							<td class="py-1.5 pr-3 text-right tabular-nums">{ format.Count(e.Seconds) } s</td>
-							<td class="whitespace-nowrap py-1.5 text-right tabular-nums">↑ { format.Traffic(e.In) } ↓ { format.Traffic(e.Out) }</td>
+							<td data-label="Ergebnis">Verbunden</td>
+							<td data-label="Dauer" class="pk-table__num">{ format.Count(e.Seconds) } s</td>
+							<td data-label="Daten" class="pk-table__num whitespace-nowrap">↑ { format.Traffic(e.In) } ↓ { format.Traffic(e.Out) }</td>
 						}
 					</tr>
 				}

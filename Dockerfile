@@ -8,7 +8,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY resources/css resources/css
 COPY resources/js resources/js
-COPY ui-kit/src ui-kit/src
+COPY public/pk95 public/pk95
 COPY internal internal
 COPY vite.config.js .gitignore ./
 RUN npm run build

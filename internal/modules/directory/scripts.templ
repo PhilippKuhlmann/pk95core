@@ -42,26 +42,26 @@ templ scriptModal(p *logonScripts) {
 
 templ scriptTable(p *logonScripts) {
 	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto", Attrs: ui.A{"wire:key": "scripts"}}) {
-		<table class={ tableClass } data-scripts>
-			<thead class={ headClass }>
+		<table class="pk-table pk-table--stack" data-scripts>
+			<thead>
 				<tr>
-					<th class="px-4 py-3">Datei</th>
-					<th class="px-4 py-3 text-right">Größe</th>
-					<th class="hidden px-4 py-3 sm:table-cell">Geändert</th>
-					<th class="px-4 py-3"><span class="sr-only">Aktionen</span></th>
+					<th>Datei</th>
+					<th class="pk-table__num">Größe</th>
+					<th class="hidden sm:table-cell">Geändert</th>
+					<th><span class="sr-only">Aktionen</span></th>
 				</tr>
 			</thead>
-			<tbody class={ rowsClass }>
+			<tbody>
 				for _, s := range p.items {
 					{{ name := ui.JS(s.Name) }}
 					<tr wire:key={ "script-" + s.Name }>
-						<td class="px-4 py-3 align-top">
+						<td>
 							<button type="button" wire:click={ "edit(" + name + ")" } class={ "text-left font-mono", modules.Inline }>{ s.Name }</button>
 							<span class={ "block font-mono", small }>{ p.share + `\` + s.Name }</span>
 						</td>
-						<td class="whitespace-nowrap px-4 py-3 text-right align-top tabular-nums">{ format.Bytes(float64(s.Size)) }</td>
-						<td class="hidden whitespace-nowrap px-4 py-3 align-top tabular-nums text-gray-700 sm:table-cell dark:text-gray-300">{ modules.When(s.ChangedAt) }</td>
-						<td class="px-4 py-3 align-top">
+						<td data-label="Größe" class="pk-table__num whitespace-nowrap tabular-nums">{ format.Bytes(float64(s.Size)) }</td>
+						<td data-label="Geändert" class="hidden whitespace-nowrap tabular-nums sm:table-cell">{ modules.When(s.ChangedAt) }</td>
+						<td class="pk-table__act">
 							<div class="flex justify-end gap-1">
 								@ui.IconButton(ui.IB{Title: "Bearbeiten", Icon: "pencil", Tone: "gray", Attrs: ui.A{"wire:click": "edit(" + name + ")"}})
 								@ui.IconButton(ui.IB{Title: s.Name + " löschen", Icon: "trash", Tone: "red", Attrs: ui.Ask(ui.Q{Title: "Skript löschen?", Button: "Löschen", OK: "$wire.delete(" + name + ")",

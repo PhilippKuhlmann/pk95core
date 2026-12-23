@@ -92,11 +92,11 @@ type tested struct {
 }
 
 var (
-	sourceStates = modules.States{"ok": {"Erreichbar", "green"}, "pending": {"Wartet auf Antwort", "blue"}, "unreachable": {"Nicht erreichbar", "rose"},
-		"nts_failed": {"NTS fehlgeschlagen", "rose"}, "disabled": {"Ausgeschaltet", "gray"}}
+	sourceStates = modules.States{"ok": {"Erreichbar", "green"}, "pending": {"Wartet auf Antwort", "blue"}, "unreachable": {"Nicht erreichbar", "red"},
+		"nts_failed": {"NTS fehlgeschlagen", "red"}, "disabled": {"Ausgeschaltet", "gray"}}
 
-	selectStates = modules.States{"selected": {"Ausgewählt", "green"}, "candidate": {"Kandidat", "blue"}, "outlier": {"Ausreißer", "amber"},
-		"falseticker": {"Falschläufer", "rose"}, "unusable": {"Unbrauchbar", "gray"}, "unreachable": {"Nicht erreichbar", "rose"}}
+	selectStates = modules.States{"selected": {"Ausgewählt", "green"}, "candidate": {"Kandidat", "blue"}, "outlier": {"Ausreißer", "yellow"},
+		"falseticker": {"Falschläufer", "red"}, "unusable": {"Unbrauchbar", "gray"}, "unreachable": {"Nicht erreichbar", "red"}}
 
 	kinds     = []ui.Option{{Value: "preset", Label: "Vorlage"}, {Value: "pool", Label: "Pool"}, {Value: "server", Label: "Server"}}
 	longKinds = []ui.Option{{Value: "preset", Label: "Vorlage (bekannte öffentliche Zeitserver)"}, {Value: "pool", Label: "Pool (ein Name, mehrere wechselnde Server)"},

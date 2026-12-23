@@ -149,11 +149,11 @@ func serverView(p *server) templ.Component {
 }
 
 const (
-	good = "text-green-700 dark:text-green-300"
-	bad  = "text-rose-700 dark:text-rose-300"
-	warn = "text-amber-800 dark:text-amber-300"
-	tiny = "text-xs text-gray-500 dark:text-gray-400"
-	dark = "text-gray-900 dark:text-gray-100"
+	good = "text-green-text"
+	bad  = "text-red-text"
+	warn = "text-yellow-text"
+	tiny = "text-xs text-muted"
+	dark = "text-ink"
 )
 
 // ---- assistant ---------------------------------------------------------------------------------
@@ -194,7 +194,7 @@ func assistant(p *server) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var6 = []any{"text-lg font-CoconPro", dark}
+				var templ_7745c5c3_Var6 = []any{"text-lg font-semibold", dark}
 				templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var6...)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -272,7 +272,7 @@ func assistant(p *server) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			} else if p.setup.State == "joining" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<div class=\"mt-4 flex items-center gap-2 text-sm text-cerulean-700 dark:text-cerulean-300\" data-setup-running wire:key=\"running\"><span class=\"h-2 w-2 animate-pulse rounded-full bg-cerulean-500\"></span> Der Dateiserver tritt der Domäne bei (etwa 10 bis 30 Sekunden) …</div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<div class=\"mt-4 flex items-center gap-2 text-sm text-blue-text\" data-setup-running wire:key=\"running\"><span class=\"h-2 w-2 animate-pulse rounded-full bg-blue\"></span> Der Dateiserver tritt der Domäne bei (etwa 10 bis 30 Sekunden) …</div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -338,14 +338,14 @@ func assistant(p *server) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, " wire:key=\"log\"><summary class=\"cursor-pointer text-sm text-cerulean-700 dark:text-cerulean-300\">Protokoll der Einrichtung</summary><pre class=\"mt-2 max-h-72 overflow-auto rounded-lg bg-gray-900 p-3 text-xs text-gray-100\" data-setup-log>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, " wire:key=\"log\"><summary class=\"cursor-pointer text-sm text-blue-text\">Protokoll der Einrichtung</summary><pre class=\"mt-2 max-h-72 overflow-auto rounded-lg bg-console p-3 text-xs text-console-ink\" data-setup-log>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var12 string
 				templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.JoinStringErrs(strings.Join(p.setup.Log, "\n"))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/fileserver/server.templ`, Line: 82, Col: 142}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/fileserver/server.templ`, Line: 82, Col: 144}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var12))
 				if templ_7745c5c3_Err != nil {
@@ -518,7 +518,7 @@ func folder(s *setupState) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "<div class=\"mt-4 rounded-lg border border-gray-200 p-3 text-sm dark:border-gray-700\" data-storage-check wire:key=\"folder\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "<div class=\"mt-4 rounded-lg border border-line p-3 text-sm\" data-storage-check wire:key=\"folder\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -558,20 +558,20 @@ func folder(s *setupState) templ.Component {
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, ">Datenordner <span class=\"font-mono text-gray-600 dark:text-gray-300\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, ">Datenordner <span class=\"font-mono text-ink-2\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var22 string
 		templ_7745c5c3_Var22, templ_7745c5c3_Err = templ.JoinStringErrs(cmp.Or(s.Storage.Path, "/srv/files"))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/fileserver/server.templ`, Line: 132, Col: 98}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/fileserver/server.templ`, Line: 132, Col: 76}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var22))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "</span></div><div class=\"mt-1 flex flex-wrap gap-x-4 gap-y-1 text-gray-700 dark:text-gray-300\"><span>Dateisystem <span class=\"font-mono\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "</span></div><div class=\"mt-1 flex flex-wrap gap-x-4 gap-y-1 text-ink-2\"><span>Dateisystem <span class=\"font-mono\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1517,21 +1517,21 @@ func resetAccount(p *server) templ.Component {
 func segment(key, tone string) string {
 	switch key {
 	case "shares":
-		return "bg-cerulean-500"
+		return "bg-blue"
 	case "snapshots":
-		return "bg-violet-500"
+		return "bg-muted"
 	case "recycle":
-		return "bg-amber-400"
+		return "bg-yellow"
 	case "other":
-		return "bg-gray-400 dark:bg-gray-500"
+		return "bg-faint"
 	}
 	switch tone {
 	case "warn":
-		return "bg-amber-200 dark:bg-amber-900/60"
+		return "bg-yellow-line"
 	case "bad":
-		return "bg-rose-200 dark:bg-rose-900/60"
+		return "bg-red-line"
 	}
-	return "bg-gray-100 dark:bg-gray-700"
+	return "bg-gray-bg"
 }
 
 func storage(d *dashboard, limits *serverSettings) templ.Component {
@@ -1616,7 +1616,7 @@ func storage(d *dashboard, limits *serverSettings) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var69 = []any{"text-sm", map[string]string{"ok": "text-gray-700 dark:text-gray-300", "warn": warn, "bad": bad}[tone]}
+				var templ_7745c5c3_Var69 = []any{"text-sm", map[string]string{"ok": "text-ink-2", "warn": warn, "bad": bad}[tone]}
 				templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var69...)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -1651,7 +1651,7 @@ func storage(d *dashboard, limits *serverSettings) templ.Component {
 			var templ_7745c5c3_Var71 string
 			templ_7745c5c3_Var71, templ_7745c5c3_Err = templ.JoinStringErrs(format.Size(d.Storage.Free))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/fileserver/server.templ`, Line: 288, Col: 168}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/fileserver/server.templ`, Line: 288, Col: 146}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var71))
 			if templ_7745c5c3_Err != nil {
@@ -1664,7 +1664,7 @@ func storage(d *dashboard, limits *serverSettings) templ.Component {
 			var templ_7745c5c3_Var72 string
 			templ_7745c5c3_Var72, templ_7745c5c3_Err = templ.JoinStringErrs(format.Size(d.Storage.Total))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/fileserver/server.templ`, Line: 288, Col: 210}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/fileserver/server.templ`, Line: 288, Col: 188}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var72))
 			if templ_7745c5c3_Err != nil {
@@ -1677,20 +1677,20 @@ func storage(d *dashboard, limits *serverSettings) templ.Component {
 			var templ_7745c5c3_Var73 string
 			templ_7745c5c3_Var73, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprint(free))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/fileserver/server.templ`, Line: 288, Col: 232}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/fileserver/server.templ`, Line: 288, Col: 210}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var73))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 106, " %)</div></div><div class=\"mt-3 flex h-4 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700\" role=\"img\" data-storage-bar data-tone=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 106, " %)</div></div><div class=\"mt-3 flex h-4 w-full overflow-hidden rounded-full bg-track\" role=\"img\" data-storage-bar data-tone=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var74 string
 			templ_7745c5c3_Var74, templ_7745c5c3_Err = templruntime.NewAttributeExpression(tone).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/fileserver/server.templ`, Line: 290, Col: 138}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/fileserver/server.templ`, Line: 290, Col: 118}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var74)
 			if templ_7745c5c3_Err != nil {
@@ -1703,7 +1703,7 @@ func storage(d *dashboard, limits *serverSettings) templ.Component {
 			var templ_7745c5c3_Var75 string
 			templ_7745c5c3_Var75, templ_7745c5c3_Err = templruntime.NewAttributeExpression(describe(parts)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/fileserver/server.templ`, Line: 290, Col: 169}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/fileserver/server.templ`, Line: 290, Col: 149}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var75)
 			if templ_7745c5c3_Err != nil {
@@ -1750,14 +1750,14 @@ func storage(d *dashboard, limits *serverSettings) templ.Component {
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 111, "\" data-tip=\"")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 111, "\" data-pk-tip=\"")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
 						var templ_7745c5c3_Var79 string
 						templ_7745c5c3_Var79, templ_7745c5c3_Err = templruntime.NewAttributeExpression(s.Label + ": " + format.Size(s.Bytes)).Resolve(ctx)
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/fileserver/server.templ`, Line: 293, Col: 150}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/fileserver/server.templ`, Line: 293, Col: 153}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var79)
 						if templ_7745c5c3_Err != nil {
@@ -1783,7 +1783,7 @@ func storage(d *dashboard, limits *serverSettings) templ.Component {
 					}
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 114, "</div><ul class=\"mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600 dark:text-gray-300\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 114, "</div><ul class=\"mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1917,7 +1917,7 @@ func storage(d *dashboard, limits *serverSettings) templ.Component {
 	})
 }
 
-const tileClass = "rounded-xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-700 dark:bg-gray-800"
+const tileClass = "rounded-xl border border-line bg-panel p-4 shadow-xs"
 
 func tiles(p *server, d *dashboard) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -2041,7 +2041,7 @@ func tiles(p *server, d *dashboard) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var91 = []any{"text-xl font-DINPro-bold", dark}
+			var templ_7745c5c3_Var91 = []any{"text-xl font-bold", dark}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var91...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -2076,7 +2076,7 @@ func tiles(p *server, d *dashboard) templ.Component {
 		var templ_7745c5c3_Var93 string
 		templ_7745c5c3_Var93, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprint(s.Count))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/fileserver/server.templ`, Line: 323, Col: 72}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/fileserver/server.templ`, Line: 323, Col: 65}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var93))
 		if templ_7745c5c3_Err != nil {
@@ -2257,7 +2257,7 @@ func tile(href, label string, n int) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var102 = []any{tileClass, "hover:border-cerulean-300"}
+			var templ_7745c5c3_Var102 = []any{tileClass, "hover:border-blue-line"}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var102...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -2350,7 +2350,7 @@ func tile(href, label string, n int) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var107 = []any{"text-xl font-DINPro-bold", dark}
+			var templ_7745c5c3_Var107 = []any{"text-xl font-bold", dark}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var107...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -2385,7 +2385,7 @@ func tile(href, label string, n int) templ.Component {
 		var templ_7745c5c3_Var109 string
 		templ_7745c5c3_Var109, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprint(n))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/fileserver/server.templ`, Line: 344, Col: 65}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/fileserver/server.templ`, Line: 344, Col: 58}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var109))
 		if templ_7745c5c3_Err != nil {
@@ -2666,14 +2666,14 @@ func services(p *server, s *status) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if s.Trust.Message != "" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 176, " data-tip=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 176, " data-pk-tip=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var122 string
 				templ_7745c5c3_Var122, templ_7745c5c3_Err = templruntime.NewAttributeExpression(s.Trust.Message).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/fileserver/server.templ`, Line: 382, Col: 31}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/fileserver/server.templ`, Line: 382, Col: 34}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var122)
 				if templ_7745c5c3_Err != nil {
@@ -2935,7 +2935,7 @@ func services(p *server, s *status) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if me := p.identity(); me != nil {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 198, "<table class=\"mt-3 w-full text-sm\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 198, "<dl class=\"pk-kv mt-3\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -2951,7 +2951,7 @@ func services(p *server, s *status) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 199, "</table>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 199, "</dl>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -3082,7 +3082,7 @@ func dot(ok bool) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var142 = []any{"h-2 w-2 rounded-full", ui.When(ok, "bg-green-500", "bg-rose-500")}
+			var templ_7745c5c3_Var142 = []any{"h-2 w-2 shrink-0 rounded-full", ui.When(ok, "bg-green", "bg-red")}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var142...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

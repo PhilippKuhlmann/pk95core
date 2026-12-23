@@ -122,11 +122,11 @@ templ logTable(p *accessLog) {
 	{{ all, first, second := p.shown() }}
 	// from md on the panel scrolls when the columns do not fit; below md the rest is in a second line
 	@ui.Panel(ui.P{Flat: true, Class: "m-3 md:overflow-x-auto"}) {
-		<table class="w-full text-left text-xs" data-log-table>
-			<thead class="border-b border-gray-200 uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:text-gray-400">
+		<table class="pk-table pk-table--stack" data-log-table>
+			<thead>
 				<tr>
 					for _, c := range all {
-						<th class={ "px-3 py-2 whitespace-nowrap", templ.KV("text-right", toTheRight(c.Key)), templ.KV("max-md:hidden", !slices.Contains(first, c)) } data-col={ c.Key }>{ c.Label }</th>
+						<th class={ templ.KV("text-right", toTheRight(c.Key)), templ.KV("max-md:hidden", !slices.Contains(first, c)) } data-col={ c.Key }>{ c.Label }</th>
 					}
 				</tr>
 			</thead>
@@ -143,13 +143,13 @@ templ logTable(p *accessLog) {
 						aria-expanded={ strconv.FormatBool(open) }
 						x-on:keydown.enter.prevent={ "$wire." + toggle }
 						x-on:keydown.space.prevent={ "$wire." + toggle }
-						class={ "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50", templ.KV("bg-cerulean-50/60 dark:bg-cerulean-900/20", isNew), "border-t border-gray-100 dark:border-gray-700" }
+						class={ "cursor-pointer hover:bg-hover", templ.KV("bg-blue-soft", isNew), "border-t border-line-soft" }
 					>
 						for _, c := range all {
-							<td
-								class={ cellLook(c.Key, r), templ.KV("max-md:hidden", !slices.Contains(first, c)) }
+							<td class={ cellLook(c.Key, r), templ.KV("max-md:hidden", !slices.Contains(first, c)) }
+							
 								if whole, ok := r.whole(c.Key); ok {
-									data-tip={ whole }
+									data-pk-tip={ whole }
 								}
 							>
 								@logCell(p, r, c.Key)
@@ -157,19 +157,19 @@ templ logTable(p *accessLog) {
 						}
 					</tr>
 					if len(second) > 0 {
-						<tr wire:key={ fmt.Sprint("req-m-", r.ID) } wire:click={ toggle } class={ "cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50", templ.KV("bg-cerulean-50/60 dark:bg-cerulean-900/20", isNew), "md:hidden" } data-second-line>
-							<td colspan={ strconv.Itoa(len(first)) } class="px-3 pb-1.5 pt-0">
-								<div class="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-gray-600 dark:text-gray-300">
+						<tr wire:key={ fmt.Sprint("req-m-", r.ID) } wire:click={ toggle } class={ "cursor-pointer hover:bg-hover", templ.KV("bg-blue-soft", isNew), "md:hidden" } data-second-line>
+							<td colspan={ strconv.Itoa(len(first)) }>
+								<div class="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-ink-2">
 									for _, c := range second {
-										<span class="min-w-0 max-w-full break-all"><span class="text-gray-400 dark:text-gray-500">{ c.Label }</span> { p.below(r, c.Key) }</span>
+										<span class="min-w-0 max-w-full break-all"><span class="text-faint">{ c.Label }</span> { p.below(r, c.Key) }</span>
 									}
 								</div>
 							</td>
 						</tr>
 					}
 					if open {
-						<tr wire:key={ fmt.Sprint("req-d-", r.ID) } class="bg-gray-50 dark:bg-gray-900/40">
-							<td colspan={ strconv.Itoa(len(all)) } class="px-3 py-3">
+						<tr wire:key={ fmt.Sprint("req-d-", r.ID) } class="bg-panel-2">
+							<td colspan={ strconv.Itoa(len(all)) }>
 								@logDetails(p, r)
 							</td>
 						</tr>
@@ -178,7 +178,7 @@ templ logTable(p *accessLog) {
 			</tbody>
 		</table>
 		if int64(len(p.rows)) >= p.Limit && p.Limit < logMost {
-			<div class="border-t border-gray-100 p-3 text-center dark:border-gray-700">
+			<div class="border-t border-line-soft p-3 text-center">
 				@ui.Button(ui.B{Label: "Ältere laden", Type: "button", Size: "sm", Color: "gray", Loading: "older", Attrs: ui.A{"wire:click": "older"}})
 			</div>
 		}
@@ -188,25 +188,25 @@ templ logTable(p *accessLog) {
 templ logCell(p *accessLog, r request, key string) {
 	switch key {
 		case "ip":
-			<span data-tip={ ui.When(r.Country == "", "", country.Name(r.Country)) }>
+			<span data-pk-tip={ ui.When(r.Country == "", "", country.Name(r.Country)) }>
 				{ r.text(key) }
 				if r.Country != "" && r.Country != "LAN" && !slices.Contains(p.Columns, "country") {
-					<span class="text-gray-500 dark:text-gray-400">{ r.Country }</span>
+					<span class="text-muted">{ r.Country }</span>
 				}
 			</span>
 		case "client":
 			<span class="flex items-center gap-1">
 				<span class="truncate">{ r.Client }</span>
 				if r.Bot && !slices.Contains(p.Columns, "bot") {
-					<span class="shrink-0 rounded bg-gray-100 px-1 py-0.5 text-[10px] text-gray-600 dark:bg-gray-700 dark:text-gray-300">Bot</span>
+					<span class="pk-tag shrink-0">Bot</span>
 				}
 				if p.byClient() && r.Client != "" {
 					<button
 						type="button"
 						wire:click.stop={ "hideClient(" + ui.JS(r.Client) + ")" }
-						data-tip={ "Client „" + r.Client + "“ ausblenden" }
+						data-pk-tip={ "Client „" + r.Client + "“ ausblenden" }
 						aria-label={ "Client " + r.Client + " ausblenden" }
-						class="shrink-0 rounded p-0.5 text-gray-400 opacity-0 hover:bg-gray-100 hover:text-gray-700 focus:opacity-100 group-hover/client:opacity-100 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+						class="shrink-0 rounded p-0.5 text-faint opacity-0 hover:bg-hover hover:text-ink-2 focus:opacity-100 group-hover/client:opacity-100"
 					>
 						@ui.Icon(ui.I{Name: "eye-off", Class: "h-3.5 w-3.5"})
 					</button>
@@ -218,7 +218,7 @@ templ logCell(p *accessLog, r request, key string) {
 }
 
 templ logDetail(label, class, value string) {
-	<dt class="text-gray-500">{ label }</dt>
+	<dt class="text-muted">{ label }</dt>
 	<dd class={ class }>{ value }</dd>
 }
 

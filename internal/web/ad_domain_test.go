@@ -264,7 +264,7 @@ func TestADDomainWarnings(t *testing.T) {
 	p.has(`data-ntp-light="ok"`)
 	w.domain["ntp"] = step{"running": false, "available": false, "message": "NTP nicht verfügbar: Port 123/udp ist im LXC belegt."}
 	p.call("$refresh").shows("Zeitdienst (NTP) nicht verfügbar", "Port 123/udp ist im LXC belegt.", "Windows-Rechner der Domäne holen ihre Zeit", "Zeit (NTP): nicht verfügbar")
-	p.has("data-ntp-warning", `data-ntp-light="warn"`, `data-tip="NTP nicht verfügbar`)
+	p.has("data-ntp-warning", `data-ntp-light="warn"`, `data-pk-tip="NTP nicht verfügbar`)
 	w.domain["ntp"] = step{"running": false}
 	p.call("$refresh").has(`data-ntp-light="bad"`)
 	p.lacks("data-ntp-warning")
@@ -298,7 +298,7 @@ func TestADClock(t *testing.T) {
 	w.withClock("warn", "Die Uhr weicht um 2,5 s ab.", 2500)
 	p = w.open()
 	p.shows("Abweichung 2,5 s (Uhr geht vor)", "Die Uhr weicht um 2,5 s ab.")
-	p.has(`data-time-status="warn"`, `data-ntp-light="warn"`, `data-tip="Die Uhr weicht um 2,5 s ab."`)
+	p.has(`data-time-status="warn"`, `data-ntp-light="warn"`, `data-pk-tip="Die Uhr weicht um 2,5 s ab."`)
 	w.withClock("error", "Die Uhr weicht um 6 min ab, Kerberos scheitert.", -360000)
 	w.time["serving"] = step{"running": false, "available": false, "message": "Port belegt"}
 	p = w.open()

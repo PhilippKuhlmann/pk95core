@@ -66,7 +66,7 @@ func (p *screen) warns(bad bool, href, text string) {
 	p.b.t.Helper()
 	for _, row := range strings.Split(p.html, "<li>")[1:] {
 		if strings.Contains(visible(row), text) {
-			if !strings.Contains(row, `href="`+href+`"`) || strings.Contains(row, "bg-rose-500") != bad {
+			if !strings.Contains(row, `href="`+href+`"`) || strings.Contains(row, "bg-red") != bad {
 				p.b.t.Errorf("%q: falsches Ziel oder falsche Farbe: %s", text, row)
 			}
 			return
@@ -362,7 +362,7 @@ func TestActiveDirectoryTile(t *testing.T) {
 		p.warns(false, "/apps/ad/domain", "PK95 AD: "+text)
 	}
 	p.hides("Unix-IDs", "antwortet nicht:")
-	b.tile("ad").has("data-check-failed", `data-tip="Die Dienste LDAP, DNS antworten nicht."`)
+	b.tile("ad").has("data-check-failed", `data-pk-tip="Die Dienste LDAP, DNS antworten nicht."`)
 }
 
 func TestActiveDirectoryClock(t *testing.T) {
@@ -437,7 +437,7 @@ func TestDynDNSTile(t *testing.T) {
 	p := b.tile("dyndns")
 	p.shows("Einträge aktuell", "1 / 2", "Probleme", "1", "Aktualisiert (24 h)", "5 / 1 Fehler", "Letzter IP-Wechsel", "vor 2 Stunden", "IPv4", "203.0.113.10", "IPv6", "–", "Präfix",
 		"2001:db8:1234:5600::/64", "1 Konto mit abgelehnter Anmeldung")
-	p.has(`data-tip="08.11.2026, 11:00"`)
+	p.has(`data-pk-tip="08.11.2026, 11:00"`)
 	p = b.problems()
 	p.warns(true, "/apps/dyndns/entries", "PK95 DynDNS: Eintrag „nas.example.com“")
 	p.warns(true, "/apps/dyndns/accounts", "PK95 DynDNS: Konto „Beispiel“: Anmeldung abgelehnt.")

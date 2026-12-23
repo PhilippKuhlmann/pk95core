@@ -51,14 +51,14 @@ func StripOf(bars []UptimeBar, now time.Time) *Strip {
 	}
 	s := &Strip{Label: stripLabel(bars)}
 	for _, b := range bars {
-		class := "bg-gray-200 dark:bg-gray-600"
+		class := "bg-gray-bg"
 		switch {
 		case b.Down > 0:
-			class = "bg-rose-500"
+			class = "bg-red"
 		case b.Warn > 0:
-			class = "bg-amber-500"
+			class = "bg-yellow"
 		case b.Up > 0:
-			class = "bg-green-500"
+			class = "bg-green"
 		}
 		s.Bars = append(s.Bars, StripBar{class, b.tip(now)})
 	}

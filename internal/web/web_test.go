@@ -68,7 +68,7 @@ func startWith(t *testing.T, env map[string]string,
 		t.Fatal(err)
 	}
 	public := fstest.MapFS{"build/manifest.json": {Data: []byte(`{"resources/css/app.css":{"file":"a.css"},"resources/js/app.js":{"file":"a.js"}}`)},
-		"img/apps/uptime.svg": {Data: []byte(`<svg viewBox="0 0 1 1"/>`)}}
+		"pk95/logos/uptime.svg": {Data: []byte(`<svg viewBox="0 0 1 1"/>`)}}
 	d, net := &engine{}, &appNet{}
 	services, queue := connect(t, cfg, st, d, net)
 	s, err := New(cfg, st, public, services)
@@ -214,8 +214,10 @@ func TestWindowsCloseOnlyWithTheirButtons(t *testing.T) {
 		t.Errorf("das Formular schließt auf %d Wegen", n)
 	}
 	_, page := p.b.get("/apps")
-	if n := strings.Count(page, "$store.confirm.cancel()"); n != 1 {
-		t.Errorf("die Rückfrage schließt auf %d Wegen", n)
+	// the question comes from the script of the design: Esc does nothing there, and nothing listens for a click beside it
+	script, err := os.ReadFile("../../public/pk95/pk95-ui.js")
+	if err != nil || !regexp.MustCompile(`(?s)addEventListener\('cancel'.{0,120}'\.pk-dialog'\)\) event\.preventDefault\(\)`).Match(script) {
+		t.Errorf("Esc schließt die Rückfrage (%v)", err)
 	}
 	for _, html := range []string{p.html, page} {
 		for _, tag := range regexp.MustCompile(`<[^>]*keydown\.escape[^>]*>`).FindAllString(html, -1) {
@@ -441,7 +443,7 @@ func TestAddressBehindAProxy(t *testing.T) {
 
 func TestFilesAreServedButFoldersAreNot(t *testing.T) {
 	b := start(t, nil)
-	for path, want := range map[string]int{"/img/apps/uptime.svg": 200, "/img/apps/": 404, "/build/manifest.json": 200, "/up": 200, "/img/fehlt.svg": 404} {
+	for path, want := range map[string]int{"/pk95/logos/uptime.svg": 200, "/pk95/logos/": 404, "/build/manifest.json": 200, "/up": 200, "/pk95/fehlt.svg": 404} {
 		if res, _ := b.get(path); res.StatusCode != want {
 			t.Errorf("%s: %d statt %d", path, res.StatusCode, want)
 		}

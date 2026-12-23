@@ -1,11 +1,11 @@
-// Package ui holds the parts all pages share. They are the Blade components of 1.x, one function
-// each, with the same markup and classes.
+// Package ui holds the parts all pages share, drawn with the blocks of PK95 Design (public/pk95).
 package ui
 
 import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -54,7 +54,7 @@ type Env struct {
 	LivePrefix string
 	Version    string
 	Demo       bool
-	Public     fs.FS // img/apps/<id>.svg holds the logos of the apps
+	Public     fs.FS // pk95/ is the design, with the logos of the apps
 
 	IconOf func(app string) string // icon of an app without a logo
 }
@@ -87,11 +87,7 @@ func (e *Env) logo(id string, size int, class string) string {
 	if e == nil || e.Public == nil || !appID.MatchString(id) {
 		return ""
 	}
-	file := "img/apps/" + id + ".svg"
-	if id == "core" {
-		file = "img/logo.svg"
-	}
-	raw, err := fs.ReadFile(e.Public, file)
+	raw, err := fs.ReadFile(e.Public, "pk95/logos/"+id+".svg")
 	svg := strings.TrimSpace(string(raw))
 	if err != nil || !strings.HasPrefix(svg, "<svg") {
 		return ""
@@ -113,8 +109,7 @@ func (e *Env) icon(id string) string {
 // Icon attributes.
 type I struct {
 	Name, Class string
-	Stroke      string // width of the lines, 1.5 without
-	Own         bool   // Class has the size
+	Stroke      string // width of the lines, that of the place it stands in without
 	Attrs       A
 }
 
@@ -133,36 +128,33 @@ type B struct {
 }
 
 var buttonSizes = map[string]string{
-	"":      "inline-flex px-4 py-2 text-sm",
-	"sm":    "inline-flex px-3 py-1.5 text-xs",
-	"feld":  "inline-flex shrink-0 whitespace-nowrap px-3 py-2 text-sm leading-6 border border-transparent", // as high as a field
-	"blatt": "flex w-full px-4 py-2.5",                                                                      // below the form of a guest page
+	"":      "",
+	"sm":    "pk-btn--small",
+	"feld":  "shrink-0 min-h-[42px]", // as high as a field
+	"blatt": "pk-btn--wide",          // below the form of a guest page
 }
 
-var buttonColors = map[string]string{
-	"":     "bg-cerulean-600 text-white hover:bg-cerulean-700 focus:ring-cerulean-500",
-	"tint": "border border-cerulean-300 bg-white text-cerulean-700 shadow-none hover:bg-cerulean-100 focus:ring-cerulean-500 dark:bg-transparent dark:border-cerulean-700 dark:text-cerulean-300 dark:hover:bg-cerulean-900/30",
-	"red":  "bg-red-600 text-white hover:bg-red-700 focus:ring-red-500",
-	"gray": "bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 focus:ring-cerulean-500 dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-600",
-}
+// Blue is the main action of an area, "gray" every other one, "red" deletes for good.
+var buttonColors = map[string]string{"": "", "gray": "pk-btn--plain", "red": "pk-btn--red"}
 
 func (b B) class() string {
-	return cls("items-center justify-center gap-1.5 rounded-lg font-DINPro-bold shadow-xs transition-colors focus:outline-hidden focus:ring-2 focus:ring-offset-2 disabled:opacity-50 dark:focus:ring-offset-gray-800",
-		buttonSizes[b.Size], buttonColors[b.Color], b.Class)
+	return cls("pk-btn", buttonColors[b.Color], buttonSizes[b.Size], b.Class)
 }
 
-// In is an input, a select or a text area. With an error for Field it turns red.
+// In is an input or a select. With an error for Field it turns red.
 type In struct {
 	Field, Class string
 	Attrs        A
 }
 
-const (
-	inputOK     = "border-gray-300 dark:border-gray-700 focus:border-cerulean-500 focus:ring-cerulean-500"
-	inputWrong  = "border-red-500 dark:border-red-500 focus:border-red-500 focus:ring-red-500"
-	selectClass = "w-full rounded-lg border bg-white px-3 py-2 text-base shadow-xs dark:bg-gray-700 text-gray-900 dark:text-gray-100 disabled:opacity-60"
-	selectOK    = "border-gray-300 dark:border-gray-700 focus:border-cerulean-500 dark:focus:border-cerulean-500 focus:ring-cerulean-500"
-)
+// drawn says that the script of the design puts an element of its own around the field.
+func (i In) drawn() bool {
+	switch i.Attrs["type"] {
+	case "number", "date", "time":
+		return true
+	}
+	return false
+}
 
 // F is a field: label, input, help and error.
 type F struct {
@@ -173,18 +165,6 @@ type F struct {
 }
 
 var ownMargin = regexp.MustCompile(`(^|\s)m[tby]?-`)
-
-func errorClass(class string, banner bool) string {
-	look, margin := "text-xs text-red-600 dark:text-red-400", "mt-1.5"
-	if banner {
-		look = "gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
-		margin = "mb-4"
-	}
-	if ownMargin.MatchString(class) {
-		margin = ""
-	}
-	return cls("flex items-start gap-1.5", look, margin, class)
-}
 
 // H is the head of a page.
 type H struct {
@@ -208,6 +188,9 @@ type Page struct {
 	Success     string
 }
 
+// design is the address of a file of the design; the version makes a new Core load it again.
+func (p Page) design(file string) string { return "/pk95/" + file + "?v=" + url.QueryEscape(p.Version) }
+
 func (p Page) title() string {
 	if p.Title == "" {
 		return "PK95 Core"
@@ -219,53 +202,3 @@ func initials(name string) string {
 	r := []rune(name)
 	return string(r[:min(2, len(r))])
 }
-
-// bar is the top bar: Core's own or, in the UI kit, that of an app.
-type bar struct {
-	Name, Logo, Start string // Start names the page the logo leads to
-	User, Initials    string
-	Links             [][3]string // of the user menu: address, icon, text
-	Token, CSRF       string      // field of the form that signs out
-}
-
-func (p Page) bar() bar {
-	return bar{Name: "Core", Logo: "/img/logo.svg", Start: "Dashboard", User: p.User, Initials: initials(p.User), Token: "_token", CSRF: p.CSRF,
-		Links: [][3]string{{"/profile", "key", "Passwort und Passkeys"}, {"/apps", "apps", "Apps verwalten"}}}
-}
-
-type sheetOf struct{ Head, Name, Logo, Version, Foot, Picture string }
-
-// ---- drawing on the sign-in page ----------------------------------------------------------------
-
-type planBox struct {
-	x            int
-	name, detail string
-}
-
-// Names and ports are the defaults of PK95, nothing from a real installation: everybody sees this.
-var (
-	planContainers = []planBox{
-		{360, "pk95core", "Oberfläche · 8080"},
-		{590, "pk95-proxy", "Caddy · TLS"},
-		{820, "pk95-uptime", "Monitore"},
-		{1050, "pk95-proxapps", "Katalog · API"},
-	}
-	planApps = []planBox{
-		{330, "CT nextcloud", "cloud"},
-		{525, "CT immich", "fotos"},
-		{720, "CT paperless", "paperless"},
-		{915, "CT nodered", "nodered"},
-		{1110, "CT adguard", "dns"},
-	}
-	// The ways a packet takes. The durations have no common divisor on purpose, otherwise the packets
-	// would meet again at the start, and that is what the eye notices.
-	planWays = [][3]string{
-		{"M765 172 V214", "2.9s", "0s"},               // from the Internet through the router to the proxy
-		{"M765 258 V300 H690 V400", "4.3s", "1.7s"},   //
-		{"M690 470 V560 H415 V600", "6.5s", "0.6s"},   // from the proxy over the bridge to the apps
-		{"M690 470 V560 H610 V600", "5.3s", "3.9s"},   //
-		{"M920 470 V560 H805 V600", "7.1s", "2.2s"},   // Uptime checks an app
-		{"M1150 470 V560 H1000 V600", "8.3s", "4.6s"}, // ProxApps rolls out a container
-		{"M460 470 V500 H1150 V470", "9.7s", "1.1s"},  // Core talks to the apps
-	}
-)

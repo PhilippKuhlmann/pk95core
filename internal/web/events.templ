@@ -5,14 +5,14 @@ import (
 	"pk95core/internal/ui"
 )
 
-func severity(s string) (label, class string) {
+func severity(s string) (label, tone string) {
 	switch s {
 	case "critical":
-		return "Kritisch", "bg-rose-100 text-rose-800 dark:bg-rose-900 dark:text-rose-100"
+		return "Kritisch", "red"
 	case "warning":
-		return "Warnung", "bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-100"
+		return "Warnung", "yellow"
 	}
-	return "Info", "bg-cerulean-100 text-cerulean-800 dark:bg-cerulean-900 dark:text-cerulean-200"
+	return "Info", "blue"
 }
 
 templ eventsFilter(p *eventsPage) {
@@ -31,22 +31,22 @@ templ eventsView(p *eventsPage) {
 			if len(p.list) == 0 {
 				@ui.Empty("Keine Ereignisse.")
 			} else {
-				@ui.Panel(ui.P{Flat: true, Class: "m-3 divide-y divide-gray-100 dark:divide-gray-700"}) {
+				@ui.Panel(ui.P{Flat: true, Class: "m-3 divide-y divide-line-soft"}) {
 					for _, e := range p.list {
-						{{ label, class := severity(e.Severity) }}
-						<div class="flex flex-wrap items-start gap-3 px-4 py-3" wire:key={ "ev-" + id(e.ID) }>
-							<span class="w-28 shrink-0 font-mono text-xs text-gray-500 dark:text-gray-400" data-tip={ format.DateSeconds(e.Occurred) }>{ format.DayClock(e.Occurred) }</span>
-							<span class={ "inline-flex shrink-0 rounded px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide", class }>{ label }</span>
-							<div class="min-w-0 flex-1">
-								<div class="text-sm text-gray-900 dark:text-gray-100">
+						{{ label, tone := severity(e.Severity) }}
+						<div class="flex flex-wrap items-start gap-x-3 gap-y-1.5 px-4 py-3" wire:key={ "ev-" + id(e.ID) }>
+							<span class="w-28 shrink-0 font-mono text-xs text-muted" data-pk-tip={ format.DateSeconds(e.Occurred) }>{ format.DayClock(e.Occurred) }</span>
+							@ui.Tag(label, tone, nil)
+							<div class="min-w-0 flex-1 max-sm:order-last max-sm:basis-full">
+								<div class="text-sm text-ink">
 									@ui.AppLogo(p.server.env, e.App, 16, "mr-1 inline-block align-[-3px]")
-									<span class="font-DINPro-bold">{ p.nameOf(e.App) }:</span> { e.Title }
+									<span class="font-bold">{ p.nameOf(e.App) }:</span> { e.Title }
 								</div>
 								if e.Body != "" {
-									<div class="mt-0.5 whitespace-pre-line text-sm text-gray-500 dark:text-gray-400">{ e.Body }</div>
+									<div class="mt-0.5 whitespace-pre-line text-sm text-muted">{ e.Body }</div>
 								}
 							</div>
-							<span class="shrink-0 font-mono text-xs text-gray-500 dark:text-gray-400">{ e.Type }</span>
+							<span class="min-w-0 truncate font-mono text-xs text-muted max-sm:flex-1 max-sm:text-right">{ e.Type }</span>
 						</div>
 					}
 				}

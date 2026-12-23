@@ -197,7 +197,7 @@ func TestADRecords(t *testing.T) {
 	p := w.page("ad", "dns")
 	p.want("zone", "ad.example.com") // neither the system zone nor the reverse one
 	p.shows("Eintrag hinzufügen", "SOA", "System", "dynamisch", "Priorität 5", "Gewicht 10", "Port 8443")
-	p.has("nas.<wbr>ad.<wbr>example.<wbr>com", "Braucht der Domänencontroller, schreibgeschützt", `"hint":"1.234"`, strings.Repeat("x", 59)+"...) wird gelöscht.")
+	p.has("nas.<wbr>ad.<wbr>example.<wbr>com", "Braucht der Domänencontroller, schreibgeschützt", `data-hint="1.234"`, strings.Repeat("x", 59)+"...) wird gelöscht.")
 	p.times(2, "data-read-only") // SOA and the one of the domain controller
 	p.hides("Systemzone")
 
@@ -209,7 +209,7 @@ func TestADRecords(t *testing.T) {
 	p.set("zone", "_msdcs.ad.example.com").shows("Systemzone", "_msdcs.ad.example.com enthält nur Einträge, die Active Directory selbst verwaltet.")
 	p.hides("Eintrag hinzufügen")
 	p.set("zone", "1.168.192.in-addr.arpa").shows("Die Zone ist leer.")
-	p.call("create").has(`value="PTR"`)
+	p.call("create").times(2, `value="PTR"`)
 	p.call("cancel").set("zone", "fremd.example.com").want("zone", "ad.example.com")
 	w.answer("ad", step{"/api/dns/zones": list{}})
 	p.call("$refresh").hides("Eintrag hinzufügen")
@@ -227,7 +227,7 @@ func TestADRecordEdited(t *testing.T) {
 		"DELETE " + base + "/s2": refusal{403, step{"error": "Diesen Eintrag braucht der Domänencontroller."}}})
 	p := w.page("ad", "dns").call("create")
 	p.want("form.ttl", "900")
-	p.lacks(`value="PTR"`)
+	p.times(1, `value="PTR"`) // only the filter offers it
 	p.shows("Voller Hostname in der Zone, etwa nas.ad.example.com.", "Adresse", "IPv4-Adresse, etwa 192.168.1.20.")
 	p.send(step{"form.name": " drucker.ad.example.com ", "form.value": "drucker"}, call("save")).refuses("form.value")
 	p.set("form.value", "192.168.1.30").call("save").notice("success", "Eintrag angelegt.")

@@ -9,6 +9,9 @@ One Go program with the web interface built in. Central web UI that starts the P
 - Build assets: `npm run build` (Tailwind and Vite, written to `public/build` and embedded in the program, needed
   before the first `go build`)
 - Run with sample data, without Docker: `PK95_DEMO=1 go run .`
+- Look: the PK95 design in `public/pk95/` (a copy, never edit it here). Use the blocks of `internal/ui` and the `pk-`
+  classes, Tailwind only for layout and spacing, colors only by their names from `resources/css/app.css` (`bg-panel`,
+  `text-muted` …). `internal/ui/design_test.go` checks it.
 - UI language: German. Code/comments: English.
 - App contract: `docs/app-protocol.md`. Change it only together with the apps.
 - New app: `catalog/<id>.yaml`, the module in `internal/apps/modules.go`, its pages in `internal/modules/<app>/`,

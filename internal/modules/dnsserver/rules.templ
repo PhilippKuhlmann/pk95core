@@ -19,12 +19,12 @@ templ rulesView(p *rules) {
 						if len(p.Invalid) > 0 {
 							@ignoredLines(p)
 						}
-						<div class="mt-4">
+						<div class="pk-actions pk-actions--end mt-4">
 							@saveButton()
 						</div>
 					</form>
 				} else {
-					<p class="text-sm text-gray-500 dark:text-gray-400" wire:key="no-form">Die eigenen Regeln konnten nicht geladen werden. Sie lassen sich erst wieder bearbeiten, wenn PK95 DNS antwortet.</p>
+					<p class="text-sm text-muted" wire:key="no-form">Die eigenen Regeln konnten nicht geladen werden. Sie lassen sich erst wieder bearbeiten, wenn PK95 DNS antwortet.</p>
 				}
 			}
 			<div>
@@ -55,9 +55,9 @@ templ saveButton() {
 }
 
 templ ignoredLines(p *rules) {
-	<div class="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-700/60 dark:bg-amber-900/20" wire:key="invalid">
-		<div class="font-DINPro-bold text-amber-900 dark:text-amber-200">{ p.ignored() }</div>
-		<ul class="mt-1 flex flex-col gap-1 text-amber-900 dark:text-amber-100">
+	<div class="pk-note pk-note--yellow mt-3" wire:key="invalid">
+		<div class="font-bold text-yellow-text">{ p.ignored() }</div>
+		<ul class="mt-1 flex flex-col gap-1 text-yellow-text">
 			for _, bad := range p.Invalid {
 				<li><span class="font-semibold">Zeile { fmt.Sprint(bad.Line) }:</span> <code class="break-all font-mono text-xs">{ bad.Text }</code> – { bad.Error }</li>
 			}
@@ -80,12 +80,12 @@ templ checkPanel(p *rules) {
 			</div>
 		</form>
 		if r := p.Result; r != nil {
-			<div class="mt-4 rounded-lg border border-gray-200 p-3 text-sm dark:border-gray-700" wire:key="check-result">
+			<div class="mt-4 rounded-lg border border-line p-3 text-sm" wire:key="check-result">
 				<div class="flex flex-wrap items-center gap-2">
-					<span class="break-all font-mono text-gray-900 dark:text-gray-100">{ r.Name }</span>
-					<span class={ "rounded px-1.5 py-0.5 text-[11px] font-semibold", badge(r.Status) }>{ ui.When(r.Status == "ok", "Keine Regel greift", ui.LabelOf(statuses, r.Status)) }</span>
+					<span class="break-all font-mono text-ink">{ r.Name }</span>
+					<span class={ badge(r.Status) }>{ ui.When(r.Status == "ok", "Keine Regel greift", ui.LabelOf(statuses, r.Status)) }</span>
 				</div>
-				<dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-gray-900 dark:text-gray-100">
+				<dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-ink">
 					if r.ClientIP != "" {
 						@detail("Client", r.client(), false)
 					}
@@ -102,7 +102,7 @@ templ checkPanel(p *rules) {
 
 templ detail(label, value string, mono bool) {
 	if value != "" {
-		<dt class="text-gray-500 dark:text-gray-400">{ label }</dt>
+		<dt class="text-muted">{ label }</dt>
 		<dd class={ ui.When(mono, "break-all font-mono text-xs", "") }>{ value }</dd>
 	}
 }
@@ -110,16 +110,16 @@ templ detail(label, value string, mono bool) {
 templ syntaxPanel() {
 	@ui.Panel(ui.P{Class: "m-3"}) {
 		<div class={ modules.Title }>Schreibweise</div>
-		<table class="mt-2 w-full text-left text-sm">
-			<tbody class={ rowsClass }>
+		<table class="pk-table pk-table--stack mt-2">
+			<tbody>
 				for _, s := range syntax {
 					<tr>
-						<td class="whitespace-nowrap py-1.5 pr-3 align-top font-mono text-xs text-gray-900 dark:text-gray-100">{ s[0] }</td>
-						<td class="py-1.5 text-gray-600 dark:text-gray-300">{ s[1] }</td>
+						<td class="pk-mono sm:w-2/5">{ s[0] }</td>
+						<td>{ s[1] }</td>
 					</tr>
 				}
 			</tbody>
 		</table>
-		<p class="mt-2 text-xs text-gray-500 dark:text-gray-400">Andere $-Optionen und kosmetische Regeln (##) werden nicht unterstützt und ignoriert. Domains mit Umlauten bitte in Punycode (xn--…) schreiben.</p>
+		<p class="mt-2 text-xs text-muted">Andere $-Optionen und kosmetische Regeln (##) werden nicht unterstützt und ignoriert. Domains mit Umlauten bitte in Punycode (xn--…) schreiben.</p>
 	}
 }

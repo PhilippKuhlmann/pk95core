@@ -12,15 +12,15 @@ func TestSettingState(t *testing.T) {
 		value       any
 		label, tone string
 	}{
-		{setting{Type: "int", Unit: "Uhr"}, "3", "3 Uhr", "blue"},
-		{setting{Type: "int", Unit: "Uhr"}, "", "Nicht konfiguriert", "gray"},
-		{setting{Type: "bool"}, "0", "Deaktiviert", "red"},
-		{setting{Type: "bool"}, nil, "Nicht konfiguriert", "gray"},
-		{setting{Type: "enum", Options: options}, "fill", "Füllen", "blue"},
-		{setting{Type: "enum", Options: options}, "2", "Dienstag", "blue"},
-		{setting{Type: "scripts"}, []script{{Path: "a.bat"}, {Path: "b.bat"}, {Path: " "}}, "2 Skripte", "blue"},
-		{setting{Type: "scripts"}, []script{{}}, "Nicht konfiguriert", "gray"},
-		{setting{Type: "text"}, "Äußerst lange Hinweise\nfür alle Mitarbeiter im Haus", "Äußerst lange Hinweise für alle Mitarbei...", "blue"},
+		{setting{Type: "int", Unit: "Uhr"}, "3", "3 Uhr", ""},
+		{setting{Type: "int", Unit: "Uhr"}, "", "Nicht konfiguriert", "none"},
+		{setting{Type: "bool"}, "0", "Deaktiviert", "gray"},
+		{setting{Type: "bool"}, nil, "Nicht konfiguriert", "none"},
+		{setting{Type: "enum", Options: options}, "fill", "Füllen", ""},
+		{setting{Type: "enum", Options: options}, "2", "Dienstag", ""},
+		{setting{Type: "scripts"}, []script{{Path: "a.bat"}, {Path: "b.bat"}, {Path: " "}}, "2 Skripte", ""},
+		{setting{Type: "scripts"}, []script{{}}, "Nicht konfiguriert", "none"},
+		{setting{Type: "text"}, "Äußerst lange Hinweise\nfür alle Mitarbeiter im Haus", "Äußerst lange Hinweise für alle Mitarbei...", ""},
 	} {
 		c.s.Key = "k"
 		if got := c.s.state(values{"k": c.value}); got.Label != c.label || got.Tone != c.tone {

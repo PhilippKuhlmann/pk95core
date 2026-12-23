@@ -10,13 +10,13 @@ import (
 	"strings"
 )
 
-const panelTitle = "text-lg font-CoconPro text-gray-900 dark:text-gray-100"
+const panelTitle = "text-lg font-semibold text-ink"
 
 templ actionButton(label, icon, call, color, tip string) {
 	{{
 	attrs := ui.A{"wire:click": call}
 	if tip != "" {
-		attrs["data-tip"] = tip
+		attrs["data-pk-tip"] = tip
 	}
 	}}
 	@ui.Button(ui.B{Type: "button", Color: color, Attrs: attrs}) {
@@ -99,7 +99,7 @@ templ appView(p *appPageView) {
 			<div class="grid grid-cols-1 gap-3 lg:grid-cols-2" wire:key="facts">
 				@ui.Panel(ui.P{}) {
 					<div class={ "mb-3", panelTitle }>Container</div>
-					<table class="w-full text-sm">
+					<dl class="pk-kv">
 						if def != nil {
 							@kv("Image", def.ImageRef(a.Tag), true)
 							@kv("Container", def.Container(), true)
@@ -115,22 +115,22 @@ templ appView(p *appPageView) {
 							}
 						}
 						@kv("Zuletzt erreichbar", ago(p.server, a, false), false)
-					</table>
+					</dl>
 				}
 				@ui.Panel(ui.P{}) {
 					<div class={ "mb-3", panelTitle }>Manifest</div>
 					if m := a.Manifest; m != nil {
-						<table class="w-full text-sm">
+						<dl class="pk-kv">
 							@kv("Version", m.Version, false)
 							@kv("Protokoll", "v"+strconv.Itoa(m.Protocol), false)
 							@ui.KV("Seiten", "", false) {
 								for _, e := range m.Menu {
 									<div class="flex items-center gap-1.5">
-										@ui.Icon(ui.I{Name: e.Icon, Class: "h-4 w-4 text-gray-400"})
+										@ui.Icon(ui.I{Name: e.Icon, Class: "h-4 w-4 text-faint"})
 										if p.has(e.Key) {
-											<a href={ templ.URL(modules.Link(a.AppID, e.Key)) } class="text-cerulean-600 hover:underline dark:text-cerulean-400">{ e.Label }</a>
+											<a href={ templ.URL(modules.Link(a.AppID, e.Key)) } class="text-blue-text hover:underline">{ e.Label }</a>
 										} else {
-											<span class="text-gray-500 dark:text-gray-400">{ e.Label }</span>
+											<span class="text-muted">{ e.Label }</span>
 										}
 									</div>
 								}
@@ -140,9 +140,9 @@ templ appView(p *appPageView) {
 							}
 							@kv("Fähigkeiten", strings.Join(m.Capabilities, ", "), false)
 							@kv("Ereignisse", strings.Join(m.Events, ", "), false)
-						</table>
+						</dl>
 					} else {
-						<div class="text-sm text-gray-500 dark:text-gray-400">Noch kein Manifest – die App hat sich bisher nicht gemeldet.</div>
+						<div class="text-sm text-muted">Noch kein Manifest – die App hat sich bisher nicht gemeldet.</div>
 					}
 				}
 			</div>
@@ -153,21 +153,21 @@ templ appView(p *appPageView) {
 			@ui.Panel(ui.P{Attrs: ui.A{"wire:key": "history"}}) {
 				<div class={ "mb-3", panelTitle }>Verlauf</div>
 				if len(p.history) == 0 {
-					<div class="text-sm text-gray-500 dark:text-gray-400">Noch keine Einträge.</div>
+					<div class="text-sm text-muted">Noch keine Einträge.</div>
 				} else {
-					<ul class="divide-y divide-gray-100 text-sm dark:divide-gray-700">
+					<ul class="divide-y divide-line-soft text-sm">
 						for _, e := range p.history {
 							{{
-							color := "text-gray-700 dark:text-gray-200"
+							color := "text-ink-2"
 							switch e.Level {
 							case "error":
-								color = "text-red-600 dark:text-red-400"
+								color = "text-red-text"
 							case "success":
-								color = "text-green-700 dark:text-green-400"
+								color = "text-green-text"
 							}
 							}}
 							<li class="flex gap-3 py-1.5">
-								<span class="shrink-0 font-mono text-xs text-gray-500 dark:text-gray-400">{ format.DayClock(e.Created) }</span>
+								<span class="shrink-0 font-mono text-xs text-muted">{ format.DayClock(e.Created) }</span>
 								<span class={ color }>{ e.Message }</span>
 							</li>
 						}
@@ -180,13 +180,13 @@ templ appView(p *appPageView) {
 					@ui.Button(ui.B{Type: "button", Color: "gray", Size: "sm", Label: ui.When(p.ShowLogs, "Ausblenden", "Anzeigen"), Attrs: ui.A{"wire:click": "toggleLogs"}})
 				</div>
 				if p.ShowLogs && p.logError != "" {
-					<div class="text-sm text-red-600 dark:text-red-400">{ p.logError }</div>
+					<div class="text-sm text-red-text">{ p.logError }</div>
 				} else if p.ShowLogs {
-					<pre class="max-h-[32rem] overflow-auto rounded-lg bg-gray-950 p-3 font-mono text-xs leading-relaxed text-gray-200">
+					<pre class="max-h-[32rem] overflow-auto rounded-lg bg-console p-3 font-mono text-xs leading-relaxed text-console-ink">
 						for _, l := range p.log {
 							<span
 								if l.Stream == "stderr" {
-									class="text-rose-300"
+									class="text-red-text"
 								}
 							>{ l.Text + "\n" }</span>
 						}
@@ -194,13 +194,13 @@ templ appView(p *appPageView) {
 				}
 			}
 			if idle(a) {
-				@ui.Panel(ui.P{Class: "border-red-200 dark:border-red-900/60", Attrs: ui.A{"data-danger-zone": true, "wire:key": "danger"}}) {
+				@ui.Panel(ui.P{Class: "border-red-line", Attrs: ui.A{"data-danger-zone": true, "wire:key": "danger"}}) {
 					<div class="flex flex-wrap items-center justify-between gap-3">
 						<div class="min-w-0">
 							<div class={ panelTitle }>Gefahrenzone</div>
-							<p class="mt-1 text-sm text-gray-600 dark:text-gray-300">App entfernen: Der Container wird gelöscht, die Daten (Volumes) bleiben erhalten. Beim erneuten Aktivieren sind sie wieder da.</p>
+							<p class="mt-1 text-sm text-ink-2">App entfernen: Der Container wird gelöscht, die Daten (Volumes) bleiben erhalten. Beim erneuten Aktivieren sind sie wieder da.</p>
 						</div>
-						@ui.Button(ui.B{Type: "button", Color: "gray", Class: "text-red-700! dark:text-red-300!", Attrs: ui.Ask(ui.Q{Title: p.server.Apps.Name(a) + " entfernen?",
+						@ui.Button(ui.B{Type: "button", Color: "gray", Class: "text-red-text!", Attrs: ui.Ask(ui.Q{Title: p.server.Apps.Name(a) + " entfernen?",
 							Text: "Der Container wird entfernt, die Daten (Volumes) bleiben erhalten.", Button: "Entfernen", OK: "$wire.remove()"})}) {
 							@ui.Icon(ui.I{Name: "trash", Class: "h-4 w-4", Stroke: "2"})
 							Entfernen
@@ -223,7 +223,7 @@ templ appUpdates(p *appPageView) {
 	@ui.Panel(ui.P{}) {
 		<div class={ "mb-3", panelTitle }>Updates</div>
 		if a.Available != "" {
-			<div class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-cerulean-200 bg-cerulean-50 px-3 py-2 text-sm text-cerulean-900 dark:border-cerulean-800 dark:bg-cerulean-900/20 dark:text-cerulean-200" wire:key="offer">
+			<div class="pk-note mb-3" wire:key="offer">
 				<span>Update verfügbar: <span class="font-mono">{ a.Available }</span></span>
 				if a.Step == "" && !a.Transitional() {
 					@ui.Button(ui.B{Type: "button", Size: "sm", Label: "Jetzt aktualisieren", Attrs: ui.Ask(ui.Q{Title: "Jetzt aktualisieren?", Text: updateAppText, Button: "Aktualisieren", Blue: true, OK: "$wire.runUpdate()"})})
@@ -235,7 +235,7 @@ templ appUpdates(p *appPageView) {
 				@policyOptions(apps.Policies)
 			}
 		}
-		<div class="mt-3 flex items-center justify-between gap-2 text-sm text-gray-500 dark:text-gray-400">
+		<div class="mt-3 flex items-center justify-between gap-2 text-sm text-muted">
 			<span>Zuletzt geprüft: { ui.When(a.Checked.IsZero(), "noch nie", ago(p.server, a, true)) }</span>
 			@ui.Button(ui.B{Type: "button", Color: "gray", Size: "sm", Label: "Jetzt prüfen", Attrs: ui.A{"wire:click": "checkUpdates", "wire:loading.attr": "disabled"}})
 		</div>
@@ -252,13 +252,13 @@ templ appBackups(p *appPageView, hasData bool) {
 			}
 		</div>
 		if !hasData {
-			<div class="text-sm text-gray-500 dark:text-gray-400">Diese App speichert keine Daten.</div>
+			<div class="text-sm text-muted">Diese App speichert keine Daten.</div>
 		} else {
 			@ui.Checkbox("Tägliche Sicherung im Wartungsfenster", "", ui.A{"wire:model.live": "autoBackup"})
 			if len(p.backups) == 0 {
-				<div class="mt-3 text-sm text-gray-500 dark:text-gray-400">Noch keine Sicherung.</div>
+				<div class="mt-3 text-sm text-muted">Noch keine Sicherung.</div>
 			} else {
-				<ul class="mt-3 divide-y divide-gray-100 text-sm dark:divide-gray-700">
+				<ul class="mt-3 divide-y divide-line-soft text-sm">
 					for _, b := range p.backups {
 						@backupRow(p, b)
 					}
@@ -270,8 +270,8 @@ templ appBackups(p *appPageView, hasData bool) {
 
 templ backupRow(p *appPageView, b *apps.Backup) {
 	<li class="flex flex-wrap items-center gap-2 py-1.5" wire:key={ "bk-" + id(b.ID) }>
-		<span class="w-28 font-mono text-xs text-gray-500 dark:text-gray-400">{ format.DayMinute(b.Created) }</span>
-		<span class="flex-1 text-gray-700 dark:text-gray-200">
+		<span class="w-28 font-mono text-xs text-muted">{ format.DayMinute(b.Created) }</span>
+		<span class="flex-1 text-ink-2">
 			{ b.ReasonLabel() }
 			if b.Version != "" {
 				· { b.Version }
@@ -280,7 +280,7 @@ templ backupRow(p *appPageView, b *apps.Backup) {
 				case "done":
 					· { format.Size(b.Size) }
 				case "failed":
-					· <span class="text-rose-600 dark:text-rose-400" data-tip={ b.Error }>fehlgeschlagen<span class="sr-only">: { b.Error }</span></span>
+					· <span class="text-red-text" data-pk-tip={ b.Error }>fehlgeschlagen<span class="sr-only">: { b.Error }</span></span>
 				default:
 					· läuft …
 			}

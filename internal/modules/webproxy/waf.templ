@@ -12,12 +12,10 @@ import (
 )
 
 const (
-	wafInput = "rounded-lg border-gray-300 bg-white py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
-	wafChip  = "rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs text-gray-700 hover:border-rose-300 hover:bg-rose-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:border-rose-800 dark:hover:bg-rose-950"
-	redBox   = "m-3 rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-100"
-	wafLabel = "text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400"
-	hitValue = "text-2xl font-DINPro-bold tabular-nums text-gray-900 dark:text-gray-100"
-	radioBox = "border-gray-300 text-cerulean-600 focus:ring-cerulean-500 dark:border-gray-600 dark:bg-gray-700"
+	wafChip  = "rounded-full border border-line bg-panel-2 px-2.5 py-1 text-xs text-ink-2 hover:border-red-line hover:bg-red-soft"
+	redBox   = "m-3 rounded-xl border border-red-line bg-red-soft p-4 text-sm text-red-ink"
+	wafLabel = "text-[11px] uppercase tracking-wide text-muted"
+	hitValue = "text-2xl font-bold tabular-nums text-ink"
 )
 
 func filterCall(key, value string) string {
@@ -53,14 +51,14 @@ templ firewallView(p *firewallPage) {
 		} else {
 			if !p.status.Loaded {
 				<div class={ redBox } data-waf-rules-error wire:key="rules-error">
-					<span class="font-DINPro-bold">Die Regeln sind nicht geladen, kein Host ist geschützt:</span>
+					<span class="font-bold">Die Regeln sind nicht geladen, kein Host ist geschützt:</span>
 					{ cmp.Or(p.status.Error, "unbekannter Fehler") }
 				</div>
 			}
 			for _, h := range p.status.Hosts {
 				if reason := wafErrors(p.status)[h.ID]; reason != "" {
 					<div class={ redBox } data-waf-host-error wire:key={ fmt.Sprint("werr-", h.ID) }>
-						<span class="font-DINPro-bold">{ cmp.Or(h.Domain, p.hostName(fmt.Sprint(h.ID))) + " läuft ohne Web-Firewall:" }</span>
+						<span class="font-bold">{ cmp.Or(h.Domain, p.hostName(fmt.Sprint(h.ID))) + " läuft ohne Web-Firewall:" }</span>
 						{ reason }
 					</div>
 				}
@@ -111,7 +109,7 @@ templ firewallOverview(p *firewallPage) {
 					for _, r := range p.stats.Rules[:min(8, len(p.stats.Rules))] {
 						@countRow("rule", string(r.ID), r.Count) {
 							<span class="font-mono">{ cmp.Or(string(r.ID), "?") }</span>
-							<span class="text-gray-600 dark:text-gray-300">{ r.Message }</span>
+							<span class="text-ink-2">{ r.Message }</span>
 						}
 					}
 				}
@@ -140,7 +138,7 @@ templ firewallFigures(p *firewallPage) {
 		if levels := p.stats.levels(); len(levels) > 0 {
 			@ui.Panel(ui.P{Flat: true, Class: "p-4", Attrs: ui.A{"data-waf-levels": true}}) {
 				<div class={ wafLabel }>Treffer nach Stufe</div>
-				<div class="mt-1 flex flex-wrap gap-x-3 text-sm tabular-nums text-gray-700 dark:text-gray-300">
+				<div class="mt-1 flex flex-wrap gap-x-3 text-sm tabular-nums text-ink-2">
 					for _, text := range levels {
 						<span>{ text }</span>
 					}
@@ -151,7 +149,7 @@ templ firewallFigures(p *firewallPage) {
 			@ui.Panel(ui.P{Flat: true, Class: "p-4", Attrs: ui.A{"data-waf-bypassed": true}}) {
 				<div class={ wafLabel }>Heute umgangen</div>
 				<div class={ hitValue }>{ format.Count(p.status.Skipped) }</div>
-				<div class="text-xs text-gray-500 dark:text-gray-400">aus eigenen Netzen</div>
+				<div class="text-xs text-muted">aus eigenen Netzen</div>
 			}
 		}
 	</div>
@@ -171,7 +169,7 @@ templ hitList(title, key string, n int) {
 	@ui.Panel(ui.P{Flat: true, Class: "p-4 min-w-0"}) {
 		<div class={ wafLabel }>{ title }</div>
 		if n == 0 {
-			<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Keine Treffer.</p>
+			<p class="mt-1 text-sm text-muted">Keine Treffer.</p>
 		} else {
 			<ul class="mt-1 space-y-1 text-sm" data-waf-top={ key }>
 				{ children... }
@@ -182,10 +180,10 @@ templ hitList(title, key string, n int) {
 
 templ countRow(filter, value string, count int64) {
 	<li class="flex items-baseline justify-between gap-2">
-		<button type="button" wire:click={ filterCall(filter, value) } data-tip="Im Protokoll zeigen" class="min-w-0 truncate text-left text-cerulean-700 hover:underline max-sm:min-h-9 dark:text-cerulean-300">
+		<button type="button" wire:click={ filterCall(filter, value) } data-pk-tip="Im Protokoll zeigen" class="min-w-0 truncate text-left text-blue-text hover:underline max-sm:min-h-9">
 			{ children... }
 		</button>
-		<span class="shrink-0 text-xs tabular-nums text-gray-500 dark:text-gray-400">{ format.Count(count) }</span>
+		<span class="shrink-0 text-xs tabular-nums text-muted">{ format.Count(count) }</span>
 	</li>
 }
 
@@ -194,14 +192,14 @@ templ firewallLog(p *firewallPage) {
 	<div class="mx-3 mt-3 flex flex-wrap items-center gap-2">
 		@ui.Combobox(ui.C{Model: "host", Label: "Host", Options: p.hostNames(), Placeholder: "Alle Hosts", Reset: "Alle Hosts", Find: true, Class: "w-full sm:w-56", Attrs: ui.A{"wire:model.live": "host"}})
 		@ui.Combobox(ui.C{Model: "action", Label: "Aktion", Options: wafActions, Placeholder: "Erkannt und blockiert", Reset: "Erkannt und blockiert", Class: "w-full sm:w-52", Attrs: ui.A{"wire:model.live": "action"}})
-		<input type="search" wire:model.live.debounce.300ms="rule" placeholder="Regel-ID" aria-label="Regel-ID" inputmode="numeric" class={ wafInput, "w-28" }/>
-		<input type="search" wire:model.live.debounce.300ms="ip" placeholder="IP-Adresse" aria-label="IP-Adresse" class={ wafInput, "w-40" }/>
-		<input type="search" wire:model.live.debounce.300ms="q" placeholder="Pfad enthält …" aria-label="Pfad" class={ wafInput, "w-48" }/>
+		@ui.Search("rule", "Regel-ID", "w-full sm:w-28")
+		@ui.Search("ip", "IP-Adresse", "w-full sm:w-40")
+		@ui.Search("q", "Pfad enthält …", "w-full sm:w-48")
 		if p.Country != "" {
-			<button type="button" wire:key="country" wire:click={ filterCall("country", "") } data-tip="Filter entfernen" class={ wafChip }>{ country.Flag(p.Country) + " Land: " + country.Name(p.Country) + " ×" }</button>
+			<button type="button" wire:key="country" wire:click={ filterCall("country", "") } data-pk-tip="Filter entfernen" class={ wafChip }>{ country.Flag(p.Country) + " Land: " + country.Name(p.Country) + " ×" }</button>
 		}
 		if p.filtered() {
-			<button type="button" wire:key="clear" wire:click="clearFilters" class="text-xs text-cerulean-700 underline hover:no-underline dark:text-cerulean-300">Filter zurücksetzen</button>
+			<button type="button" wire:key="clear" wire:click="clearFilters" class="text-xs text-blue-text underline hover:no-underline">Filter zurücksetzen</button>
 		}
 	</div>
 	@ui.Loading("host, action, rule, ip, q, clearFilters, older", "", false, nil) {
@@ -213,12 +211,12 @@ templ firewallLog(p *firewallPage) {
 			@ui.Panel(ui.P{Flat: true, Class: "m-3 p-10", Attrs: ui.A{"wire:key": "no-hits"}}) {
 				<div class="text-center">
 					<div class={ modules.Title }>{ ui.When(p.filtered(), "Keine passenden Treffer", "Noch keine Treffer") }</div>
-					<p class="mt-2 text-sm text-gray-500">Hier erscheinen Anfragen, bei denen eine Regel angeschlagen hat.</p>
+					<p class="mt-2 text-sm text-muted">Hier erscheinen Anfragen, bei denen eine Regel angeschlagen hat.</p>
 				</div>
 			}
 		} else {
 			@ui.Panel(ui.P{Flat: true, Class: "m-3", Attrs: ui.A{"wire:key": "hits"}}) {
-				<ul class="divide-y divide-gray-100 dark:divide-gray-700" data-waf-events>
+				<ul class="divide-y divide-line-soft" data-waf-events>
 					for i := range p.hits {
 						@hitRow(&p.hits[i], i)
 					}
@@ -236,13 +234,13 @@ templ firewallLog(p *firewallPage) {
 templ hitRow(h *wafHit, i int) {
 	<li class="px-4 py-3" wire:key={ "hit-" + cmp.Or(string(h.ID), fmt.Sprint(i)) } data-waf-hit={ string(h.ID) }>
 		<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-			<span class={ "rounded px-1.5 py-0.5 text-xs font-medium", ui.When(h.Action == "block", "bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-100", "bg-amber-100 text-amber-900 dark:bg-amber-900/60 dark:text-amber-100") }>{ ui.LabelOf(wafActions, cmp.Or(h.Action, "detect")) }</span>
-			<span class="tabular-nums text-gray-500 dark:text-gray-400" data-tip={ dateTime(h.At) }>{ stamp(h.At) }</span>
-			<button type="button" wire:click={ filterCall("host", fmt.Sprint(h.Host)) } class="font-medium text-cerulean-700 hover:underline dark:text-cerulean-300">{ cmp.Or(h.Domain, "?") }</button>
-			<button type="button" wire:click={ filterCall("ip", h.IP) } class="font-mono text-xs text-gray-600 hover:underline dark:text-gray-300">{ country.Flag(h.Country) + " " + h.IP }</button>
-			<span class="text-xs text-gray-500 dark:text-gray-400">{ fmt.Sprintf("%d Punkte", h.Score) }</span>
+			<span class={ "pk-badge", ui.When(h.Action == "block", "pk-badge--red", "pk-badge--yellow") }>{ ui.LabelOf(wafActions, cmp.Or(h.Action, "detect")) }</span>
+			<span class="tabular-nums text-muted" data-pk-tip={ dateTime(h.At) }>{ stamp(h.At) }</span>
+			<button type="button" wire:click={ filterCall("host", fmt.Sprint(h.Host)) } class="font-medium text-blue-text hover:underline">{ cmp.Or(h.Domain, "?") }</button>
+			<button type="button" wire:click={ filterCall("ip", h.IP) } class="font-mono text-xs text-ink-2 hover:underline">{ country.Flag(h.Country) + " " + h.IP }</button>
+			<span class="text-xs text-muted">{ fmt.Sprintf("%d Punkte", h.Score) }</span>
 		</div>
-		<div class="mt-1 break-all font-mono text-xs text-gray-700 dark:text-gray-300">{ h.Method + " " + h.Path }</div>
+		<div class="mt-1 break-all font-mono text-xs text-ink-2">{ h.Method + " " + h.Path }</div>
 		<ul class="mt-2 space-y-1">
 			for _, r := range h.Rules {
 				@hitRuleRow(h, r)
@@ -252,15 +250,15 @@ templ hitRow(h *wafHit, i int) {
 }
 
 templ hitRuleRow(h *wafHit, r hitRule) {
-	<li class="flex flex-wrap items-start justify-between gap-2 rounded-lg bg-gray-50 px-3 py-1.5 text-xs dark:bg-gray-900/40" data-waf-rule={ string(r.ID) }>
+	<li class="flex flex-wrap items-start justify-between gap-2 rounded-lg bg-panel-2 px-3 py-1.5 text-xs" data-waf-rule={ string(r.ID) }>
 		<div class="min-w-0 flex-1">
-			<button type="button" wire:click={ filterCall("rule", string(r.ID)) } class="font-mono text-cerulean-700 hover:underline dark:text-cerulean-300">{ cmp.Or(string(r.ID), "?") }</button>
-			<span class="text-gray-700 dark:text-gray-200">{ r.Message }</span>
+			<button type="button" wire:click={ filterCall("rule", string(r.ID)) } class="font-mono text-blue-text hover:underline">{ cmp.Or(string(r.ID), "?") }</button>
+			<span class="text-ink-2">{ r.Message }</span>
 			if r.Level > 0 {
-				<span class={ "ml-1 rounded px-1 py-0.5 text-[11px]", ui.When(h.onlyDetected(r), "bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-100", "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300") } data-waf-rule-level={ fmt.Sprint(r.Level) }>{ fmt.Sprintf("Stufe %d", r.Level) + ui.When(h.onlyDetected(r), " · nur erkannt", "") }</span>
+				<span class={ "ml-1 rounded px-1 py-0.5 text-[11px]", ui.When(h.onlyDetected(r), "", "") } data-waf-rule-level={ fmt.Sprint(r.Level) }>{ fmt.Sprintf("Stufe %d", r.Level) + ui.When(h.onlyDetected(r), " · nur erkannt", "") }</span>
 			}
 			if r.Target != "" {
-				<span class="block break-all text-gray-500 dark:text-gray-400">
+				<span class="block break-all text-muted">
 					{ "in " + r.Target + ui.When(r.Data == "", "", ":") }
 					if r.Data != "" {
 						<span class="font-mono">{ r.Data }</span>
@@ -273,7 +271,7 @@ templ hitRuleRow(h *wafHit, r hitRule) {
 				type="button"
 				data-waf-except
 				wire:click={ fmt.Sprintf("newException(%d, %s, %s, %s, %s)", h.Host, ui.JS(h.Domain), ui.JS(string(r.ID)), ui.JS(h.Path), ui.JS(r.Target)) }
-				class="shrink-0 rounded-md border border-gray-200 bg-white px-2 py-1 text-gray-700 hover:bg-gray-100 max-md:min-h-11 max-md:px-3 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+				class="shrink-0 rounded-md border border-line bg-panel px-2 py-1 text-ink-2 hover:bg-hover max-md:min-h-11 max-md:px-3"
 			>Ausnahme anlegen</button>
 		}
 	</li>
@@ -281,7 +279,7 @@ templ hitRuleRow(h *wafHit, r hitRule) {
 
 templ exceptionDialog(e *exceptionForm, central bool) {
 	@ui.Modal(ui.M{Key: "waf-exception", Submit: "saveException", Size: "md", SaveLabel: "Ausnahme anlegen", Title: "Ausnahme für " + e.Domain}) {
-		<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Die Regel prüft auf diesem Host unter dem Pfad nicht mehr. Lege Ausnahmen nur für Treffer an, die sicher harmlos sind.</p>
+		<p class="mt-2 text-sm text-ink-2">Die Regel prüft auf diesem Host unter dem Pfad nicht mehr. Lege Ausnahmen nur für Treffer an, die sicher harmlos sind.</p>
 		<div class="mt-3 grid grid-cols-1 gap-4">
 			@ui.Field(ui.F{Label: "Regel", For: "ex-rule", Field: "exception.rule_id", Required: true}) {
 				@ui.Input(ui.In{Field: "exception.rule_id", Class: "mt-1 w-40 font-mono", Attrs: ui.A{"id": "ex-rule", "type": "text", "inputmode": "numeric", "wire:model": "exception.rule_id"}})
@@ -293,14 +291,14 @@ templ exceptionDialog(e *exceptionForm, central bool) {
 					@ui.FieldError("exception.target", "", false)
 				</div>
 			} else if e.Hint != "" {
-				<p class="text-xs text-gray-500 dark:text-gray-400" data-exception-target-hint wire:key="target-hint">{ "Die Regel hat " + e.Hint + " getroffen. Dafür gibt es keine Ausnahme je Parameter, sie gilt für die ganze Regel." }</p>
+				<p class="text-xs text-muted" data-exception-target-hint wire:key="target-hint">{ "Die Regel hat " + e.Hint + " getroffen. Dafür gibt es keine Ausnahme je Parameter, sie gilt für die ganze Regel." }</p>
 			}
 			if central {
 				<fieldset data-exception-scope wire:key="scope">
 					<legend class={ formTitle }>Gilt für</legend>
-					<div class="mt-1 flex flex-wrap gap-x-6 gap-y-1 text-sm text-gray-700 dark:text-gray-300">
-						<label class="inline-flex items-center gap-2"><input type="radio" value="host" wire:model="exception.scope" class={ radioBox }/>{ "Nur für " + e.Domain }</label>
-						<label class="inline-flex items-center gap-2"><input type="radio" value="all" wire:model="exception.scope" class={ radioBox }/>Für alle Hosts</label>
+					<div class="mt-1 flex flex-wrap gap-x-6 gap-y-1 text-sm text-ink-2">
+						<label class="pk-check"><input type="radio" value="host" wire:model="exception.scope"/><span>{ "Nur für " + e.Domain }</span></label>
+						<label class="pk-check"><input type="radio" value="all" wire:model="exception.scope"/><span>Für alle Hosts</span></label>
 					</div>
 				</fieldset>
 			}
@@ -353,26 +351,26 @@ templ firewallExceptions(p *firewallPage) {
 
 templ exemptHosts(p *firewallPage) {
 	<div class="relative mt-2 overflow-x-auto">
-		<table class="w-full text-left text-sm" data-waf-host-exception-rows>
-			<thead class="border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:text-gray-400">
+		<table class="pk-table pk-table--stack" data-waf-host-exception-rows>
+			<thead>
 				<tr>
-					<th class="py-2 pr-3">Host</th>
-					<th class="py-2 pr-3">Regel</th>
-					<th class="py-2 pr-3">Pfad</th>
-					<th class="hidden py-2 pr-3 sm:table-cell">Parameter</th>
-					<th class="hidden py-2 pr-3 md:table-cell">Notiz</th>
-					<th class="py-2"><span class="sr-only">Löschen</span></th>
+					<th>Host</th>
+					<th>Regel</th>
+					<th>Pfad</th>
+					<th class="hidden sm:table-cell">Parameter</th>
+					<th class="hidden md:table-cell">Notiz</th>
+					<th><span class="sr-only">Löschen</span></th>
 				</tr>
 			</thead>
-			<tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+			<tbody>
 				for _, e := range p.exempt {
 					<tr wire:key={ fmt.Sprintf("whx-%d-%s", e.Host, e.ID) }>
-						<td class="py-2 pr-3 align-top"><a href={ p.hostsWith(e.Domain) } wire:navigate class={ modules.Inline }>{ e.Domain }</a></td>
-						<td class="py-2 pr-3 align-top font-mono">{ string(e.Rule) }</td>
-						<td class="break-all py-2 pr-3 align-top font-mono text-xs">{ cmp.Or(e.Path, "überall") }</td>
-						<td class="hidden py-2 pr-3 align-top font-mono text-xs sm:table-cell">{ cmp.Or(e.Target, "–") }</td>
-						<td class="hidden py-2 pr-3 align-top text-xs text-gray-500 md:table-cell dark:text-gray-400">{ e.Note }</td>
-						<td class="py-2 text-right align-top">
+						<td><a href={ p.hostsWith(e.Domain) } wire:navigate class={ modules.Inline }>{ e.Domain }</a></td>
+						<td data-label="Regel" class="pk-mono">{ string(e.Rule) }</td>
+						<td data-label="Pfad" class="break-all pk-mono text-xs">{ cmp.Or(e.Path, "überall") }</td>
+						<td data-label="Parameter" class="hidden pk-mono text-xs sm:table-cell">{ cmp.Or(e.Target, "–") }</td>
+						<td data-label="Notiz" class="hidden text-xs text-muted md:table-cell">{ e.Note }</td>
+						<td class="pk-table__act">
 							@ui.IconButton(ui.IB{Title: "Ausnahme löschen", Icon: "trash", Tone: "red", Attrs: ui.Ask(forget("Regel "+string(e.Rule)+" prüft auf "+e.Domain+" dann wieder "+e.where()+".", fmt.Sprintf("$wire.deleteHostException(%d, %s)", e.Host, ui.JS(string(e.ID)))))})
 						</td>
 					</tr>

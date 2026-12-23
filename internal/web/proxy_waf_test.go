@@ -566,7 +566,7 @@ func TestProxyFirewallTabsLoadTheirOwn(t *testing.T) {
 	w := wafPages(t, true)
 	w.asked("proxy")
 	p := w.page("proxy", "waf")
-	p.has(`data-tab-panel="uebersicht"`, `aria-selected="true" data-tab="uebersicht"`)
+	p.has(`data-tab-panel="uebersicht"`, `aria-selected="true" tabindex="0" data-tab="uebersicht"`)
 	p.times(4, `role="tab"`)
 	p.has("data-waf-tabs")
 	loaded := func(want string, not ...string) {

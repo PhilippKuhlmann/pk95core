@@ -81,7 +81,7 @@ func (w *adApp) refresh() {
 }
 
 // choice is an entry of a selection in the markup.
-func choice(value string) string { return `"value":"` + value + `"` }
+func choice(value string) string { return `<option value="` + value + `"` }
 
 var noDomain = refusal{409, step{"error": "Die Domäne ist noch nicht eingerichtet."}}
 
@@ -255,7 +255,7 @@ func TestADGroups(t *testing.T) {
 	p.lacks("Domain Admins löschen")
 	p.call("edit", "g-v").want("form.member_ids", []string{})
 	p.shows("Vertrieb", "Mitglied von", "–", "0 (auch über verschachtelte Gruppen)")
-	p.lacks("Lokal (Builtin)</option>")
+	p.times(1, "Lokal (Builtin)</option>") // only the filter offers it
 	p.set("form.member_ids", list{"m-1", "g-v"}).call("save").refuses("form.member_ids")
 	p.send(step{"form.member_ids": list{"m-1"}, "form.description": "Team Vertrieb"}, call("save")).notice("success", "Gruppe gespeichert.")
 	same(t, w.apps.last("ad PUT /api/groups/g-v"), step{"description": "Team Vertrieb"})

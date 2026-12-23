@@ -25,7 +25,7 @@ func TestHostSearch(t *testing.T) {
 		t.Error("Titel, oder ein Ziel ohne Port")
 	}
 
-	const mark = `<mark class="rounded-sm bg-amber-200 px-0.5 text-inherit dark:bg-amber-500/40">`
+	const mark = `<mark class="rounded-sm bg-yellow-line px-0.5 text-inherit">`
 	for _, c := range [][3]string{
 		{"nextCloud.example.de <x>", "cloud", "next" + mark + "Cloud</mark>.example.de &lt;x&gt;"},
 		{"a.example.de", " ", "a.example.de"},

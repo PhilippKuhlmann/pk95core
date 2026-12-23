@@ -2,5 +2,5 @@ package webproxy
 
 // dot is the colored dot before a state: good, warn, bad, maint, anything else is gray.
 templ dot(tone, class string) {
-	<span class={ "h-2 w-2 rounded-full", dotColor(tone), class }></span>
+	<span class={ "h-2 w-2 shrink-0 rounded-full", dotColor(tone), class }></span>
 }

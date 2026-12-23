@@ -18,7 +18,7 @@ templ groupsView(p *groups) {
 		}
 		if !p.notReady {
 			<div class="mx-3 mt-2 flex flex-wrap items-center gap-2" wire:key="filters">
-				<input type="search" wire:model.live.debounce.400ms="q" placeholder="Name enthält …" aria-label="Suche" class={ filterInput, "w-full sm:w-60" }/>
+				@ui.Search("q", "Name enthält …", "w-full sm:w-60")
 				@unitFilter(&p.page, "w-full sm:w-56")
 				@ui.Combobox(ui.C{Model: "type", Label: "Art", Options: groupTypes, Placeholder: "Alle Arten", Reset: "Alle Arten", Class: "w-full sm:w-48", Attrs: ui.A{"wire:model.live": "type"}})
 				@ui.Combobox(ui.C{Model: "scope", Label: "Bereich", Options: groupScopes, Placeholder: "Alle Bereiche", Reset: "Alle Bereiche", Class: "w-full sm:w-48", Attrs: ui.A{"wire:model.live": "scope"}})
@@ -50,7 +50,7 @@ templ groupModal(p *groups) {
 	@ui.Modal(ui.M{Key: "group-form", Submit: "save", Size: "2xl", SaveLabel: ui.When(isNew, "Anlegen", "Speichern"),
 		Title: ui.When(isNew, "Gruppe anlegen", cmp.Or(d.Name, "Gruppe bearbeiten")), Badge: builtinBadge(d.Builtin)}) {
 		if d.Builtin {
-			<p class="mt-1 max-w-3xl text-sm text-gray-500 dark:text-gray-400">Eine eingebaute Gruppe: Name, Art, Bereich und Ort bleiben. Beschreibung und Mitglieder lassen sich ändern.</p>
+			<p class="mt-1 max-w-3xl text-sm text-muted">Eine eingebaute Gruppe: Name, Art, Bereich und Ort bleiben. Beschreibung und Mitglieder lassen sich ändern.</p>
 		}
 		<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
 			@ui.TextField(ui.T{Model: "form.name", ID: "g-name", Label: "Name", Help: "Bis 64 Zeichen, in der Domäne eindeutig.", Required: true, Attrs: ui.A{"maxlength": "64", "disabled": d.Builtin}})
@@ -60,7 +60,7 @@ templ groupModal(p *groups) {
 				Help: "Global: Konten dieser Domäne. Lokal: Rechte in dieser Domäne. Universal: über Domänen hinweg."}, p.scopes())
 			@ui.Field(ui.F{Label: "Organisationseinheit", Field: "form.ou_id", Help: "Leer beim Anlegen: der Container Users.", Class: "md:col-span-2"}) {
 				if d.Builtin {
-					<div class="mt-1 text-sm text-gray-700 dark:text-gray-300">{ d.OUPath }</div>
+					<div class="mt-1 text-sm text-ink-2">{ d.OUPath }</div>
 				} else {
 					@ui.Combobox(ui.C{Model: "form.ou_id", Label: "Organisationseinheit", Options: p.units(), Placeholder: "Users", Reset: ui.When(isNew, "Users (Standard)", ""), Class: "mt-1", Attrs: ui.A{"wire:model": "form.ou_id"}})
 				}
@@ -72,12 +72,12 @@ templ groupModal(p *groups) {
 			@primaryMembers(d)
 		</div>
 		if !isNew {
-			<table class="mt-4 w-full text-sm" data-group-details>
+			<dl class="pk-kv mt-4" data-group-details>
 				@modules.KV("Mitglied von", cmp.Or(names(d.MemberOf), "–"), false)
 				@modules.KV("Benutzer insgesamt", strconv.Itoa(len(d.Effective))+" (auch über verschachtelte Gruppen)", false)
 				@modules.KV("SID", d.SID, true)
 				@modules.KV("DN", d.DN, true)
-			</table>
+			</dl>
 		}
 	}
 }
@@ -85,15 +85,15 @@ templ groupModal(p *groups) {
 templ primaryMembers(d *group) {
 	if list := d.with(true); len(list) > 0 {
 		<div class="md:col-span-2" data-primary-members>
-			<div class="text-sm font-medium text-gray-700 dark:text-gray-300">Mitglied über die primäre Gruppe</div>
+			<div class="text-sm font-medium text-ink-2">Mitglied über die primäre Gruppe</div>
 			<p class={ small }>Für diese Konten ist { d.Name } die primäre Gruppe. Sie bleiben Mitglied und lassen sich hier nicht entfernen; das geht nur, indem man ihnen eine andere primäre Gruppe gibt.</p>
 			<ul class="mt-2 flex flex-wrap gap-1.5">
 				for _, m := range list {
-					<li class="inline-flex items-center gap-1 rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-700 dark:bg-gray-700 dark:text-gray-200" data-tip="Primäre Gruppe, nicht entfernbar">
+					<li class="pk-tag" data-pk-tip="Primäre Gruppe, nicht entfernbar">
 						@ui.Icon(ui.I{Name: "lock", Class: "h-3 w-3", Attrs: ui.A{"aria-hidden": "true"}})
 						{ m.Name }
 						if m.Username != "" && m.Username != m.Name {
-							<span class="font-mono text-gray-500 dark:text-gray-400">{ m.Username }</span>
+							<span class="font-mono text-muted">{ m.Username }</span>
 						}
 						<span class="sr-only">(primäre Gruppe, nicht entfernbar)</span>
 					</li>
@@ -106,24 +106,24 @@ templ primaryMembers(d *group) {
 // ---- list --------------------------------------------------------------------------------------
 templ groupTable(p *groups) {
 	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto"}) {
-		<table class={ tableClass } data-groups>
-			<thead class={ headClass }>
+		<table class="pk-table pk-table--stack" data-groups>
+			<thead>
 				<tr>
-					<th class="px-4 py-3">Name</th>
-					<th class="hidden px-4 py-3 sm:table-cell">Art</th>
-					<th class="hidden px-4 py-3 md:table-cell">Organisationseinheit</th>
-					<th class="px-4 py-3 text-right">Mitglieder</th>
-					<th class="px-4 py-3"><span class="sr-only">Aktionen</span></th>
+					<th>Name</th>
+					<th class="hidden sm:table-cell">Art</th>
+					<th class="hidden md:table-cell">Organisationseinheit</th>
+					<th class="pk-table__num">Mitglieder</th>
+					<th><span class="sr-only">Aktionen</span></th>
 				</tr>
 			</thead>
-			<tbody class={ rowsClass }>
+			<tbody>
 				for _, g := range p.items {
 					{{
 						id := ui.JS(g.ID)
 						kind, scope := ui.LabelOf(groupTypes, g.Type), ui.LabelOf(groupScopes, g.Scope)
 					}}
 					<tr wire:key={ "group-" + g.ID }>
-						<td class="min-w-48 px-4 py-3 align-top">
+						<td class="min-w-48">
 							<button type="button" wire:click={ "edit(" + id + ")" } class={ nameClass }>{ g.Name }</button>
 							if g.Builtin {
 								<span class="ml-1">
@@ -135,13 +135,13 @@ templ groupTable(p *groups) {
 							}
 							<span class={ "block sm:hidden", small }>{ kind }, { scope }</span>
 						</td>
-						<td class="hidden px-4 py-3 align-top text-gray-700 sm:table-cell dark:text-gray-300">
+						<td data-label="Art" class="hidden sm:table-cell">
 							{ kind }
 							<span class={ "block", small }>{ scope }</span>
 						</td>
-						<td class="hidden px-4 py-3 align-top text-gray-700 md:table-cell dark:text-gray-300">{ g.OUPath }</td>
-						<td class="px-4 py-3 text-right align-top tabular-nums">{ strconv.Itoa(g.MemberCount) }</td>
-						<td class="px-4 py-3 align-top">
+						<td data-label="Organisationseinheit" class="hidden md:table-cell">{ g.OUPath }</td>
+						<td data-label="Mitglieder" class="pk-table__num tabular-nums">{ strconv.Itoa(g.MemberCount) }</td>
+						<td class="pk-table__act">
 							<div class="flex justify-end gap-1">
 								@ui.IconButton(ui.IB{Title: "Bearbeiten", Icon: "pencil", Tone: "gray", Attrs: ui.A{"wire:click": "edit(" + id + ")"}})
 								if !g.Protected {
@@ -161,6 +161,6 @@ templ groupTable(p *groups) {
 // more says that the app has more than it sent.
 templ more(shown, total int) {
 	if total > shown {
-		<p class={ "border-t border-gray-100 px-4 py-2 dark:border-gray-700", small }>{ fmt.Sprintf("%d von %d angezeigt. Grenze die Suche ein.", shown, total) }</p>
+		<p class={ "border-t border-line-soft px-4 py-2", small }>{ fmt.Sprintf("%d von %d angezeigt. Grenze die Suche ein.", shown, total) }</p>
 	}
 }

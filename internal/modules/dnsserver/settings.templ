@@ -25,13 +25,13 @@ templ settingsView(p *settings) {
 					<div class="contents">
 						@searchEngines("s.safesearch", switches(p.Values["safesearch"])["enabled"])
 					</div>
-					<div>
+					<div class="pk-actions pk-actions--end">
 						@saveButton()
 					</div>
 				}
 				@part("Listen", "", "lists", "gap-4", nil) {
 					@modules.Number("s.lists_update_hours", "s-lu", "Listen aktualisieren alle (Stunden)", "0 schaltet die Aktualisierung aus, höchstens 168 (eine Woche).", 0, 168, "w-36")
-					<div>
+					<div class="pk-actions pk-actions--end">
 						@saveButton()
 					</div>
 				}
@@ -77,26 +77,26 @@ templ upstreamSection(p *settings) {
 			</div>
 			@ui.Checkbox("DNSSEC anfragen", "Setzt das DO-Bit, damit Upstreams DNSSEC-Signaturen mitschicken.", ui.A{"wire:model": "s.dnssec"})
 			if len(p.Tested) > 0 {
-				<ul class="flex flex-col gap-1 rounded-lg border border-gray-200 p-3 text-sm dark:border-gray-700" wire:key="test-results">
+				<ul class="flex flex-col gap-1 rounded-lg border border-line p-3 text-sm" wire:key="test-results">
 					for _, r := range p.Tested {
 						<li class="flex flex-wrap items-center gap-2">
-							@dot(ui.When(r.OK, "bg-green-500", "bg-rose-500"))
-							<span class="break-all font-mono text-xs text-gray-900 dark:text-gray-100">{ r.Upstream }</span>
+							@dot(ui.When(r.OK, "bg-green", "bg-red"))
+							<span class="break-all font-mono text-xs text-ink">{ r.Upstream }</span>
 							if r.OK {
-								<span class="text-xs text-green-700 dark:text-green-300">{ format.AnswerTime(r.Took) }</span>
+								<span class="text-xs text-green-text">{ format.AnswerTime(r.Took) }</span>
 							} else {
-								<span class="text-xs text-rose-700 dark:text-rose-300">{ cmp.Or(r.Error, "Keine Antwort") }</span>
+								<span class="text-xs text-red-text">{ cmp.Or(r.Error, "Keine Antwort") }</span>
 							}
 						</li>
 					}
 				</ul>
 			}
-			<div class="flex flex-wrap gap-2" wire:key="buttons">
-				@saveButton()
+			<div class="pk-actions pk-actions--end" wire:key="buttons">
 				@ui.Button(ui.B{Type: "button", Color: "gray", Attrs: ui.A{"wire:click": "test", "wire:loading.attr": "disabled", "wire:target": "test"}}) {
 					<span wire:loading.remove wire:target="test">Testen</span>
 					<span wire:loading wire:target="test">Wird getestet …</span>
 				}
+				@saveButton()
 			</div>
 		</form>
 		if p.status != nil && len(p.status.Upstreams) > 0 {
@@ -105,10 +105,10 @@ templ upstreamSection(p *settings) {
 				for _, u := range p.status.Upstreams {
 					<li class="flex flex-wrap items-center gap-2">
 						@dot(u.dot())
-						<span class="break-all font-mono text-xs text-gray-900 dark:text-gray-100">{ u.Address }</span>
+						<span class="break-all font-mono text-xs text-ink">{ u.Address }</span>
 						<span class={ small }>{ format.Count(u.Queries) } Anfragen · { format.Count(u.Failures) } Fehler · { took(u.Average) }</span>
 						if u.LastError != "" {
-							<span class="w-full pl-4 text-xs text-rose-700 dark:text-rose-300">{ u.LastError }</span>
+							<span class="w-full pl-4 text-xs text-red-text">{ u.LastError }</span>
 						}
 					</li>
 				}
@@ -140,7 +140,7 @@ templ routingSection(p *settings) {
 		@ui.Checkbox("Private Rückwärtsauflösung im Netz halten",
 			"Fragen nach Namen privater Adressen (192.168.x.x, 10.x.x.x …) gehen nie an öffentliche Upstreams, sondern an die Server darunter. Ohne Server antwortet PK95 DNS mit „unbekannt“.", ui.A{"wire:model": "s.private_ptr"})
 		@ui.TextArea(ui.T{Model: "s.private_upstreams", ID: "s-pu", Label: "Server für private Adressen", Help: "Meist der Router, der die Namen im Netz kennt.", Attrs: ui.A{"placeholder": "192.168.178.1"}}, 2)
-		<div>
+		<div class="pk-actions pk-actions--end">
 			@saveButton()
 		</div>
 	}
@@ -166,7 +166,7 @@ templ accessSection(p *settings) {
 		</div>
 		@modules.Number("s.ratelimit", "s-rl", "Ratenlimit (Anfragen pro Sekunde und Client)", "0 schaltet das Limit aus.", 0, 100000, "w-36")
 		@ui.Checkbox("ANY-Anfragen ablehnen", "Werden kaum genutzt, aber gern für Verstärkungsangriffe.", ui.A{"wire:model": "s.refuse_any"})
-		<div>
+		<div class="pk-actions pk-actions--end">
 			@saveButton()
 		</div>
 	}
@@ -184,7 +184,7 @@ templ blockingSection(p *settings) {
 		<div class="contents" wire:key="rest">
 			@modules.Number("s.blocked_ttl", "s-bttl", "Gültigkeit der Antwort (Sekunden)", "So lange merken sich Geräte die Blockierung.", 0, 86400, "w-36")
 			@ui.Checkbox("IPv6-Adressen nicht ausliefern", "AAAA-Anfragen bekommen eine leere Antwort. Nur nötig, wenn IPv6 im Netz Probleme macht.", ui.A{"wire:model": "s.disable_ipv6"})
-			<div>
+			<div class="pk-actions pk-actions--end">
 				@saveButton()
 			</div>
 		</div>
@@ -202,15 +202,15 @@ func (p *settings) cacheLine() string {
 templ cacheSection(p *settings) {
 	@part("Cache", p.cacheLine(), "cache", "gap-4", nil) {
 		@ui.Checkbox("Antworten zwischenspeichern", "", ui.A{"wire:model": "s.cache_enabled"})
-		<div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+		<div class="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-4">
 			@modules.Number("s.cache_size", "s-cs", "Größe (Einträge)", "", 0, 1000000, "w-full")
 			@modules.Number("s.cache_min_ttl", "s-cmin", "Mindestdauer (s)", "", 0, 3600, "w-full")
 			@modules.Number("s.cache_max_ttl", "s-cmax", "Höchstdauer (s)", "", 0, 604800, "w-full")
 		</div>
-		<span class="mt-1 block text-xs text-gray-500 dark:text-gray-400">Die Dauer begrenzt, wie lange eine Antwort im Cache bleibt. Höchstdauer 0 heißt: wie vom Upstream angegeben.</span>
-		<div class="flex flex-wrap gap-2">
-			@saveButton()
+		<span class="mt-1 block text-xs text-muted">Die Dauer begrenzt, wie lange eine Antwort im Cache bleibt. Höchstdauer 0 heißt: wie vom Upstream angegeben.</span>
+		<div class="pk-actions pk-actions--end">
 			@ui.Button(ui.B{Type: "button", Color: "gray", Label: "Cache leeren", Attrs: ui.A{"wire:click": "clearCache"}})
+			@saveButton()
 		</div>
 	}
 }
@@ -223,12 +223,12 @@ templ logSection(p *settings) {
 			@modules.Number("s.stats_days", "s-sd", "Statistik aufbewahren (Tage)", "1 bis 90.", 1, 90, "w-full")
 		</div>
 		@ui.Checkbox("IP-Adressen kürzen", "Speichert IPv4 ohne letzte Stelle und IPv6 nur bis /48. Clients lassen sich im Log dann nicht mehr genau zuordnen.", ui.A{"wire:model": "s.anonymize_ip"})
-		<div class="flex flex-wrap gap-2">
-			@saveButton()
+		<div class="pk-actions pk-actions--end">
 			@ui.Button(ui.B{Type: "button", Color: "gray", Label: "Log leeren",
 				Attrs: ui.Ask(ui.Q{Title: "Abfragelog leeren?", Text: "Alle gespeicherten Abfragen werden gelöscht.", Button: "Leeren", OK: "$wire.clearLog()"})})
 			@ui.Button(ui.B{Type: "button", Color: "gray", Label: "Statistik zurücksetzen",
 				Attrs: ui.Ask(ui.Q{Title: "Statistik zurücksetzen?", Text: "Alle Zahlen der Übersicht beginnen wieder bei null.", Button: "Zurücksetzen", OK: "$wire.resetStats()"})})
+			@saveButton()
 		</div>
 	}
 }

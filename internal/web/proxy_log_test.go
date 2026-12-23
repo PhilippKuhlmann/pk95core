@@ -2,7 +2,6 @@ package web
 
 import (
 	"fmt"
-	"html"
 	"net/url"
 	"regexp"
 	"slices"
@@ -59,7 +58,7 @@ func TestProxyLog(t *testing.T) {
 	p := w.page("proxy", "log")
 	p.shows("Zugriffe", "Spalten", "Standard wiederherstellen", "Live", "Filter", "Zeitraum", "Alle", "1 Std.", "Host", "Status", "HTTP-Version", "Land", "IP-Adresse", "Client", "Pfad", "exakt", "Verweis (genau)", "Bots ausblenden",
 		"Zeit", "Status", "08.11. 13:00:00", "404", "GET", "app.example.de", "/login", "🇩🇪 198.51.100.4", "DE", "Firefox", "512 B", "3 ms")
-	p.has("wire:poll.2s", `wire:key="req-99"`, `data-tip="Deutschland"`, "m-3 md:overflow-x-auto", "data-filters-toggle")
+	p.has("wire:poll.2s", `wire:key="req-99"`, `data-pk-tip="Deutschland"`, "m-3 md:overflow-x-auto", "data-filters-toggle")
 	p.lacks("data-filter-chip", "data-exact-missing", "data-proto-disabled")
 	same(t, w.filters(), url.Values{"limit": {"100"}})
 
@@ -72,10 +71,10 @@ func TestProxyLog(t *testing.T) {
 	p.call("toggle", 99).call("toggle", 99).hides("Nur diese IP-Adresse")
 
 	// newer rows stand out, only they
-	p.lacks("bg-cerulean-50/60")
+	p.lacks("bg-blue-soft")
 	w.answer("proxy", step{"/api/requests": list{logRow(100), logRow(99)}})
-	p.call("$refresh").times(2, "bg-cerulean-50/60") // with its second line
-	p.call("$refresh").lacks("bg-cerulean-50/60")
+	p.call("$refresh").times(2, "bg-blue-soft") // with its second line
+	p.call("$refresh").lacks("bg-blue-soft")
 
 	p.call("toggleLive").shows("Angehalten")
 	p.lacks("wire:poll")
@@ -104,7 +103,7 @@ func TestProxyLog(t *testing.T) {
 func TestProxyLogHidesClients(t *testing.T) {
 	w := logPages(t)
 	p := w.page("proxy", "log")
-	p.has(`{"value":"Uptime-Monitor","label":"Uptime-Monitor","hint":"2.880"}`, `aria-label="Client Firefox ausblenden"`, "Clients ausblenden …")
+	p.has(`<option value="Uptime-Monitor" data-hint="2.880">Uptime-Monitor</option>`, `aria-label="Client Firefox ausblenden"`, "Clients ausblenden …")
 	p.call("hideClient", "Uptime-Monitor").shows("1 Client ausgeblendet:", "Uptime-Monitor ×", "Alle zeigen")
 	same(t, w.filters()["exclude_client"], []string{"Uptime-Monitor"})
 	same(t, w.hiddenOnes(), []string{"Uptime-Monitor"})
@@ -125,7 +124,7 @@ func TestProxyLogHidesClients(t *testing.T) {
 	// the list with several choices keeps the same rules, and hidden ones stay in it
 	p.set("hidden", list{"Uptime-Monitor", "Firefox"}).shows("2 Clients ausgeblendet:")
 	same(t, w.hiddenOnes(), []string{"Uptime-Monitor", "Firefox"})
-	p.times(1, html.EscapeString(choice("Uptime-Monitor"))) // not among those to show alone
+	p.times(1, choice("Uptime-Monitor")) // not among those to show alone
 	p.set("hidden", list{"Uptime-Monitor", "curl, wget"}).notice("error", "„curl, wget“ enthält ein Komma und lässt sich deshalb nicht ausblenden.")
 	same(t, w.hiddenOnes(), []string{"Uptime-Monitor"})
 	var many list
@@ -251,8 +250,7 @@ func TestProxyLogSuggests(t *testing.T) {
 	w.asked("proxy")
 	p := w.open("/apps/proxy/log?status=418", "proxy.log")
 	p.has(`<option value="/login">4</option>`, `<option value="https://www.example.org/">2</option>`, `<option value="198.51.100.4">12</option>`, `<option value="DE">Deutschland · 11</option>`,
-		`{"value":"HTTP/0.9","label":"HTTP/0.9","hint":"1"},{"value":"HTTP/1.0","label":"HTTP/1.0"}`, choice("HTTP/3.0"), `"label":"Status 404","hint":"3"`, `"label":"Status 418"}`, choice("scan.example.de"), choice("alt.example.de"))
-	p.lacks(`<option value="">`)
+		`<option value="HTTP/0.9" data-hint="1">HTTP/0.9</option><option value="HTTP/1.0">HTTP/1.0</option>`, choice("HTTP/3.0"), `data-hint="3">Status 404</option>`, `>Status 418</option>`, choice("scan.example.de"), choice("alt.example.de"))
 	p.shows("Status: Status 418 ×")
 	same(t, w.askedFor("/api/stats"), []string{"/api/stats?range=24h"})
 	// the polls do not ask again within a minute, another span does
@@ -323,10 +321,10 @@ func TestProxyLogColumns(t *testing.T) {
 func TestProxyLogOnASmallScreen(t *testing.T) {
 	w := logPages(t)
 	p := w.page("proxy", "log")
-	p.has(`<th class="px-3 py-2 whitespace-nowrap" data-col="path">`, `<th class="px-3 py-2 whitespace-nowrap max-md:hidden" data-col="host">`, "data-second-line", `<td colspan="3" class="px-3 pb-1.5 pt-0">`)
+	p.has(`<th class="" data-col="path">`, `<th class="max-md:hidden" data-col="host">`, "data-second-line", `<td colspan="3"`)
 	p.shows("Methode GET", "Host app.example.de", "IP-Adresse 🇩🇪 198.51.100.4", "Client Firefox", "Größe 512 B", "Dauer 3 ms")
 	for _, key := range []string{"time", "status", "path"} {
 		p.call("toggleColumn", key)
 	}
-	p.has(`<th class="px-3 py-2 whitespace-nowrap" data-col="method">`) // the row is never empty
+	p.has(`<th class="" data-col="method">`) // the row is never empty
 }

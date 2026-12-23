@@ -10,32 +10,31 @@ import (
 templ loginPage(p ui.Page, f loginForm) {
 	@ui.Guest(p) {
 		@ui.Sheet(p, "Anmeldung", "Zentrale Verwaltung für alle PK95-Apps.") {
+			@ui.FieldError("username", "mb-0", true)
+			if f.Idle {
+				<div class="pk-note pk-note--slim" role="status">
+					@ui.Icon(ui.I{Name: "info"})
+					<div>Du wurdest abgemeldet, weil Core länger nicht bedient wurde.</div>
+				</div>
+			}
+			if f.Demo {
+				<div class="pk-note pk-note--slim">
+					@ui.Icon(ui.I{Name: "info"})
+					<div>Demo-Modus: Benutzer <strong>{ demo.User }</strong>, Passwort <strong>{ demo.Password }</strong></div>
+				</div>
+			}
 			<form method="POST" action="/login">
 				<input type="hidden" name="_token" value={ p.CSRF }/>
-				@ui.FieldError("username", "", true)
-				if f.Idle {
-					<p role="status" class="mb-5 rounded-md bg-cerulean-50 px-3 py-2 text-sm text-cerulean-800 dark:bg-cerulean-950 dark:text-cerulean-200">
-						Du wurdest abgemeldet, weil Core länger nicht bedient wurde.
-					</p>
-				}
-				if f.Demo {
-					<p class="mb-5 rounded-md bg-cerulean-50 px-3 py-2 text-sm text-cerulean-800 dark:bg-cerulean-950 dark:text-cerulean-200">
-						Demo-Modus: Benutzer <strong>{ demo.User }</strong>, Passwort <strong>{ demo.Password }</strong>
-					</p>
-				}
-				<div>
-					@ui.GuestLabel("Benutzername", "username")
-					@ui.Input(ui.In{Field: "username", Class: "mt-1.5 block w-full", Attrs: ui.A{"id": "username", "name": "username", "type": "text", "value": f.Username, "autocomplete": "username", "required": true, "autofocus": true}})
+				<div class="pk-field">
+					@ui.Label("Benutzername", "username", false)
+					@ui.Input(ui.In{Field: "username", Attrs: ui.A{"id": "username", "name": "username", "type": "text", "value": f.Username, "autocomplete": "username", "required": true, "autofocus": true}})
 				</div>
-				<div class="mt-5">
-					@ui.GuestLabel("Passwort", "password")
+				<div class="pk-field">
+					@ui.Label("Passwort", "password", false)
 					@ui.Password("password", "password", "current-password")
 				</div>
-				<label for="remember_me" class="mt-5 inline-flex w-fit cursor-pointer items-center">
-					<input id="remember_me" type="checkbox" name="remember" class="rounded border-gray-300 text-cerulean-600 shadow-xs focus:ring-cerulean-500"/>
-					<span class="ml-2 text-sm text-gray-600 dark:text-gray-300">Angemeldet bleiben</span>
-				</label>
-				@ui.Button(ui.B{Class: "mt-7", Size: "blatt", Label: "Anmelden"})
+				<label class="pk-check"><input id="remember_me" type="checkbox" name="remember"/><span>Angemeldet bleiben</span></label>
+				@ui.Button(ui.B{Size: "blatt", Label: "Anmelden"})
 			</form>
 			if f.Passkeys != "" {
 				@passkeyButton(f.Passkeys)
@@ -47,36 +46,24 @@ templ loginPage(p ui.Page, f loginForm) {
 templ setupPage(p ui.Page, name string, needsCode bool) {
 	@ui.Guest(p) {
 		@ui.Sheet(p, "Ersteinrichtung", "") {
+			<p class="pk-muted">Willkommen bei PK95 Core. Lege hier dein Admin-Konto an – danach aktivierst du deine Apps.</p>
 			<form method="POST" action="/setup">
 				<input type="hidden" name="_token" value={ p.CSRF }/>
-				<p class="mb-6 text-sm leading-relaxed text-gray-500 dark:text-gray-400">
-					Willkommen bei PK95 Core. Lege hier dein Admin-Konto an – danach aktivierst du deine Apps.
-				</p>
 				if needsCode {
-					<div class="mb-5">
-						@ui.GuestLabel("Einrichtungscode", "code")
-						@ui.Input(ui.In{Field: "code", Class: "mt-1.5 block w-full font-mono uppercase", Attrs: ui.A{"id": "code", "name": "code", "type": "text", "required": true, "autofocus": true, "autocomplete": "off", "spellcheck": "false"}})
-						<p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">Steht im Container-Log: docker logs pk95core</p>
-						@ui.FieldError("code", "mt-2", false)
-					</div>
+					@ui.Field(ui.F{Label: "Einrichtungscode", For: "code", Field: "code", Help: "Steht im Container-Log: docker logs pk95core"}) {
+						@ui.Input(ui.In{Field: "code", Class: "pk-mono uppercase", Attrs: ui.A{"id": "code", "name": "code", "type": "text", "required": true, "autofocus": true, "autocomplete": "off", "spellcheck": "false"}})
+					}
 				}
-				<div>
-					@ui.GuestLabel("Benutzername", "username")
-					@ui.Input(ui.In{Field: "username", Class: "mt-1.5 block w-full", Attrs: ui.A{"id": "username", "name": "username", "type": "text", "value": name, "autocomplete": "username", "required": true, "autofocus": !needsCode}})
-					@ui.FieldError("username", "mt-2", false)
-				</div>
-				<div class="mt-5">
-					@ui.GuestLabel("Passwort", "password")
+				@ui.Field(ui.F{Label: "Benutzername", For: "username", Field: "username"}) {
+					@ui.Input(ui.In{Field: "username", Attrs: ui.A{"id": "username", "name": "username", "type": "text", "value": name, "autocomplete": "username", "required": true, "autofocus": !needsCode}})
+				}
+				@ui.Field(ui.F{Label: "Passwort", For: "password", Field: "password", Help: "Mindestens 10 Zeichen."}) {
 					@ui.Password("password", "password", "new-password")
-					<p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">Mindestens 10 Zeichen.</p>
-					@ui.FieldError("password", "mt-2", false)
-				</div>
-				<div class="mt-5">
-					@ui.GuestLabel("Passwort wiederholen", "password2")
-					@ui.Input(ui.In{Field: "password2", Class: "mt-1.5 block w-full", Attrs: ui.A{"id": "password2", "name": "password2", "type": "password", "required": true, "autocomplete": "new-password"}})
-					@ui.FieldError("password2", "mt-2", false)
-				</div>
-				@ui.Button(ui.B{Class: "mt-7", Size: "blatt", Label: "Konto anlegen"})
+				}
+				@ui.Field(ui.F{Label: "Passwort wiederholen", For: "password2", Field: "password2"}) {
+					@ui.Password("password2", "password2", "new-password")
+				}
+				@ui.Button(ui.B{Size: "blatt", Label: "Konto anlegen"})
 			</form>
 		}
 	}
@@ -87,11 +74,11 @@ templ settingsView(c *live.Ctx, s *settings) {
 		@ui.Header(s.server.env, ui.H{Title: "Einstellungen"})
 		@ui.Panel(ui.P{Class: "m-3 max-w-3xl"}) {
 			<form wire:submit="save">
-				<div class="text-lg font-CoconPro text-gray-900 dark:text-gray-100">Wartungsfenster</div>
-				<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+				<div class="text-lg font-semibold text-ink">Wartungsfenster</div>
+				<p class="mt-1 text-sm text-muted">
 					Einmal am Tag zu dieser Uhrzeit sichert Core die Apps (wo „Tägliche Sicherung“ an ist) und spielt automatische Updates ein
 					(wo die Update-Regel es erlaubt). Ein Update sichert vorher selbst. Welche Updates von selbst laufen, steht unter
-					<a href="/settings/updates" wire:navigate class="text-cerulean-700 hover:underline dark:text-cerulean-300">Updates</a>.
+					<a href="/settings/updates" wire:navigate class="text-blue-text hover:underline">Updates</a>.
 				</p>
 				<div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
 					@ui.Field(ui.F{Label: "Uhrzeit", For: "s-time", Field: "maintenanceTime", Help: s.lastRun}) {
@@ -101,8 +88,8 @@ templ settingsView(c *live.Ctx, s *settings) {
 						@ui.Input(ui.In{Field: "backupKeep", Class: "mt-1 w-full", Attrs: ui.A{"id": "s-keep", "type": "number", "min": "1", "max": "100", "wire:model": "backupKeep"}})
 					}
 				</div>
-				<div class="mt-8 text-lg font-CoconPro text-gray-900 dark:text-gray-100">Anmeldung</div>
-				<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+				<div class="mt-8 text-lg font-semibold text-ink">Anmeldung</div>
+				<p class="mt-1 text-sm text-muted">
 					Core meldet dich ab, wenn du es eine Weile nicht bedienst, auch bei offener Seite. Das automatische Nachladen zählt nicht als Bedienung.
 					Geräte, auf denen du dich mit „Angemeldet bleiben“ angemeldet hast, bleiben angemeldet.
 				</p>
@@ -115,8 +102,8 @@ templ settingsView(c *live.Ctx, s *settings) {
 						}
 					}
 				</div>
-				<div class="mt-8 text-lg font-CoconPro text-gray-900 dark:text-gray-100">Zertifikate für andere Anwendungen</div>
-				<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+				<div class="mt-8 text-lg font-semibold text-ink">Zertifikate für andere Anwendungen</div>
+				<p class="mt-1 text-sm text-muted">
 					PK95 Proxy legt sie auf dem LXC unter /srv/pk95/certs ab, lesbar für die Gruppe pk95-certs (etwa den Benutzer certsync).
 					Eine Änderung gilt, wenn PK95 Proxy das nächste Mal neu erstellt oder aktualisiert wird.
 				</p>
@@ -125,7 +112,7 @@ templ settingsView(c *live.Ctx, s *settings) {
 						@ui.Input(ui.In{Field: "proxyCertsGid", Class: "mt-1 w-full", Attrs: ui.A{"id": "s-certs-gid", "type": "number", "min": "1000", "max": "65534", "wire:model": "proxyCertsGid"}})
 					}
 				</div>
-				<div class="mt-6 flex flex-wrap justify-between gap-2">
+				<div class="pk-actions pk-actions--end mt-6">
 					if s.server.Apps != nil {
 						@ui.Button(ui.B{Type: "button", Color: "gray", Attrs: ui.A{"wire:click": "checkUpdates", "wire:loading.attr": "disabled"}}) {
 							@ui.Icon(ui.I{Name: "refresh", Class: "h-4 w-4", Stroke: "2"})

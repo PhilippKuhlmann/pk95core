@@ -292,7 +292,7 @@ func addressPanel(p *setup, i *setupInfo) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<dt class=\"text-gray-500 dark:text-gray-400\">Port</dt><dd class=\"font-mono\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<dt class=\"text-muted\">Port</dt><dd class=\"font-mono\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -305,7 +305,7 @@ func addressPanel(p *setup, i *setupInfo) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</dd><dt class=\"text-gray-500 dark:text-gray-400\">Erlaubte Netze</dt><dd class=\"font-mono text-xs\" data-allow>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</dd><dt class=\"text-muted\">Erlaubte Netze</dt><dd class=\"font-mono text-xs\" data-allow>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -318,7 +318,7 @@ func addressPanel(p *setup, i *setupInfo) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</dd></dl><p class=\"mt-2 text-xs text-gray-500 dark:text-gray-400\">Nur Clients aus den erlaubten Netzen bekommen eine Antwort (")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</dd></dl><p class=\"mt-2 text-xs text-muted\">Nur Clients aus den erlaubten Netzen bekommen eine Antwort (")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -418,7 +418,7 @@ func addressPanel(p *setup, i *setupInfo) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if i.Synchronized != nil && !*i.Synchronized {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<p class=\"mt-2 text-sm text-amber-800 dark:text-amber-300\" data-not-synced>PK95 Time ist gerade nicht mit einer Zeitquelle synchron (Stratum ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<p class=\"mt-2 text-sm text-yellow-text\" data-not-synced>PK95 Time ist gerade nicht mit einer Zeitquelle synchron (Stratum ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -474,14 +474,14 @@ func entry(label string) templ.Component {
 		ctx = templ.InitializeContext(ctx)
 		templ_7745c5c3_Var21 := templ.GetChildren(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "<dt class=\"text-gray-500 dark:text-gray-400\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "<dt class=\"text-muted\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var22 string
 		templ_7745c5c3_Var22, templ_7745c5c3_Err = templ.JoinStringErrs(label)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/timeserver/setup.templ`, Line: 82, Col: 53}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/timeserver/setup.templ`, Line: 82, Col: 31}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var22))
 		if templ_7745c5c3_Err != nil {
@@ -511,7 +511,7 @@ func look(r automation.TimeRecord) (state, text, tone, tip string) {
 	case r.State == "ok":
 		return "foreign", "vorhanden, nicht von Core", "gray", "Der Eintrag stimmt, wurde aber nicht von Core angelegt: Ändert sich die Adresse, passt Core ihn nicht an"
 	case r.State == "other":
-		return r.State, "anderer Eintrag: " + r.Found, "amber", ""
+		return r.State, "anderer Eintrag: " + r.Found, "yellow", ""
 	case r.Found != "":
 		return r.State, "zeigt noch auf " + r.Found, "gray", ""
 	}
@@ -522,7 +522,7 @@ func tip(text string) ui.A {
 	if text == "" {
 		return nil
 	}
-	return ui.A{"data-tip": text}
+	return ui.A{"data-pk-tip": text}
 }
 
 // dnsPanel shows the records of the name in PK95 DNS.
@@ -543,25 +543,25 @@ func dnsPanel(i *setupInfo, r *automation.TimeDNS) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "<div class=\"mt-4 rounded-lg border border-gray-200 p-3 text-sm dark:border-gray-700\" data-dns data-dns-sync=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "<div class=\"mt-4 rounded-lg border border-line p-3 text-sm\" data-dns data-dns-sync=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var24 string
 		templ_7745c5c3_Var24, templ_7745c5c3_Err = templruntime.NewAttributeExpression(r.State).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/timeserver/setup.templ`, Line: 112, Col: 118}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/timeserver/setup.templ`, Line: 112, Col: 93}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var24)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "\"><div class=\"flex flex-wrap items-center gap-2 font-medium text-gray-900 dark:text-gray-100\">DNS-Eintrag in PK95 DNS ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "\"><div class=\"flex flex-wrap items-center gap-2 font-medium text-ink\">DNS-Eintrag in PK95 DNS ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if r.State == automation.TimeOK && !foreign(r) {
-			templ_7745c5c3_Err = ui.Tag("automatisch", "violet", tip("Core legt den Eintrag an und passt ihn an, wenn sich Adresse oder Name von PK95 Time ändern")).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = ui.Tag("automatisch", "", tip("Core legt den Eintrag an und passt ihn an, wenn sich Adresse oder Name von PK95 Time ändern")).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -572,7 +572,7 @@ func dnsPanel(i *setupInfo, r *automation.TimeDNS) templ.Component {
 		}
 		switch r.State {
 		case automation.TimeOff:
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "<p class=\"mt-1 text-gray-600 dark:text-gray-300\">Lokale DNS-Einträge sind unter ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "<p class=\"mt-1 text-ink-2\">Lokale DNS-Einträge sind unter ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -643,19 +643,19 @@ func dnsPanel(i *setupInfo, r *automation.TimeDNS) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		case automation.TimeDNSStopped, automation.TimeNoDNS:
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "<p class=\"mt-1 text-gray-600 dark:text-gray-300\">PK95 DNS läuft gerade nicht. Core legt den Eintrag an, sobald DNS wieder läuft.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "<p class=\"mt-1 text-ink-2\">PK95 DNS läuft gerade nicht. Core legt den Eintrag an, sobald DNS wieder läuft.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		case automation.TimeError:
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "<p class=\"mt-1 text-amber-800 dark:text-amber-300\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "<p class=\"mt-1 text-yellow-text\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var29 string
 			templ_7745c5c3_Var29, templ_7745c5c3_Err = templ.JoinStringErrs(r.Message)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/timeserver/setup.templ`, Line: 128, Col: 66}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/timeserver/setup.templ`, Line: 128, Col: 48}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var29))
 			if templ_7745c5c3_Err != nil {
@@ -793,7 +793,7 @@ func dnsRecords(i *setupInfo, r *automation.TimeDNS) templ.Component {
 			}
 		}
 		if foreign(r) {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 49, "<p class=\"mt-1 text-xs text-gray-500 dark:text-gray-400\">Diesen Eintrag hat nicht Core angelegt. Übernimmt Core ihn, zeigt er auf ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 49, "<p class=\"mt-1 text-xs text-muted\">Diesen Eintrag hat nicht Core angelegt. Übernimmt Core ihn, zeigt er auf ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -824,7 +824,7 @@ func dnsRecords(i *setupInfo, r *automation.TimeDNS) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		} else if r.State == automation.TimeConflict {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 51, "<p class=\"mt-1 text-xs text-gray-500 dark:text-gray-400\">Einen vorhandenen Eintrag ändert Core nicht; das geht unter ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 51, "<p class=\"mt-1 text-xs text-muted\">Einen vorhandenen Eintrag ändert Core nicht; das geht unter ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -904,15 +904,15 @@ func hostNote() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 56, "<div class=\"m-3 flex gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-100\" data-proxmox-warning>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 56, "<div class=\"pk-note pk-note--yellow pk-note--slim m-3\" data-proxmox-warning>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = ui.Icon(ui.I{Name: "warn", Class: "mt-0.5 h-5 w-5 shrink-0", Stroke: "2"}).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = ui.Icon(ui.I{Name: "warn", Stroke: "2"}).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 57, "<div><div class=\"font-DINPro-bold\">Die eine Ausnahme: der Proxmox-Host, auf dem PK95 Time läuft</div><p class=\"mt-1\">Für alle anderen Geräte ist PK95 Time der Zeitserver. Dieser eine Host aber behält seine eigenen Quellen (PTB oder Pool), denn <strong>er ist die Uhr</strong>: PK95 Time läuft als Container auf ihm und hat keine eigene Uhr. Es nimmt die Uhrzeit des Hosts, prüft sie gegen die PTB und verteilt sie im Netz.</p><ol class=\"mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs\" data-time-chain><li class=\"rounded bg-white/70 px-2 py-0.5 dark:bg-gray-900/40\">PTB / NTP-Pool</li><li aria-hidden=\"true\">→</li><li class=\"rounded bg-white/70 px-2 py-0.5 font-medium dark:bg-gray-900/40\">Proxmox-Host (stellt die Uhr)</li><li aria-hidden=\"true\">→</li><li class=\"rounded bg-white/70 px-2 py-0.5 font-medium dark:bg-gray-900/40\">PK95 Time (verteilt sie)</li><li aria-hidden=\"true\">→</li><li class=\"rounded bg-white/70 px-2 py-0.5 dark:bg-gray-900/40\">PCs, VMs, PK95 AD, Router …</li></ol><p class=\"mt-2\">Holte sich der Host seine Zeit bei PK95 Time, bekäme er nur seine eigene Uhrzeit zurück, und niemand würde sie mehr korrigieren. Weitere Proxmox-Hosts, auf denen PK95 Time nicht läuft, dürfen PK95 Time ganz normal nutzen.</p></div></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 57, "<div><div class=\"font-bold\">Die eine Ausnahme: der Proxmox-Host, auf dem PK95 Time läuft</div><p class=\"mt-1\">Für alle anderen Geräte ist PK95 Time der Zeitserver. Dieser eine Host aber behält seine eigenen Quellen (PTB oder Pool), denn <strong>er ist die Uhr</strong>: PK95 Time läuft als Container auf ihm und hat keine eigene Uhr. Es nimmt die Uhrzeit des Hosts, prüft sie gegen die PTB und verteilt sie im Netz.</p><ol class=\"mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs\" data-time-chain><li class=\"rounded bg-panel px-2 py-0.5\">PTB / NTP-Pool</li><li aria-hidden=\"true\">→</li><li class=\"rounded bg-panel px-2 py-0.5 font-medium\">Proxmox-Host (stellt die Uhr)</li><li aria-hidden=\"true\">→</li><li class=\"rounded bg-panel px-2 py-0.5 font-medium\">PK95 Time (verteilt sie)</li><li aria-hidden=\"true\">→</li><li class=\"rounded bg-panel px-2 py-0.5\">PCs, VMs, PK95 AD, Router …</li></ol><p class=\"mt-2\">Holte sich der Host seine Zeit bei PK95 Time, bekäme er nur seine eigene Uhrzeit zurück, und niemand würde sie mehr korrigieren. Weitere Proxmox-Hosts, auf denen PK95 Time nicht läuft, dürfen PK95 Time ganz normal nutzen.</p></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -938,15 +938,15 @@ func containerNote(p *setup) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 58, "<div class=\"m-3 flex gap-3 rounded-xl border border-cerulean-200 bg-cerulean-50 p-4 text-sm text-cerulean-900 dark:border-cerulean-800 dark:bg-cerulean-900/20 dark:text-cerulean-100\" data-lxc-note>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 58, "<div class=\"pk-note pk-note--slim m-3\" data-lxc-note>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = ui.Icon(ui.I{Name: "info", Class: "mt-0.5 h-5 w-5 shrink-0", Stroke: "2"}).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = ui.Icon(ui.I{Name: "info", Stroke: "2"}).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 59, "<div><div class=\"font-DINPro-bold\">LXC-Container auf Proxmox: nichts einrichten</div><p class=\"mt-1\">Container teilen sich die Uhr mit dem Proxmox-Host und dürfen sie nicht stellen. Sie haben die Zeit des Hosts automatisch. chrony und systemd-timesyncd starten in einem Container deshalb gar nicht (<span class=\"font-mono\">ConditionCapability=CAP_SYS_TIME was not met</span> bzw. <span class=\"font-mono\">ConditionVirtualization=!container</span>) – das ist kein Fehler. Wie genau die Uhr ist, hängt allein am Host; seine Abweichung zeigt die <a href=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 59, "<div><div class=\"font-bold\">LXC-Container auf Proxmox: nichts einrichten</div><p class=\"mt-1\">Container teilen sich die Uhr mit dem Proxmox-Host und dürfen sie nicht stellen. Sie haben die Zeit des Hosts automatisch. chrony und systemd-timesyncd starten in einem Container deshalb gar nicht (<span class=\"font-mono\">ConditionCapability=CAP_SYS_TIME was not met</span> bzw. <span class=\"font-mono\">ConditionVirtualization=!container</span>) – das ist kein Fehler. Wie genau die Uhr ist, hängt allein am Host; seine Abweichung zeigt die <a href=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -968,10 +968,10 @@ func containerNote(p *setup) templ.Component {
 }
 
 const (
-	intro    = "mt-1 text-sm text-gray-600 dark:text-gray-300"
-	footnote = "mt-2 text-xs text-gray-500 dark:text-gray-400"
-	aside    = "mt-1 text-xs text-gray-500 dark:text-gray-400"
-	strong   = "font-medium text-cerulean-700 hover:underline dark:text-cerulean-300"
+	intro    = "mt-1 text-sm text-ink-2"
+	footnote = "mt-2 text-xs text-muted"
+	aside    = "mt-1 text-xs text-muted"
+	strong   = "font-medium text-blue-text hover:underline"
 )
 
 func system(id, title string) templ.Component {
@@ -1247,7 +1247,7 @@ func instructions(p *setup, i *setupInfo, addr string) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if p.ad {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 74, "<p class=\"mt-2 text-sm text-gray-700 dark:text-gray-200\" data-ad-hint>Mit PK95 AD: unter ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 74, "<p class=\"mt-2 text-sm text-ink-2\" data-ad-hint>Mit PK95 AD: unter ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -1326,7 +1326,7 @@ func instructions(p *setup, i *setupInfo, addr string) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 81, "<p class=\"mt-2 text-sm text-gray-600 dark:text-gray-300\">Oder per Gruppenrichtlinie, nur für den PDC-Emulator (etwa mit einem WMI-Filter): „Computerkonfiguration → Administrative Vorlagen → System → Windows-Zeitdienst → Zeitanbieter → Windows-NTP-Client konfigurieren“ mit NtpServer <span class=\"font-mono\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 81, "<p class=\"mt-2 text-sm text-ink-2\">Oder per Gruppenrichtlinie, nur für den PDC-Emulator (etwa mit einem WMI-Filter): „Computerkonfiguration → Administrative Vorlagen → System → Windows-Zeitdienst → Zeitanbieter → Windows-NTP-Client konfigurieren“ mit NtpServer <span class=\"font-mono\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1746,7 +1746,7 @@ func timesyncd(p *setup, addr string) templ.Component {
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 103, ">Der Zeitdienst vieler Debian-, Ubuntu- und Raspberry-Pi-Systeme. Die Einstellung kommt in eine eigene Datei, damit ein Paket-Update sie nicht überschreibt.</p><ol class=\"mt-3 space-y-3 text-sm text-gray-700 dark:text-gray-200\"><li data-step=\"1\"><span class=\"font-medium\">1. Einstellung anlegen</span>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 103, ">Der Zeitdienst vieler Debian-, Ubuntu- und Raspberry-Pi-Systeme. Die Einstellung kommt in eine eigene Datei, damit ein Paket-Update sie nicht überschreibt.</p><ol class=\"mt-3 space-y-3 text-sm text-ink-2\"><li data-step=\"1\"><span class=\"font-medium\">1. Einstellung anlegen</span>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1908,7 +1908,7 @@ func timesyncd(p *setup, addr string) templ.Component {
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 115, ">Clients</a>.</p></li></ol><div class=\"mt-4 border-t border-gray-100 pt-3 dark:border-gray-700\" data-timesyncd-help><div class=\"text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400\">Wenn es nicht klappt</div><ul class=\"mt-1 list-disc space-y-1 pl-5 text-xs text-gray-600 dark:text-gray-300\"><li><strong>Kein Paket kommt an:</strong> Das Netz des Rechners muss unter ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 115, ">Clients</a>.</p></li></ol><div class=\"mt-4 border-t border-line-soft pt-3\" data-timesyncd-help><div class=\"text-xs font-medium uppercase tracking-wide text-muted\">Wenn es nicht klappt</div><ul class=\"mt-1 list-disc space-y-1 pl-5 text-xs text-ink-2\"><li><strong>Kein Paket kommt an:</strong> Das Netz des Rechners muss unter ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

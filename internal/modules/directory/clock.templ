@@ -14,11 +14,11 @@ func toneText(tone string) string {
 	case "ok":
 		return good
 	case "warn":
-		return "text-amber-800 dark:text-amber-300"
+		return "text-yellow-text"
 	case "bad":
 		return bad
 	}
-	return "text-gray-600 dark:text-gray-300"
+	return "text-ink-2"
 }
 
 // clockPanel is the clock of the domain controller with the servers it is compared with.
@@ -37,7 +37,7 @@ templ clockPanel(p *domainPage) {
 		if old {
 			<p class={ "mt-1", quiet } data-time-unsupported wire:key="unsupported">Ab PK95 AD 1.4.0 verfügbar: Uhrzeit des Domänencontrollers und Zeitserver als Referenz.</p>
 		} else if p.timeless != nil {
-			<p class="mt-1 text-sm text-amber-800 dark:text-amber-300" wire:key="timeless">{ p.timeless.Text }</p>
+			<p class="mt-1 text-sm text-yellow-text" wire:key="timeless">{ p.timeless.Text }</p>
 		} else if p.clock != nil {
 			@clockFace(p)
 			if len(p.time.Sources) > 0 {
@@ -54,7 +54,7 @@ templ clockFace(p *domainPage) {
 		tone := c.Tone()
 	}}
 	<div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-[auto_1fr] md:items-center" wire:key="clock">
-		@ui.Clock(p.Now().Add(c.Skew), "block text-4xl font-DINPro-bold text-gray-900 sm:text-5xl dark:text-gray-100")
+		@ui.Clock(p.Now().Add(c.Skew), "block text-4xl font-bold text-ink sm:text-5xl")
 		<div class={ cardClass } data-time-status={ c.Status }>
 			<div class={ "flex items-center gap-2 text-sm font-medium", toneText(tone) }>
 				<span class={ "h-2.5 w-2.5 shrink-0 rounded-full", light(tone) }></span>
@@ -70,37 +70,37 @@ templ clockFace(p *domainPage) {
 
 templ timeSources(list []timeSource) {
 	<div class="relative mt-4 overflow-x-auto" wire:key="sources">
-		<table class="w-full text-left text-sm" data-time-sources>
-			<thead class={ headClass }>
+		<table class="pk-table pk-table--stack" data-time-sources>
+			<thead>
 				<tr>
-					<th class="px-2 py-2">Quelle</th>
-					<th class="hidden px-2 py-2 sm:table-cell">Stratum</th>
-					<th class="px-2 py-2">Erreichbar</th>
-					<th class="px-2 py-2">Abweichung</th>
-					<th class="hidden px-2 py-2 sm:table-cell">Letzte Antwort</th>
+					<th>Quelle</th>
+					<th class="hidden sm:table-cell">Stratum</th>
+					<th>Erreichbar</th>
+					<th>Abweichung</th>
+					<th class="hidden sm:table-cell">Letzte Antwort</th>
 				</tr>
 			</thead>
-			<tbody class={ rowsClass }>
+			<tbody>
 				for _, s := range list {
-					<tr class={ ui.When(s.Selected, "bg-cerulean-50/60 dark:bg-cerulean-900/15", "") } data-selected?={ s.Selected }>
-						<td class="px-2 py-2 align-top">
-							<span class="font-medium text-gray-900 dark:text-gray-100">{ cmp.Or(s.Name, s.Address, "–") }</span>
+					<tr class={ ui.When(s.Selected, "bg-blue-soft", "") } data-selected?={ s.Selected }>
+						<td>
+							<span class="font-medium text-ink">{ cmp.Or(s.Name, s.Address, "–") }</span>
 							if s.Selected {
-								<span class="ml-1 rounded bg-cerulean-100 px-1.5 py-0.5 text-xs text-cerulean-800 dark:bg-cerulean-900/60 dark:text-cerulean-200">ausgewählt</span>
+								<span class="pk-tag ml-1">ausgewählt</span>
 							}
 							if s.Name != "" && s.Address != "" && s.Name != s.Address {
 								<span class={ "block font-mono", small }>{ s.Address }</span>
 							}
 						</td>
-						<td class="hidden px-2 py-2 align-top tabular-nums sm:table-cell">{ s.stratum() }</td>
-						<td class="px-2 py-2 align-top">
+						<td data-label="Stratum" class="hidden tabular-nums sm:table-cell">{ s.stratum() }</td>
+						<td data-label="Erreichbar">
 							<span class="inline-flex items-center gap-1.5">
 								@dot(ui.When(s.Reachable, "ok", "bad"))
 								{ ui.When(s.Reachable, "ja", "nein") }
 							</span>
 						</td>
-						<td class="px-2 py-2 align-top tabular-nums">{ signed(s.OffsetMS, "–") }</td>
-						<td class="hidden px-2 py-2 align-top text-gray-600 sm:table-cell dark:text-gray-300">{ s.answered() }</td>
+						<td data-label="Abweichung" class="tabular-nums">{ signed(s.OffsetMS, "–") }</td>
+						<td data-label="Letzte Antwort" class="hidden sm:table-cell">{ s.answered() }</td>
 					</tr>
 				}
 			</tbody>
@@ -111,7 +111,7 @@ templ timeSources(list []timeSource) {
 templ timeServers(p *domainPage) {
 	<form wire:submit="saveServers" class="mt-4" data-time-servers wire:key="servers">
 		<div class="flex flex-wrap items-center justify-between gap-2">
-			<div class="text-sm font-medium text-gray-900 dark:text-gray-100">Zeitserver (Referenz)</div>
+			<div class="text-sm font-medium text-ink">Zeitserver (Referenz)</div>
 			if p.ntpHost != "" && (len(p.Servers) == 0 || p.Servers[0] != p.ntpHost) {
 				@ui.Button(ui.B{Type: "button", Color: "gray", Size: "sm", Loading: "usePk95Time", Attrs: ui.A{"wire:click": "usePk95Time", "data-use-pk95time": true, "wire:key": "use-time"}}) {
 					@ui.Icon(ui.I{Name: "clock", Class: "h-4 w-4"})

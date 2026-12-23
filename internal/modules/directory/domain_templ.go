@@ -20,12 +20,12 @@ import (
 )
 
 const (
-	cardClass = "rounded-xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-700 dark:bg-gray-800"
-	valueText = "text-sm text-gray-900 dark:text-gray-100"
-	good      = "text-green-700 dark:text-green-300"
-	bad       = "text-rose-700 dark:text-rose-300"
-	quiet     = "text-sm text-gray-600 dark:text-gray-300"
-	logClass  = "mt-2 overflow-auto rounded-lg bg-gray-900 p-3 text-xs text-gray-100"
+	cardClass = "rounded-xl border border-line bg-panel p-4 shadow-xs"
+	valueText = "text-sm text-ink"
+	good      = "text-green-text"
+	bad       = "text-red-text"
+	quiet     = "text-sm text-ink-2"
+	logClass  = "mt-2 overflow-auto rounded-lg bg-console p-3 text-xs text-console-ink"
 )
 
 // While the domain is being set up, the page asks often: progress and log come from there.
@@ -279,7 +279,7 @@ func assistant(p *domainPage) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<div class=\"text-lg font-CoconPro text-gray-900 dark:text-gray-100\">Domäne einrichten</div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<div class=\"text-lg font-semibold text-ink\">Domäne einrichten</div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -324,7 +324,7 @@ func assistant(p *domainPage) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if p.setup.State == provisioning {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<div class=\"mt-4 flex items-center gap-2 text-sm text-cerulean-700 dark:text-cerulean-300\" data-setup-running wire:key=\"running\"><span class=\"h-2 w-2 animate-pulse rounded-full bg-cerulean-500\"></span>Die Domäne wird eingerichtet (etwa 30 bis 90 Sekunden) …</div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<div class=\"mt-4 flex items-center gap-2 text-sm text-blue-text\" data-setup-running wire:key=\"running\"><span class=\"h-2 w-2 animate-pulse rounded-full bg-blue\"></span>Die Domäne wird eingerichtet (etwa 30 bis 90 Sekunden) …</div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -386,7 +386,7 @@ func assistant(p *domainPage) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, " wire:key=\"log\"><summary class=\"cursor-pointer text-sm text-cerulean-700 dark:text-cerulean-300\">Protokoll der Einrichtung</summary>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, " wire:key=\"log\"><summary class=\"cursor-pointer text-sm text-blue-text\">Protokoll der Einrichtung</summary>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -1458,13 +1458,13 @@ func warnings(p *domainPage) templ.Component {
 func light(tone string) string {
 	switch tone {
 	case "ok":
-		return "bg-green-500"
+		return "bg-green"
 	case "warn":
-		return "bg-amber-500"
+		return "bg-yellow"
 	case "bad":
-		return "bg-rose-500"
+		return "bg-red"
 	}
-	return "bg-gray-400"
+	return "bg-faint"
 }
 
 func dot(tone string) templ.Component {
@@ -1492,7 +1492,7 @@ func dot(tone string) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var71 = []any{"h-2 w-2 rounded-full", light(tone)}
+			var templ_7745c5c3_Var71 = []any{"h-2 w-2 shrink-0 rounded-full", light(tone)}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var71...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -1697,14 +1697,14 @@ func services(p *domainPage) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if hint := p.lightHint(n); hint != "" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 113, " data-tip=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 113, " data-pk-tip=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var82 string
 				templ_7745c5c3_Var82, templ_7745c5c3_Err = templruntime.NewAttributeExpression(hint).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/directory/domain.templ`, Line: 188, Col: 20}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/directory/domain.templ`, Line: 188, Col: 23}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var82)
 				if templ_7745c5c3_Err != nil {
@@ -1998,14 +1998,14 @@ func forwarding(p *domainPage) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			case automation.ForwardOther:
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 135, "<p class=\"mt-1 text-sm text-amber-700 dark:text-amber-300\" wire:key=\"other\">PK95 DNS hat für ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 135, "<p class=\"mt-1 text-sm text-yellow-text\" wire:key=\"other\">PK95 DNS hat für ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var97 string
 				templ_7745c5c3_Var97, templ_7745c5c3_Err = templ.JoinStringErrs(d.Realm)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/directory/domain.templ`, Line: 220, Col: 107}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/directory/domain.templ`, Line: 220, Col: 89}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var97))
 				if templ_7745c5c3_Err != nil {
@@ -2018,7 +2018,7 @@ func forwarding(p *domainPage) templ.Component {
 				var templ_7745c5c3_Var98 string
 				templ_7745c5c3_Var98, templ_7745c5c3_Err = templ.JoinStringErrs(f.Current)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/directory/domain.templ`, Line: 220, Col: 173}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/directory/domain.templ`, Line: 220, Col: 155}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var98))
 				if templ_7745c5c3_Err != nil {
@@ -2031,7 +2031,7 @@ func forwarding(p *domainPage) templ.Component {
 				var templ_7745c5c3_Var99 string
 				templ_7745c5c3_Var99, templ_7745c5c3_Err = templ.JoinStringErrs(f.Upstream)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/directory/domain.templ`, Line: 220, Col: 265}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/directory/domain.templ`, Line: 220, Col: 247}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var99))
 				if templ_7745c5c3_Err != nil {
@@ -2323,7 +2323,7 @@ func passwordPolicy() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 158, "<div class=\"mt-3 flex justify-end\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 158, "<div class=\"pk-actions pk-actions--end mt-3\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -2557,7 +2557,7 @@ func database(d *dbcheck) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if d.Output != "" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 171, "<details class=\"mt-2\" wire:key=\"output\"><summary class=\"cursor-pointer text-sm text-cerulean-700 dark:text-cerulean-300\">Ausgabe</summary>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 171, "<details class=\"mt-2\" wire:key=\"output\"><summary class=\"cursor-pointer text-sm text-blue-text\">Ausgabe</summary>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

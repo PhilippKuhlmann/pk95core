@@ -8,12 +8,12 @@ import (
 )
 
 const (
-	cardTitle  = "font-DINPro-bold text-gray-900 dark:text-gray-100"
-	tile       = "rounded-xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-700 dark:bg-gray-800"
-	tileValue  = "mt-1 text-2xl font-DINPro-bold"
-	wafTile    = tile + " block transition-colors hover:border-cerulean-300 dark:hover:border-cerulean-700"
-	wafValue   = "mt-1 text-xl font-DINPro-bold tabular-nums sm:text-2xl"
-	blueLink   = "text-cerulean-700 hover:underline dark:text-cerulean-300"
+	cardTitle  = "font-bold text-ink"
+	tile       = "rounded-xl border border-line bg-panel p-4 shadow-xs"
+	tileValue  = "mt-1 text-2xl font-bold"
+	wafTile    = tile + " block transition-colors hover:border-blue-line"
+	wafValue   = "mt-1 text-xl font-bold tabular-nums sm:text-2xl"
+	blueLink   = "text-blue-text hover:underline"
 	rarely     = "Lange Zeiträume werden seltener neu berechnet, um den Server zu schonen."
 	slowly     = "Lange Zeiträume brauchen etwas …"
 	directions = "Download: von deinen Diensten zu den Besuchern. Upload: von den Besuchern zu deinen Diensten."
@@ -28,8 +28,7 @@ templ overviewView(p *overview) {
 		}
 	>
 		<style>
-			.proxy-map { --proxy-map-line: #f9fafb; --proxy-map-0: #e5e7eb; --proxy-map-1: #cfe5fb; --proxy-map-2: #9ccbf5; --proxy-map-3: #5fa9ec; --proxy-map-4: #2283d9; --proxy-map-5: #0b5cab; }
-			.dark .proxy-map { --proxy-map-line: #1f2937; --proxy-map-0: #374151; --proxy-map-1: #1e3a5f; --proxy-map-2: #1f5a92; --proxy-map-3: #2b7bc4; --proxy-map-4: #4f9de6; --proxy-map-5: #8cc4f7; }
+			.proxy-map { --proxy-map-line: var(--pk-panel); --proxy-map-0: var(--pk-gray-bg); --proxy-map-1: color-mix(in srgb, var(--pk-blue) 22%, var(--pk-panel)); --proxy-map-2: color-mix(in srgb, var(--pk-blue) 40%, var(--pk-panel)); --proxy-map-3: color-mix(in srgb, var(--pk-blue) 60%, var(--pk-panel)); --proxy-map-4: color-mix(in srgb, var(--pk-blue) 80%, var(--pk-panel)); --proxy-map-5: color-mix(in srgb, var(--pk-blue) 100%, var(--pk-panel)); }
 		</style>
 		@ui.Header(p.Env, ui.H{Title: "Übersicht", Logo: p.App, Sub: computedAt(p.stats), Actions: ui.Segments(ui.S{Label: "Zeitraum", Action: "setRange", Active: p.Range, Options: logRanges})})
 		<div class="mx-3 mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -39,7 +38,7 @@ templ overviewView(p *overview) {
 		if p.failed != nil && p.failed.Slow {
 			// a plain text and a way to try again, the message itself only in the hint
 			@ui.Callout(ui.Note{Title: "Statistik braucht zu lange", Warn: true, Class: "m-3", Actions: tryAgain(), Attrs: ui.A{"data-stats-timeout": true}}) {
-				<span data-tip={ p.failed.Text }>Die Statistik für { ui.LabelOf(logRanges, p.Range) } braucht gerade zu lange. Bitte gleich noch einmal versuchen.</span>
+				<span data-pk-tip={ p.failed.Text }>Die Statistik für { ui.LabelOf(logRanges, p.Range) } braucht gerade zu lange. Bitte gleich noch einmal versuchen.</span>
 			}
 		} else if p.failed != nil {
 			@ui.Callout(ui.Note{Title: "Statistik konnte nicht geladen werden", Warn: true, Class: "m-3"}) {
@@ -77,7 +76,7 @@ templ panel() {
 
 templ computedAt(d *logStats) {
 	if d != nil {
-		Stand { clock(d.ComputedAt) } <span tabindex="0" role="img" aria-label={ rarely } data-tip={ rarely } class="cursor-help rounded focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cerulean-500">ⓘ</span>
+		Stand { clock(d.ComputedAt) } <span tabindex="0" role="img" aria-label={ rarely } data-pk-tip={ rarely } class="cursor-help rounded">ⓘ</span>
 	}
 }
 
@@ -89,25 +88,25 @@ templ tryAgain() {
 templ firewallCard(p *overview, w *firewallToday) {
 	<div class="m-3" data-waf-card>
 		if !w.Active {
-			<p class={ tile, "text-sm text-gray-600 dark:text-gray-300" } data-waf-inactive>
+			<p class={ tile, "text-sm text-ink-2" } data-waf-inactive>
 				Web-Firewall: auf keinem Host eingeschaltet.
-				<a href={ templ.URL(p.Link("waf") + "?tab=einstellungen") } wire:navigate class="text-cerulean-700 underline hover:no-underline dark:text-cerulean-300">Einstellungen</a>
+				<a href={ templ.URL(p.Link("waf") + "?tab=einstellungen") } wire:navigate class="text-blue-text underline hover:no-underline">Einstellungen</a>
 			</p>
 		} else {
-			<a href={ templ.URL(p.Link("waf") + "?tab=uebersicht") } wire:navigate class="inline-flex items-center gap-1 text-sm font-medium text-gray-700 hover:text-cerulean-700 dark:text-gray-300 dark:hover:text-cerulean-300" data-waf-card-link>
+			<a href={ templ.URL(p.Link("waf") + "?tab=uebersicht") } wire:navigate class="inline-flex items-center gap-1 text-sm font-medium text-ink-2 hover:text-blue-text" data-waf-card-link>
 				Web-Firewall heute <span aria-hidden="true">›</span>
 			</a>
 			<div class="mt-2 grid grid-cols-3 gap-3">
 				<a href={ templ.URL(p.Link("waf") + "?tab=protokoll&action=block") } wire:navigate class={ wafTile }>
-					<div class="text-xs text-gray-500">Blockiert</div>
-					<div class={ wafValue, templ.KV("text-rose-700 dark:text-rose-300", w.Blocked != nil && *w.Blocked > 0) } data-waf-blocked>{ orDash(w.Blocked) }</div>
+					<div class="text-xs text-muted">Blockiert</div>
+					<div class={ wafValue, templ.KV("text-red-text", w.Blocked != nil && *w.Blocked > 0) } data-waf-blocked>{ orDash(w.Blocked) }</div>
 				</a>
 				<a href={ templ.URL(p.Link("waf") + "?tab=protokoll&action=detect") } wire:navigate class={ wafTile }>
-					<div class="text-xs text-gray-500">Nur erkannt</div>
+					<div class="text-xs text-muted">Nur erkannt</div>
 					<div class={ wafValue } data-waf-detected>{ orDash(w.Detected) }</div>
 				</a>
 				<a href={ templ.URL(p.Link("security")) } wire:navigate class={ wafTile }>
-					<div class="text-xs text-gray-500">IP-Sperren</div>
+					<div class="text-xs text-muted">IP-Sperren</div>
 					<div class={ wafValue } data-waf-bans>{ orDash(w.Bans) }</div>
 				</a>
 			</div>
@@ -121,10 +120,10 @@ templ quiet(p *overview) {
 		<div class="text-center">
 			<div class={ cardTitle }>In diesem Zeitraum gab es keine Zugriffe</div>
 			if len(p.domains) == 0 {
-				<p class="mt-2 text-sm text-gray-500">Sobald ein Host eingerichtet ist und Anfragen eingehen, erscheinen sie hier.</p>
+				<p class="mt-2 text-sm text-muted">Sobald ein Host eingerichtet ist und Anfragen eingehen, erscheinen sie hier.</p>
 				<a href={ templ.URL(p.Link("hosts")) } wire:navigate class={ "mt-3 inline-block text-sm", blueLink }>Host einrichten</a>
 			} else {
-				<p class="mt-2 text-sm text-gray-500">Wähle einen längeren Zeitraum oder entferne die Filter.</p>
+				<p class="mt-2 text-sm text-muted">Wähle einen längeren Zeitraum oder entferne die Filter.</p>
 			}
 		</div>
 	}
@@ -132,9 +131,9 @@ templ quiet(p *overview) {
 
 templ total(title, value, below string) {
 	<div class={ tile }>
-		<div class="text-xs text-gray-500">{ title }</div>
+		<div class="text-xs text-muted">{ title }</div>
 		<div class={ tileValue }>{ value }</div>
-		<div class="text-xs text-gray-500">{ below }</div>
+		<div class="text-xs text-muted">{ below }</div>
 	</div>
 }
 
@@ -142,25 +141,25 @@ templ totals(p *overview, d *logStats) {
 	<div class="m-3 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
 		@total("Anfragen", format.Compact(float64(d.Requests)), ui.When(p.HideBots, "ohne Bots", "davon "+percentOf(d.Bots, d.Requests)+" Bots"))
 		@total("Besucher", format.Compact(float64(d.Visitors)), "verschiedene IP-Adressen")
-		<div class={ tile } data-tip={ directions }>
+		<div class={ tile } data-pk-tip={ directions }>
 			<span class="sr-only">{ directions }</span>
-			<div class="text-xs text-gray-500">Datenmenge</div>
+			<div class="text-xs text-muted">Datenmenge</div>
 			// one line each; number and unit never split
 			<div class="mt-1 space-y-0.5">
-				<div class="flex flex-wrap items-baseline gap-x-1.5"><span class="whitespace-nowrap text-lg font-DINPro-bold">↓ { format.Traffic(float64(d.Out)) }</span><span class="text-xs text-gray-500">Download</span></div>
-				<div class="flex flex-wrap items-baseline gap-x-1.5"><span class="whitespace-nowrap text-lg font-DINPro-bold">↑ { format.Traffic(float64(d.In)) }</span><span class="text-xs text-gray-500">Upload</span></div>
+				<div class="flex flex-wrap items-baseline gap-x-1.5"><span class="whitespace-nowrap text-lg font-bold">↓ { format.Traffic(float64(d.Out)) }</span><span class="text-xs text-muted">Download</span></div>
+				<div class="flex flex-wrap items-baseline gap-x-1.5"><span class="whitespace-nowrap text-lg font-bold">↑ { format.Traffic(float64(d.In)) }</span><span class="text-xs text-muted">Upload</span></div>
 			</div>
 			if d.UploadSince > d.From {
-				<div class="text-xs text-gray-500">Upload seit { format.Millis(d.UploadSince).Format("02.01., 15:04") }</div>
+				<div class="text-xs text-muted">Upload seit { format.Millis(d.UploadSince).Format("02.01., 15:04") }</div>
 			}
 		</div>
 		@total("Serverfehler", percentOf(d.ServerErrors, d.Requests), format.Count(d.ServerErrors)+" × 5xx, "+format.Count(d.ClientErrors)+" × 4xx")
 		@total("Antwortzeit (P95)", answerTime(d.P95), "im Schnitt "+answerTime(d.Average))
 		if p.security != nil {
-			<a href={ templ.URL(p.Link("security")) } wire:navigate class={ tile, "hover:border-cerulean-400" }>
-				<div class="text-xs text-gray-500">Gesperrte Adressen</div>
+			<a href={ templ.URL(p.Link("security")) } wire:navigate class={ tile, "hover:border-blue" }>
+				<div class="text-xs text-muted">Gesperrte Adressen</div>
 				<div class={ tileValue }>{ format.Count(p.security.Total) }</div>
-				<div class="text-xs text-gray-500">{ p.security.limits() }</div>
+				<div class="text-xs text-muted">{ p.security.limits() }</div>
 			</a>
 		}
 	</div>
@@ -173,42 +172,42 @@ templ origin(p *overview, d *logStats) {
 			<div class="proxy-map" wire:key={ "map-" + key } x-data={ script }>
 				<div class="flex flex-wrap items-center justify-between gap-2">
 					<div class={ cardTitle }>Herkunft der Anfragen</div>
-					<div class="flex rounded-lg border border-gray-200 p-0.5 dark:border-gray-700" role="group" aria-label="Kartenausschnitt">
-						<button type="button" x-on:click="setView('world')" :aria-pressed="view === 'world'" :class="view === 'world' ? 'bg-cerulean-600 text-white' : 'text-gray-600 dark:text-gray-300'" class="rounded-md px-3 py-1 text-xs">Welt</button>
-						<button type="button" x-on:click="setView('europe')" :aria-pressed="view === 'europe'" :class="view === 'europe' ? 'bg-cerulean-600 text-white' : 'text-gray-600 dark:text-gray-300'" class="rounded-md px-3 py-1 text-xs">Europa</button>
+					<div class="pk-segments" role="group" aria-label="Kartenausschnitt">
+						<button type="button" x-on:click="setView('world')" :aria-pressed="view === 'world'">Welt</button>
+						<button type="button" x-on:click="setView('europe')" :aria-pressed="view === 'europe'">Europa</button>
 					</div>
 				</div>
 				<div class="relative mt-3" x-ref="box" x-on:pointerleave="tip = null">
 					<svg x-ref="svg" class="h-auto w-full" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Weltkarte der Anfragen nach Land. Die Werte stehen auch in der Tabelle darunter."></svg>
-					<div x-show="tip" x-cloak class="pointer-events-none absolute rounded-md bg-gray-900/90 px-2 py-1 text-xs text-white shadow" :style="tip && `left:${tip.x}px;top:${tip.y}px`" x-text="tip && tip.text"></div>
-					<p x-show="error" x-text="error" class="text-sm text-gray-500"></p>
+					<div x-show="tip" x-cloak class="pointer-events-none absolute rounded-md bg-scrim px-2 py-1 text-xs text-white shadow" :style="tip && `left:${tip.x}px;top:${tip.y}px`" x-text="tip && tip.text"></div>
+					<p x-show="error" x-text="error" class="text-sm text-muted"></p>
 				</div>
-				<div class="mt-2 flex items-center gap-1 text-xs text-gray-500">
+				<div class="mt-2 flex items-center gap-1 text-xs text-muted">
 					<span>wenige</span>
 					for i := range 5 {
 						<i class="h-2.5 w-4 rounded-sm" style={ "background: var(--proxy-map-" + strconv.Itoa(i+1) + ")" }></i>
 					}
 					<span>{ format.Count(most) } Anfragen</span>
 				</div>
-				<p class="mt-1 text-xs text-gray-500" x-show="offMap" x-text="offMap"></p>
+				<p class="mt-1 text-xs text-muted" x-show="offMap" x-text="offMap"></p>
 			</div>
 			<details class="mt-2">
-				<summary class="cursor-pointer text-sm text-cerulean-700 dark:text-cerulean-300">Alle Länder als Tabelle</summary>
+				<summary class="cursor-pointer text-sm text-blue-text">Alle Länder als Tabelle</summary>
 				<div class="mt-2 max-h-72 overflow-auto">
-					<table class="w-full text-xs tabular-nums">
-						<thead class="text-gray-500">
+					<table class="pk-table pk-table--stack tabular-nums">
+						<thead>
 							<tr>
-								<th class="py-1 text-left">Land</th>
-								<th class="text-right">Anfragen</th>
-								<th class="text-right">Download</th>
+								<th>Land</th>
+								<th class="pk-table__num">Anfragen</th>
+								<th class="pk-table__num">Download</th>
 							</tr>
 						</thead>
-						<tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+						<tbody>
 							for _, c := range d.Countries {
 								<tr>
-									<td class="py-1">{ country.Label(c.Key) }</td>
-									<td class="text-right">{ format.Count(c.Count) }</td>
-									<td class="text-right">{ format.Traffic(float64(c.Bytes)) }</td>
+									<td>{ country.Label(c.Key) }</td>
+									<td data-label="Anfragen" class="pk-table__num">{ format.Count(c.Count) }</td>
+									<td data-label="Download" class="pk-table__num">{ format.Traffic(float64(c.Bytes)) }</td>
 								</tr>
 							}
 						</tbody>
@@ -226,7 +225,7 @@ templ topCard(p *overview, t topList) {
 	@panel() {
 		<div class={ cardTitle }>{ t.Title }</div>
 		if len(t.Items) == 0 {
-			<p class="mt-2 text-sm text-gray-500">Keine Daten</p>
+			<p class="mt-2 text-sm text-muted">Keine Daten</p>
 		} else {
 			<ol class="mt-2 flex flex-col gap-0.5 text-sm">
 				for _, it := range t.Items {
@@ -236,7 +235,7 @@ templ topCard(p *overview, t topList) {
 								href={ templ.URL(p.log(t.Link, it.Key)) }
 								wire:navigate
 								data-top-link
-								class="-mx-2 block rounded-md px-2 py-1 group transition-colors hover:bg-cerulean-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cerulean-500 dark:hover:bg-gray-700/60"
+								class="-mx-2 block rounded-md px-2 py-1 group transition-colors hover:bg-blue-soft"
 							>
 								@topRow(t, it, true)
 							</a>
@@ -255,18 +254,18 @@ templ topCard(p *overview, t topList) {
 templ topRow(t topList, it counted, linked bool) {
 	<div class="flex items-baseline justify-between gap-3">
 		<div class="flex min-w-0 items-center gap-2">
-			<span data-tip={ it.Key } class={ "truncate", templ.KV("text-cerulean-700 group-hover:underline group-focus-visible:underline dark:text-cerulean-300", linked) }>{ t.Label(it.Key) }</span>
+			<span data-pk-tip={ it.Key } class={ "truncate", templ.KV("text-blue-text group-hover:underline group-focus-visible:underline", linked) }>{ t.Label(it.Key) }</span>
 			if t.stranger(it.Key) {
-				<span class="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-600 dark:bg-gray-700 dark:text-gray-300" data-tip={ strangerHelp }>unbekannt<span class="sr-only">: { strangerHelp }</span></span>
+				<span class="pk-tag shrink-0" data-pk-tip={ strangerHelp }>unbekannt<span class="sr-only">: { strangerHelp }</span></span>
 			}
 		</div>
-		<span class="flex shrink-0 items-baseline gap-1 tabular-nums text-gray-500">
+		<span class="flex shrink-0 items-baseline gap-1 tabular-nums text-muted">
 			{ format.Count(it.Count) }
 			if linked {
-				<span aria-hidden="true" class="text-cerulean-600 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 dark:text-cerulean-300">›</span>
+				<span aria-hidden="true" class="text-blue-text opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">›</span>
 				<span class="sr-only">, Zugriffe anzeigen</span>
 			}
 		</span>
 	</div>
-	<div class="mt-1 h-1.5 rounded-full bg-gray-100 dark:bg-gray-700"><div class="h-1.5 rounded-full bg-cerulean-500" style={ t.share(it) }></div></div>
+	<div class="pk-bar mt-1"><span style={ t.share(it) }></span></div>
 }

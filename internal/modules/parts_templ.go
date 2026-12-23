@@ -297,7 +297,7 @@ func Axes(c *chart.Chart, label func(float64) string) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var16 = []any{ui.When(g.Value == 0, "stroke-gray-300 dark:stroke-gray-600", "stroke-gray-100 dark:stroke-gray-700")}
+				var templ_7745c5c3_Var16 = []any{ui.When(g.Value == 0, "stroke-line", "stroke-line-soft")}
 				templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var16...)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -488,7 +488,7 @@ func Slot(c *chart.Chart, b chart.Bar) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "\" class=\"fill-transparent group-hover:fill-gray-100 dark:group-hover:fill-gray-700/50\"></rect>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "\" class=\"fill-transparent group-hover:fill-hover\"></rect>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -523,7 +523,7 @@ func Info(class string, attrs ui.A) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var30 = []any{"flex gap-2 text-xs text-gray-500 dark:text-gray-400", class}
+			var templ_7745c5c3_Var30 = []any{"flex gap-2 text-xs text-muted", class}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var30...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -580,13 +580,13 @@ func Info(class string, attrs ui.A) templ.Component {
 }
 
 // Inline is the look of a link within a text.
-const Inline = "text-cerulean-700 hover:underline dark:text-cerulean-300"
+const Inline = "text-blue-text hover:underline"
 
 const (
-	Title   = "font-DINPro-bold text-gray-900 dark:text-gray-100"                // of a panel
-	Explain = "mt-1 text-sm text-gray-500 dark:text-gray-400"                    // below it
-	Caption = "text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400" // of a figure
-	Small   = "mt-2 space-y-0.5 text-xs text-gray-500 dark:text-gray-400"        // lines below a figure
+	Title   = "font-bold text-ink"                         // of a panel
+	Explain = "mt-1 text-sm text-muted"                    // below it
+	Caption = "text-xs uppercase tracking-wide text-muted" // of a figure
+	Small   = "mt-2 space-y-0.5 text-xs text-muted"        // lines below a figure
 )
 
 // Warnings shows what an app noticed. remedy gives the page that deals with it and the words of the link.
@@ -642,18 +642,18 @@ func Warnings(p *Page, list []Warning, remedy func(code string) (page, link stri
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = ui.Icon(ui.I{Name: "warn", Class: "mt-0.5 h-4 w-4 shrink-0 " + ui.When(w.Level == "critical", "text-rose-600 dark:text-rose-400", "text-amber-600 dark:text-amber-400"), Stroke: "2"}).Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = ui.Icon(ui.I{Name: "warn", Class: "mt-0.5 h-4 w-4 shrink-0 " + ui.When(w.Level == "critical", "text-red-text", "text-yellow-text"), Stroke: "2"}).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "<span class=\"min-w-0 flex-1 basis-56 text-gray-800 dark:text-gray-200\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "<span class=\"min-w-0 flex-1 basis-56 text-ink\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var35 string
 					templ_7745c5c3_Var35, templ_7745c5c3_Err = templ.JoinStringErrs(ui.When(w.Message == "", w.Code, w.Message))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/parts.templ`, Line: 88, Col: 122}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/parts.templ`, Line: 88, Col: 98}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var35))
 					if templ_7745c5c3_Err != nil {
@@ -678,14 +678,14 @@ func Warnings(p *Page, list []Warning, remedy func(code string) (page, link stri
 							if templ_7745c5c3_Err != nil {
 								return templ_7745c5c3_Err
 							}
-							templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "\" wire:navigate class=\"ml-6 shrink-0 text-sm font-medium text-cerulean-700 hover:underline sm:ml-0 dark:text-cerulean-300\">")
+							templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "\" wire:navigate class=\"ml-6 shrink-0 text-sm font-medium text-blue-text hover:underline sm:ml-0\">")
 							if templ_7745c5c3_Err != nil {
 								return templ_7745c5c3_Err
 							}
 							var templ_7745c5c3_Var37 string
 							templ_7745c5c3_Var37, templ_7745c5c3_Err = templ.JoinStringErrs(link)
 							if templ_7745c5c3_Err != nil {
-								return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/parts.templ`, Line: 91, Col: 171}
+								return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/parts.templ`, Line: 91, Col: 145}
 							}
 							_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var37))
 							if templ_7745c5c3_Err != nil {
@@ -929,7 +929,7 @@ func Section(key, title, text, submit string) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 47, "<div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 47, "<div class=\"pk-actions pk-actions--end\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -996,7 +996,7 @@ func Number(model, id, label, help string, least, most int, width string) templ.
 	})
 }
 
-// CountryBar: green was let through, red blocked; most is the total of the biggest country.
+// CountryBar: blue was let through, red blocked; most is the total of the biggest country.
 func CountryBar(r figures.CountryRow, most int64, split bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -1015,27 +1015,27 @@ func CountryBar(r figures.CountryRow, most int64, split bool) templ.Component {
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
 		share := func(n int64) string { return "width: " + chart.N(float64(n)/float64(max(1, most))*100) + "%" }
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 49, "<div class=\"mt-1 flex h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700\" role=\"img\" aria-label=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 49, "<div class=\"mt-1 flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-track\" role=\"img\" aria-label=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var52 string
 		templ_7745c5c3_Var52, templ_7745c5c3_Err = templruntime.NewAttributeExpression(format.Count(r.Passed) + " durchgelassen" + ui.When(split, ", "+format.Count(r.Blocked)+" geblockt", "")).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/parts.templ`, Line: 137, Col: 216}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/parts.templ`, Line: 137, Col: 204}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var52)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 50, "\"><div class=\"h-1.5 bg-green-500\" style=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 50, "\"><div class=\"h-1.5 bg-blue\" style=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var53 string
 		templ_7745c5c3_Var53, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues(share(r.Passed))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/parts.templ`, Line: 138, Col: 57}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/parts.templ`, Line: 138, Col: 52}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var53))
 		if templ_7745c5c3_Err != nil {
@@ -1046,14 +1046,14 @@ func CountryBar(r figures.CountryRow, most int64, split bool) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if split && r.Blocked > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 52, "<div class=\"h-1.5 bg-rose-500\" style=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 52, "<div class=\"h-1.5 bg-red\" style=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var54 string
 			templ_7745c5c3_Var54, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues(share(r.Blocked))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/parts.templ`, Line: 140, Col: 58}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/parts.templ`, Line: 140, Col: 53}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var54))
 			if templ_7745c5c3_Err != nil {

@@ -26,7 +26,7 @@ templ entriesView(p *entries) {
 		}
 		if p.failed == nil && len(p.accounts) > 0 {
 			<div class="mx-3 mt-2 flex flex-wrap items-center gap-2" wire:key="filters">
-				@ui.Segments(ui.S{Label: "Status", Model: "state", Active: p.State, Options: stateFilters, Chips: true})
+				@ui.Segments(ui.S{Label: "Status", Model: "state", Active: p.State, Options: stateFilters})
 				if len(p.accounts) > 1 {
 					@ui.Select(ui.In{Class: "w-auto min-w-48 py-1.5 text-sm", Attrs: ui.A{"wire:model.live": "account", "aria-label": "Konto"}}) {
 						<option value="">Alle Konten</option>
@@ -72,7 +72,7 @@ templ entryModal(p *entries) {
 				if ending != "" {
 					<div class="mt-1 flex" data-hostname-suffix={ ending } wire:key="short">
 						@hostname("home", "min-w-0 flex-1 rounded-r-none font-mono")
-						<span class="inline-flex items-center rounded-r-lg border border-l-0 border-gray-300 bg-gray-50 px-3 font-mono text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">{ ending }</span>
+						<span class="inline-flex items-center rounded-r-lg border border-l-0 border-control bg-panel-2 px-3 font-mono text-sm text-ink-2">{ ending }</span>
 					</div>
 				} else {
 					@hostname("home.example.com", "mt-1 w-full font-mono")
@@ -116,16 +116,16 @@ templ hostname(placeholder, class string) {
 // noRoom warns that the chosen account takes no more entries.
 templ noRoom(p *entries, k provider) {
 	if p.taken(p.accounts.of(p.Form.Account)) {
-		<p class="mt-1 text-xs text-amber-800 dark:text-amber-300" data-account-full>{ k.limit() }</p>
+		<p class="mt-1 text-xs text-yellow-text" data-account-full>{ k.limit() }</p>
 	}
 }
 
 templ preview(address *string) {
 	if address != nil {
 		if *address != "" {
-			<p class="mt-1 text-xs text-gray-600 dark:text-gray-300" data-iid-preview>Mit dem aktuellen Präfix: <span class="font-mono">{ *address }</span></p>
+			<p class="mt-1 text-xs text-ink-2" data-iid-preview>Mit dem aktuellen Präfix: <span class="font-mono">{ *address }</span></p>
 		} else {
-			<p class="mt-1 text-xs text-gray-500 dark:text-gray-400" data-iid-preview>Keine Vorschau: Die Interface-ID ist (noch) ungültig, oder es ist noch kein IPv6-Präfix bekannt.</p>
+			<p class="mt-1 text-xs text-muted" data-iid-preview>Keine Vorschau: Die Interface-ID ist (noch) ungültig, oder es ist noch kein IPv6-Präfix bekannt.</p>
 		}
 	}
 }
@@ -135,64 +135,64 @@ templ entryState(p *entries, e entry) {
 	{{ state := entryStates.Of(e.State) }}
 	@ui.Tag(state.Label, state.Tone, ui.A{"data-state": e.State})
 	if e.State == "blocked" && e.Reason != "" {
-		<span class="mt-1 block text-xs text-rose-700 dark:text-rose-300" data-block-reason={ e.Reason }>{ ui.LabelOf(blockReasons, e.Reason) }</span>
+		<span class="mt-1 block text-xs text-red-text" data-block-reason={ e.Reason }>{ ui.LabelOf(blockReasons, e.Reason) }</span>
 	}
 	if (e.State == "retrying" || e.State == "blocked") && e.Error != "" {
-		<span class="mt-1 block text-xs text-gray-600 dark:text-gray-300">{ e.Error }</span>
+		<span class="mt-1 block text-xs text-ink-2">{ e.Error }</span>
 	}
 	if e.State == "retrying" && e.Next != 0 {
-		<span class="mt-1 block text-xs text-gray-500 dark:text-gray-400">Nächster Versuch { modules.Ago(e.Next, p.Now()) }</span>
+		<span class="mt-1 block text-xs text-muted">Nächster Versuch { modules.Ago(e.Next, p.Now()) }</span>
 	}
 }
 
 templ entryTable(p *entries) {
 	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto"}) {
-		<table class="w-full text-left text-sm text-gray-900 dark:text-gray-100" data-entries>
-			<thead class="border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:text-gray-400">
+		<table class="pk-table pk-table--stack" data-entries>
+			<thead>
 				<tr>
-					<th class="px-4 py-3">Name</th>
-					<th class="hidden px-4 py-3 lg:table-cell">Adresse</th>
-					<th class="hidden px-4 py-3 sm:table-cell">Status</th>
-					<th class="hidden px-4 py-3 md:table-cell">Aktualisiert</th>
-					<th class="px-4 py-3"><span class="sr-only">Aktionen</span></th>
+					<th>Name</th>
+					<th class="hidden lg:table-cell">Adresse</th>
+					<th class="hidden sm:table-cell">Status</th>
+					<th class="hidden md:table-cell">Aktualisiert</th>
+					<th><span class="sr-only">Aktionen</span></th>
 				</tr>
 			</thead>
-			<tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+			<tbody>
 				for _, e := range p.items {
 					{{
 						id := fmt.Sprint(e.ID)
 						args := "(" + id + ", " + ui.JS(e.Hostname) + ")"
 					}}
 					<tr wire:key={ "entry-" + id } data-entry={ id }>
-						<td class="min-w-40 px-4 py-3 align-top">
-							<button type="button" wire:click={ "edit(" + id + ")" } class="text-left font-mono font-medium break-all text-cerulean-700 hover:underline dark:text-cerulean-300">{ e.Hostname }</button>
-							<span class="block text-xs text-gray-500 dark:text-gray-400">{ p.owner(e) } · { ui.LabelOf(versions, e.Version) }{ ui.When(e.Mode == "prefix" && e.Version != "ipv4", ", Präfix + Interface-ID", "") }</span>
-							<span class="mt-1 block font-mono text-xs break-all text-gray-600 lg:hidden dark:text-gray-300">{ strings.Join(e.targets(), " · ") }</span>
+						<td class="min-w-40">
+							<button type="button" wire:click={ "edit(" + id + ")" } class="text-left font-mono font-medium break-all text-blue-text hover:underline">{ e.Hostname }</button>
+							<span class="block text-xs text-muted">{ p.owner(e) } · { ui.LabelOf(versions, e.Version) }{ ui.When(e.Mode == "prefix" && e.Version != "ipv4", ", Präfix + Interface-ID", "") }</span>
+							<span class="mt-1 block font-mono text-xs break-all text-ink-2 lg:hidden">{ strings.Join(e.targets(), " · ") }</span>
 							<div class="mt-2 sm:hidden">
 								@entryState(p, e)
 							</div>
 						</td>
-						<td class="hidden px-4 py-3 align-top font-mono text-xs lg:table-cell">
+						<td data-label="Adresse" class="hidden pk-mono text-xs lg:table-cell">
 							for _, t := range e.targets() {
 								<span class="block break-all">{ t }</span>
 							}
 							if len(e.targets()) == 0 {
-								<span class="text-gray-500">–</span>
+								<span class="text-muted">–</span>
 							}
 						</td>
-						<td class="hidden max-w-72 px-4 py-3 align-top sm:table-cell">
+						<td data-label="Status" class="hidden max-w-72 sm:table-cell">
 							@entryState(p, e)
 						</td>
-						<td
-							class="hidden px-4 py-3 align-top text-xs text-gray-600 md:table-cell dark:text-gray-300"
+						<td data-label="Aktualisiert" class="hidden text-xs md:table-cell"
+						
 							if e.Updated != 0 {
-								data-tip={ modules.When(e.Updated) }
+								data-pk-tip={ modules.When(e.Updated) }
 							}
 						>
 							{ ui.When(e.Updated == 0, "noch nie", modules.Ago(e.Updated, p.Now())) }
 						</td>
-						<td class="px-4 py-3 align-top max-sm:w-24">
-							<div class="flex flex-wrap justify-end gap-2">
+						<td class="pk-table__act max-sm:w-24">
+							<div class="flex justify-end gap-1">
 								if e.State == "blocked" {
 									@ui.Button(ui.B{Type: "button", Label: "Sperre zurücksetzen", Size: "sm", Color: "gray", Class: "whitespace-nowrap", Attrs: ui.A{"wire:click": "unblock" + args}})
 								} else if e.State != "disabled" {

@@ -49,10 +49,10 @@ func Register(h *modules.Host) {
 // ---- words of the app --------------------------------------------------------------------------
 
 var (
-	syncStates = modules.States{"starting": {"Startet", "blue"}, "synced": {"Synchron", "green"}, "local": {"Lokale Uhr", "amber"}, "unsynced": {"Nicht synchron", "rose"}}
+	syncStates = modules.States{"starting": {"Startet", "blue"}, "synced": {"Synchron", "green"}, "local": {"Lokale Uhr", "yellow"}, "unsynced": {"Nicht synchron", "red"}}
 
-	serverStates = modules.States{"serving": {"Antwortet", "green"}, "port_in_use": {"Port 123 belegt", "rose"}, "ip_missing": {"Adresse fehlt", "rose"},
-		"ip_conflict": {"Adresse doppelt vergeben", "rose"}, "unconfigured": {"Nicht eingerichtet", "amber"}, "disabled": {"Ausgeschaltet", "gray"}}
+	serverStates = modules.States{"serving": {"Antwortet", "green"}, "port_in_use": {"Port 123 belegt", "red"}, "ip_missing": {"Adresse fehlt", "red"},
+		"ip_conflict": {"Adresse doppelt vergeben", "red"}, "unconfigured": {"Nicht eingerichtet", "yellow"}, "disabled": {"Ausgeschaltet", "gray"}}
 )
 
 // SyncState is the state of the clock in words, with its tone.

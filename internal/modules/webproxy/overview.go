@@ -69,8 +69,8 @@ func statsTimeout(span string) time.Duration {
 }
 
 // statusClasses are the statuses in a chart, from below.
-var statusClasses = []struct{ Short, Label, Swatch string }{{"2xx", "2xx Erfolg", "bg-cerulean-600"}, {"3xx", "3xx Weiterleitung", "bg-cerulean-300"},
-	{"4xx", "4xx Client-Fehler", "bg-amber-500"}, {"5xx", "5xx Server-Fehler", "bg-rose-500"}}
+var statusClasses = []struct{ Short, Label, Swatch string }{{"2xx", "2xx Erfolg", "bg-blue"}, {"3xx", "3xx Weiterleitung", "bg-blue-line"},
+	{"4xx", "4xx Client-Fehler", "bg-yellow"}, {"5xx", "5xx Server-Fehler", "bg-red"}}
 
 func ofClass(b figures.ProxyBucket, i int) int64 {
 	return [...]int64{b.OK, b.Moved, b.Client, b.Server}[i]
