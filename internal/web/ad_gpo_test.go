@@ -350,7 +350,7 @@ func TestADPolicySettings(t *testing.T) {
 	p.shows("Einstellungen von Bildschirmsperre", "Computer", "0", "Benutzer", "3", "Desktop", "1 von 2 konfiguriert", "Bildschirmsperre nach Inaktivität", "10 Minuten",
 		"Startet den Bildschirmschoner mit Kennwortschutz. 1 bis 600 Minuten.", "Hintergrundbild", "Nicht konfiguriert", "System", "0 von 1 konfiguriert", "Nicht konfiguriert", "Aktiviert", "Deaktiviert",
 		"Skript hinzufügen", "Einstellungen (Laufwerkszuordnungen, Drucker, Verknüpfungen)", "Keine Änderungen")
-	p.has("data-segments", `min="1"`, `max="600"`, `maxlength="260"`)
+	p.has("pk-segments", `min="1"`, `max="600"`, `maxlength="260"`)
 	p.hides("Automatische Updates", "Verwerfen", "Weitere Einstellungen")
 
 	p.set("settingsTab", "computer").shows("Datenschutz", "Windows Update", "Automatische Updates", "Automatisch installieren")

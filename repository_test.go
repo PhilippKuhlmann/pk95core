@@ -90,7 +90,7 @@ func TestEveryAppHasALogoOfTheFamily(t *testing.T) {
 	}
 	for _, app := range apps {
 		id := strings.TrimSuffix(app.Name(), ".yaml")
-		b, err := os.ReadFile("public/img/apps/" + id + ".svg")
+		b, err := os.ReadFile("public/pk95/logos/" + id + ".svg")
 		if err != nil {
 			t.Error(err)
 			continue

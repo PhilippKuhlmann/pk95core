@@ -46,7 +46,7 @@ type Q struct {
 	Blue                    bool // nothing gets lost
 }
 
-// Ask makes a button ask first ($store.confirm in the UI kit).
+// Ask makes a button ask first ($store.confirm in app.js).
 func Ask(q Q) A {
 	opts := "title: " + js(q.Title) + ", button: " + js(q.Button)
 	if q.Text != "" {
@@ -65,10 +65,10 @@ type P struct {
 	Attrs A
 }
 
-// Note is a callout.
+// Note is a remark on the page, blue without Warn or Bad.
 type Note struct {
 	Title, Class string
-	Warn         bool
+	Warn, Bad    bool // yellow, red
 	Actions      templ.Component
 	Attrs        A
 }
@@ -84,18 +84,9 @@ type IB struct {
 	Attrs               A
 }
 
-func (b IB) icon() string { return cls(when(b.Big, "h-5 w-5", "h-4 w-4"), b.Turn) }
+func (b IB) icon() string { return cls(when(b.Big, "h-5 w-5", ""), b.Turn) }
 
-func (b IB) class() string {
-	tone := "text-cerulean-600 hover:border-cerulean-300 hover:bg-cerulean-50 focus:ring-cerulean-500 dark:text-cerulean-400"
-	switch b.Tone {
-	case "red":
-		tone = "text-red-600 hover:border-red-300 hover:bg-red-50 focus:ring-red-500 dark:text-red-400"
-	case "gray":
-		tone = "text-gray-600 hover:border-gray-300 hover:bg-gray-50 focus:ring-cerulean-500 dark:text-gray-300"
-	}
-	return "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white shadow-xs transition-colors focus:outline-hidden focus:ring-2 focus:ring-offset-2 disabled:opacity-50 dark:border-gray-600 dark:bg-gray-800 dark:hover:bg-gray-700 dark:focus:ring-offset-gray-800 " + tone
-}
+func (b IB) class() string { return cls("pk-iconbtn", when(b.Tone == "red", "pk-iconbtn--red", "")) }
 
 // M is a form over the page.
 type M struct {
@@ -114,13 +105,13 @@ func (m M) id() string { return "modal-" + shortHash(m.Key) }
 func (m M) width() string {
 	switch m.Size {
 	case "md":
-		return "sm:max-w-lg"
+		return ""
 	case "lg":
-		return "sm:max-w-2xl"
+		return "pk-dialog--mid"
 	case "2xl":
-		return "sm:max-w-4xl"
+		return "pk-dialog--huge"
 	}
-	return "sm:max-w-3xl"
+	return "pk-dialog--wide"
 }
 
 // Option is an entry of a dropdown.
@@ -203,64 +194,52 @@ type C struct {
 	Attrs                            A
 }
 
-func (c C) id() string   { return "cb-" + shortHash(c.Label+"|"+c.Model) }
 func (c C) search() bool { return c.Find || len(c.Options) > 6 }
 
 func (c C) placeholder() string { return when(c.Placeholder == "", "Auswählen …", c.Placeholder) }
 
-func (c C) config() string {
-	return js(struct {
-		ID          string `json:"id"`
-		Multiple    bool   `json:"multiple"`
-		Search      bool   `json:"search"`
-		Placeholder string `json:"placeholder"`
-		Many        string `json:"many"`
-	}{c.id(), c.Multiple, c.search(), c.placeholder(), when(c.Many == "", "ausgewählt", c.Many)})
-}
-
-func (c C) options() string {
-	if c.Options == nil {
-		return "[]"
+// groups are the options in their order, neighbours with the same heading together.
+func (c C) groups() [][]Option {
+	var out [][]Option
+	for i, o := range c.Options {
+		if i == 0 || c.Options[i-1].Group != o.Group {
+			out = append(out, nil)
+		}
+		out[len(out)-1] = append(out[len(out)-1], o)
 	}
-	return js(c.Options)
+	return out
 }
 
+// pill is a state: its word and colour (the word list of the design), busy = it ends by itself.
 type pill struct {
-	label, class string
-	busy         bool
+	label, tone string
+	busy        bool
 }
-
-const (
-	pillGray  = "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200"
-	pillPale  = "bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400"
-	pillBlue  = "bg-cerulean-100 text-cerulean-800 dark:bg-cerulean-900 dark:text-cerulean-200"
-	pillGreen = "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100"
-	pillAmber = "bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-100"
-)
 
 var pills = map[string]pill{
 	// deployments of ProxApps and runs of updates
-	"queued":    {"Eingeplant", pillGray, false},
-	"success":   {"Erfolgreich", pillGreen, false},
-	"cancelled": {"Abgebrochen", pillAmber, false},
-	"removed":   {"Entfernt", pillPale, false},
+	"queued":    {"Eingeplant", "", false},
+	"working":   {"Wird ausgeführt", "blue", true}, // an app that is "running" is up, a job is still at it
+	"success":   {"Erfolgreich", "green", false},
+	"cancelled": {"Abgebrochen", "yellow", false},
+	"removed":   {"Entfernt", "", false},
 
-	"available":  {"Verfügbar", "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300", false},
-	"installing": {"Wird aktiviert", pillBlue, true},
-	"updating":   {"Wird aktualisiert", pillBlue, true},
-	"starting":   {"Startet", pillBlue, true},
-	"running":    {"Läuft", pillGreen, false},
-	"unhealthy":  {"Gestört", pillAmber, false},
-	"stopped":    {"Gestoppt", pillGray, false},
-	"failed":     {"Fehler", "bg-rose-100 text-rose-800 dark:bg-rose-900 dark:text-rose-100", false},
-	"removing":   {"Wird entfernt", pillPale, true},
+	"available":  {"Verfügbar", "", false},
+	"installing": {"Wird aktiviert", "blue", true},
+	"updating":   {"Wird aktualisiert", "blue", true},
+	"starting":   {"Startet", "blue", true},
+	"running":    {"Läuft", "green", false},
+	"unhealthy":  {"Gestört", "yellow", false},
+	"stopped":    {"Gestoppt", "", false},
+	"failed":     {"Fehler", "red", false},
+	"removing":   {"Wird entfernt", "blue", true},
 }
 
 func pillOf(status string) pill {
 	if p, ok := pills[status]; ok {
 		return p
 	}
-	return pill{label: status, class: pillGray}
+	return pill{label: status}
 }
 
 // S are buttons of which one is chosen: a period, a kind.
@@ -271,7 +250,6 @@ type S struct {
 	Active  string
 	Options []Option
 	Plain   bool // the values are numbers or true and false
-	Chips   bool // single buttons instead of one bar
 	Small   bool
 	Button  string // more classes of every button
 	Class   string
@@ -287,36 +265,19 @@ func (s S) call(value string) string {
 	return "$set(" + js(s.Model) + ", " + value + ")"
 }
 
-func (s S) button(on bool) string {
-	size, look, color := "px-3 py-1 text-sm", "rounded-md", "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
-	if s.Small {
-		size = "px-2.5 py-1 text-xs max-sm:min-h-9"
+// toneClass is the badge of a state in that colour, or the grey label of a property.
+func toneClass(tone string) string {
+	switch tone {
+	case "":
+		return "pk-tag"
+	case "gray":
+		return "pk-badge"
 	}
-	if s.Chips {
-		size, look = "px-3 py-1.5 text-sm", "rounded-lg border transition-colors"
-		color = "border-gray-200 bg-white text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
-		if s.Small {
-			size = "px-2.5 py-1 text-xs"
-		}
-	}
-	if on {
-		color = when(s.Chips, "border-cerulean-600 ", "") + "bg-cerulean-600 text-white"
-	}
-	return cls(look, size, s.Button, color)
+	return "pk-badge pk-badge--" + tone
 }
 
-// tones are the colors of a Tag.
-var tones = map[string]string{
-	"green":  "bg-green-100 text-green-800 dark:bg-green-900/60 dark:text-green-100",
-	"blue":   "bg-cerulean-100 text-cerulean-800 dark:bg-cerulean-900/60 dark:text-cerulean-100",
-	"amber":  "bg-amber-100 text-amber-900 dark:bg-amber-900/60 dark:text-amber-100",
-	"red":    "bg-red-100 text-red-800 dark:bg-red-900/60 dark:text-red-100",
-	"rose":   "bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-100",
-	"gray":   "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200",
-	"violet": "bg-violet-100 text-violet-800 dark:bg-violet-900/70 dark:text-violet-100",
-}
-
-func Tone(name string) string { return tones[name] }
+// Tone is toneClass for the pages.
+func Tone(name string) string { return toneClass(name) }
 
 // ticking is the script of a clock that started at now.
 func ticking(now time.Time) string {
@@ -329,13 +290,3 @@ func ticking(now time.Time) string {
         destroy() { clearInterval(this.timer) },
     }`, now.UnixMilli(), format.Clock(now), format.Zone)
 }
-
-// tileTones are the colors of a Tile's icon: "" is blue.
-var tileTones = map[string]string{
-	"":      "bg-cerulean-50 text-cerulean-600 group-hover:bg-cerulean-100 dark:text-cerulean-400",
-	"green": "bg-green-50 text-green-600 group-hover:bg-green-100 dark:text-green-400",
-	"red":   "bg-rose-50 text-rose-600 group-hover:bg-rose-100 dark:text-rose-400",
-}
-
-// Icons are all icons by name, for the UI kit.
-func Icons() map[string]string { return maps.Clone(icons) }

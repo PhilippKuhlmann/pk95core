@@ -29,7 +29,7 @@ templ recordsView(p *records) {
 			<div class="mx-3 mt-2 flex flex-wrap items-center gap-2" wire:key="filters">
 				@ui.Combobox(ui.C{Model: "zone", Label: "Zone", Options: p.zoneOptions(), Class: "w-full sm:w-72", Attrs: ui.A{"wire:model.live": "zone"}})
 				@ui.Combobox(ui.C{Model: "type", Label: "Typ", Options: typeFilter, Placeholder: "Alle Typen", Reset: "Alle Typen", Class: "w-full sm:w-40", Attrs: ui.A{"wire:model.live": "type"}})
-				<input type="search" wire:model.live.debounce.400ms="q" placeholder="Name oder Wert enthält …" aria-label="Suche" class={ filterInput, "w-full sm:w-60" }/>
+				@ui.Search("q", "Name oder Wert enthält …", "w-full sm:w-60")
 				@resetButton(p.filtered())
 			</div>
 			@ui.Loading("zone, type, q, resetFilters", "", false, ui.A{"wire:key": "list"}) {
@@ -62,7 +62,7 @@ templ recordModal(p *records) {
 	{{ kind := p.Form.Type }}
 	@ui.Modal(ui.M{Key: "ad-record-form", Submit: "save", Title: ui.When(p.Editing == newObject, "Eintrag hinzufügen", "Eintrag bearbeiten")}) {
 		if p.Form.Dynamic {
-			<p class="mt-1 max-w-3xl text-sm text-gray-500 dark:text-gray-400">Ein Rechner hat diesen Eintrag selbst angemeldet. Nach dem Speichern ist er statisch und wird nicht mehr automatisch aktualisiert oder entfernt.</p>
+			<p class="mt-1 max-w-3xl text-sm text-muted">Ein Rechner hat diesen Eintrag selbst angemeldet. Nach dem Speichern ist er statisch und wird nicht mehr automatisch aktualisiert oder entfernt.</p>
 		}
 		<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-[1fr_2fr_1fr]">
 			@ui.Choice(ui.T{Model: "form.type", ID: "ar-type", Label: "Typ", Live: true}, p.types())
@@ -95,17 +95,17 @@ templ recordModal(p *records) {
 
 templ recordTable(p *records) {
 	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto", Attrs: ui.A{"wire:key": "records"}}) {
-		<table class={ tableClass } data-ad-records>
-			<thead class={ headClass }>
+		<table class="pk-table pk-table--stack" data-ad-records>
+			<thead>
 				<tr>
-					<th class="px-4 py-3">Name</th>
-					<th class="px-4 py-3">Typ</th>
-					<th class="px-4 py-3">Wert</th>
-					<th class="hidden px-4 py-3 text-right md:table-cell">TTL</th>
-					<th class="px-4 py-3"><span class="sr-only">Aktionen</span></th>
+					<th>Name</th>
+					<th>Typ</th>
+					<th>Wert</th>
+					<th class="pk-table__num hidden md:table-cell">TTL</th>
+					<th><span class="sr-only">Aktionen</span></th>
 				</tr>
 			</thead>
-			<tbody class={ rowsClass }>
+			<tbody>
 				for _, r := range p.items {
 					<tr
 						wire:key={ "ad-rec-" + r.ID }
@@ -113,25 +113,25 @@ templ recordTable(p *records) {
 							data-read-only
 						}
 					>
-						<td class="min-w-36 px-4 py-3 align-top">
+						<td class="min-w-36">
 							<span class="font-mono">
 								@modules.Breakable(r.Name)
 							</span>
 							if r.System {
 								<span class="ml-1">
-									@ui.Tag("System", "violet", ui.A{"data-tip": "Braucht der Domänencontroller, schreibgeschützt"})
+									@ui.Tag("System", "", ui.A{"data-pk-tip": "Braucht der Domänencontroller, schreibgeschützt"})
 								</span>
 							}
 							if r.Dynamic {
 								<span class="ml-1">
-									@ui.Tag("dynamisch", "blue", ui.A{"data-tip": "Vom Rechner selbst angemeldet"})
+									@ui.Tag("dynamisch", "", ui.A{"data-pk-tip": "Vom Rechner selbst angemeldet"})
 								</span>
 							}
 						</td>
-						<td class="whitespace-nowrap px-4 py-3 align-top"><span class="inline-flex items-center rounded bg-gray-100 px-1.5 py-0.5 font-mono text-xs font-medium text-gray-800 dark:bg-gray-700 dark:text-gray-100">{ r.Type }</span></td>
-						<td class="min-w-48 max-w-md px-4 py-3 align-top font-mono">
+						<td data-label="Typ" class="whitespace-nowrap"><span class="pk-tag pk-mono">{ r.Type }</span></td>
+						<td data-label="Wert" class="min-w-48 max-w-md pk-mono">
 							if r.Type == "TXT" {
-								<span class="line-clamp-3 whitespace-pre-wrap break-words text-xs" data-tip={ r.Value }>{ r.Value }</span>
+								<span class="line-clamp-3 whitespace-pre-wrap break-words text-xs" data-pk-tip={ r.Value }>{ r.Value }</span>
 							} else {
 								<span>
 									@modules.Breakable(r.Value)
@@ -140,13 +140,13 @@ templ recordTable(p *records) {
 							if numbers := r.numbers(); len(numbers) > 0 {
 								<span class="mt-1 flex flex-wrap gap-1 font-sans">
 									for _, n := range numbers {
-										<span class="whitespace-nowrap rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-700 dark:bg-gray-700 dark:text-gray-200">{ n }</span>
+										<span class="pk-tag">{ n }</span>
 									}
 								</span>
 							}
 						</td>
-						<td class="hidden px-4 py-3 text-right align-top tabular-nums md:table-cell">{ strconv.FormatInt(r.TTL, 10) }</td>
-						<td class="px-4 py-3 align-top">
+						<td data-label="TTL" class="pk-table__num hidden tabular-nums md:table-cell">{ strconv.FormatInt(r.TTL, 10) }</td>
+						<td class="pk-table__act">
 							if !r.readOnly() {
 								<div class="flex justify-end gap-1">
 									@ui.IconButton(ui.IB{Title: "Bearbeiten", Icon: "pencil", Tone: "gray", Attrs: ui.A{"wire:click": "edit(" + ui.JS(r.ID) + ")"}})

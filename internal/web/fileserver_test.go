@@ -376,7 +376,7 @@ func TestFileShareCreated(t *testing.T) {
 	p.shows("Freigabe anlegen", "Vorgängerversionen brauchen etwa das Doppelte an Platz.", "Anlegen")
 	w.asked("ad")
 	p.send(step{"form.name": " Projekte ", "form.description": "Laufende Projekte"}, call("addPermission"), call("save")).refuses("form.permissions.0.sid")
-	p.has("S-1-5-21-1-1111", "Vertrieb", `data-options=`, `"search":true`)
+	p.has("S-1-5-21-1-1111", "Vertrieb", `data-pk-search="ja"`)
 	if asked := w.asked("ad"); !slices.Contains(asked, "/api/groups?type=security") {
 		t.Errorf("gefragt: %v", asked)
 	}

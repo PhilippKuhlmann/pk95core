@@ -253,7 +253,7 @@ func first(list []string) string {
 }
 
 // ProxyParts are the colors of a bar, from below: 2xx, 3xx, 4xx, 5xx.
-var ProxyParts = []string{"fill-cerulean-600", "fill-cerulean-300", "fill-amber-500", "fill-rose-500"}
+var ProxyParts = []string{"fill-blue", "fill-blue-line", "fill-yellow", "fill-red"}
 
 // ProxyChart is the chart of the requests; Tips has a text per bar.
 type ProxyChart struct {

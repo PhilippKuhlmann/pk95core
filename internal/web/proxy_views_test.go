@@ -75,17 +75,17 @@ func TestProxyViews(t *testing.T) {
 	p.shows("Aufrufe", "Echte Seitenaufrufe pro Host und Tag · Stand 13:00", "Ohne Bots.", "Seitenaufrufe werden seit 14.11.2026 gezählt, frühere Tage sind geschätzt ( kursiv ).",
 		"Seitenaufrufe pro Host und Tag, letzte 7 Tage", "Sa 14.11.", "app.example.de", "812", "doku.example.de", "35", "alt.example.de", "0", "wenig", "viel Seitenaufrufe pro Tag")
 	// most page views first, with sums of each day and of all
-	p.inOrder(">app.example.de</a>", ">doku.example.de</a>", ">alt.example.de</a>", `<td class="px-2 py-2">105</td>`, `<td class="px-3 py-2">847</td>`)
+	p.inOrder(">app.example.de</a>", ">doku.example.de</a>", ">alt.example.de</a>", ">105</td>", ">847</td>")
 	// the biggest number has the strongest color, an estimated day is italic and says so
-	p.has("bg-cerulean-500 text-white dark:bg-cerulean-500 italic", `data-tip="Geschätzt, vor Einführung der Seitenzählung"`, `<span class="sr-only">, geschätzt, vor Einführung der Seitenzählung</span>`,
-		`data-tip="08.11.: keine Aufrufe"`, `href="/apps/proxy/log?host=app.example.de"`, "wire:poll.60s")
+	p.has("bg-blue text-white italic", `data-pk-tip="Geschätzt, vor Einführung der Seitenzählung"`, `<span class="sr-only">, geschätzt, vor Einführung der Seitenzählung</span>`,
+		`data-pk-tip="08.11.: keine Aufrufe"`, `href="/apps/proxy/log?host=app.example.de"`, "wire:poll.60s")
 	// each number is a button, its tip names the rest
-	p.has(`wire:click="showVisitors("app.example.de", "2026-11-14")"`, "data-tip=\"14.11.: 100 Seitenaufrufe, 7 Besucher, 2.100 Zugriffe\nBesucher anzeigen\"", `aria-label="app.example.de, 14.11.: 100 Seitenaufrufe. Besucher anzeigen"`)
+	p.has(`wire:click="showVisitors("app.example.de", "2026-11-14")"`, "data-pk-tip=\"14.11.: 100 Seitenaufrufe, 7 Besucher, 2.100 Zugriffe\nBesucher anzeigen\"", `aria-label="app.example.de, 14.11.: 100 Seitenaufrufe. Besucher anzeigen"`)
 	p.times(11, "data-visitors-cell")
 	same(t, w.askedFor("/api/hosts/daily"), []string{"/api/hosts/daily?days=7&hide_bots=1"})
 
 	// the switches leave the numbers, another range asks again
-	p.call("setMetric", "visitors").has(`<td class="px-3 py-2">53</td>`)
+	p.call("setMetric", "visitors").has(`<td class="pk-table__num">53</td>`)
 	p.shows("Besucher pro Host und Tag, letzte 7 Tage")
 	p.call("sortBy", "host").want("dir", "asc")
 	p.inOrder(`aria-sort="ascending"`, ">alt.example.de</a>", ">app.example.de</a>", ">doku.example.de</a>")
@@ -155,7 +155,7 @@ func TestProxyViewsOfUnknownNames(t *testing.T) {
 	p.times(1, "data-other-hosts")
 	p.times(1, ">ohne Host / direkte IP</span>") // the one without a name says it itself
 	p.has(`data-host-type="unknown">unbekannter Name</span>`, `wire:click="showVisitors("", "2026-11-14")"`)
-	p.lacks(`?host="`, choice(""))
+	p.lacks(`?host="`)
 	p.call("sortBy", "host").inOrder(">doku.example.de</a>", "data-other-hosts", "ohne Host-Header", ">203.0.113.9</a>", ">old.example.de</a>")
 
 	p.call("showVisitors", "", "2026-11-14").want("visitHost", "")
@@ -172,7 +172,7 @@ func TestProxyVisitors(t *testing.T) {
 	w.answer("dns", step{"/api/clients": step{"clients": list{step{"id": 1, "name": "mac", "ids": list{"10.0.0.134", "aa:bb:cc:dd:ee:ff"}}}, "recent": list{step{"ip": "10.0.0.134", "hostname": "macbook.example.de", "name": ""}}}})
 	p := w.page("proxy", "views")
 	p.call("showVisitors", "app.example.de", "2026-11-14")
-	p.has(`role="dialog" aria-modal="true"`)
+	p.has("<dialog")
 	p.shows("app.example.de · Sa 14.11.", "Nur Seitenaufrufe", "Alle Zugriffe", "4 Besucher · 13 Seitenaufrufe · 224 Zugriffe", "Ohne Bots. Die Hinweise an einem Besucher sind Beobachtungen, keine Bewertung.",
 		"10.0.0.134", "· mac", "Lokales Netz", "Safari, Firefox · 07:02:11–19:45:00 Uhr", "198.51.100.147", "🇩🇪 Deutschland", "203.0.113.50", "eigene öffentliche IP", "203.0.113.200", "Niederlande",
 		"Viele Zugriffe, wenige Seiten", "Nur Fehlerstatus", "Typische Scanner-Pfade")

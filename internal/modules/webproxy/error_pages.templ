@@ -14,7 +14,7 @@ templ errorPagesView(p *errorPages) {
 			@modules.Silent(app, &modules.Failure{Text: p.LoadError})
 		}
 		@ui.Panel(ui.P{Class: "m-3", Attrs: ui.A{"wire:key": "pages"}}) {
-			<p class="max-w-3xl text-sm text-gray-500 dark:text-gray-400">Das sehen Besucher im Browser, wenn Caddy selbst einen Fehler meldet, etwa bei einem ausgefallenen Dienst. Fehlerseiten, die eine Anwendung selbst sendet, bleiben unverändert. Apps und Schnittstellen bekommen weiterhin nur den Status.</p>
+			<p class="max-w-3xl text-sm text-muted">Das sehen Besucher im Browser, wenn Caddy selbst einen Fehler meldet, etwa bei einem ausgefallenen Dienst. Fehlerseiten, die eine Anwendung selbst sendet, bleiben unverändert. Apps und Schnittstellen bekommen weiterhin nur den Status.</p>
 			<form wire:submit="save" class="mt-3">
 				@ui.Checkbox("Eigene Fehlerseiten anzeigen", "", ui.A{"wire:model.live": "enabled"})
 				<div class={ "mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2", templ.KV("hidden", !p.Enabled) }>
@@ -22,9 +22,9 @@ templ errorPagesView(p *errorPages) {
 						@errorEditor(g, p.Pages[g.key])
 					}
 				</div>
-				<div class="mt-4 flex flex-wrap items-center gap-3">
+				<div class="pk-actions pk-actions--end mt-4">
+					<span class="text-xs text-muted">Die Vorschau zeigt den zuletzt gespeicherten Stand.</span>
 					@ui.Button(ui.B{Label: "Speichern", Attrs: ui.A{"wire:loading.attr": "disabled"}})
-					<span class="text-xs text-gray-500">Die Vorschau zeigt den zuletzt gespeicherten Stand.</span>
 				</div>
 			</form>
 		}
@@ -36,13 +36,13 @@ templ errorPagesView(p *errorPages) {
 
 templ errorEditor(g errorGroup, page errorPage) {
 	{{ id, model := "ep-"+g.key, "pages."+g.key }}
-	<fieldset class="rounded-lg border border-gray-200 p-4 dark:border-gray-700" wire:key={ id }>
-		<legend class="px-1 text-sm font-DINPro-bold text-gray-900 dark:text-gray-100">{ g.label }</legend>
+	<fieldset class="rounded-lg border border-line p-4" wire:key={ id }>
+		<legend class="px-1 text-sm font-bold text-ink">{ g.label }</legend>
 		<span class={ help }>{ g.hint }</span>
 		@ui.TextField(ui.T{Model: model + ".title", ID: id + "-t", Label: "Titel", Class: "mt-3", Attrs: ui.A{"maxlength": "120"}})
 		@ui.TextArea(ui.T{Model: model + ".text", ID: id + "-x", Label: "Text", Class: "mt-3", Look: "font-sans text-sm", Attrs: ui.A{"maxlength": "1000"}}, 2)
 		<details class="mt-3" open?={ page.HTML != "" }>
-			<summary class="cursor-pointer text-sm text-cerulean-700 dark:text-cerulean-300">Eigene HTML-Seite</summary>
+			<summary class="cursor-pointer text-sm text-blue-text">Eigene HTML-Seite</summary>
 			@ui.TextArea(ui.T{Model: model + ".html", ID: id + "-h", Label: "HTML, ersetzt Titel und Text", Class: "mt-2", Help: errorHTMLHelp, Attrs: ui.A{"placeholder": "<!doctype html> …"}}, 5)
 		</details>
 		<div class="mt-3 flex gap-2">
@@ -56,13 +56,13 @@ templ errorEditor(g errorGroup, page errorPage) {
 // Only there the page of the panel may stand as it is (templ.Raw).
 templ errorPreview(html string) {
 	<div class="fixed inset-0 z-50 flex items-center justify-center p-4" wire:key="preview">
-		<div class="absolute inset-0 bg-gray-900/60" aria-hidden="true"></div>
-		<div role="dialog" aria-modal="true" aria-label="Vorschau der Fehlerseite" class="relative flex h-[80vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg bg-white shadow-xl dark:bg-gray-800">
-			<div class="flex items-center justify-between border-b border-gray-200 px-4 py-2 dark:border-gray-700">
+		<div class="absolute inset-0 bg-scrim" aria-hidden="true"></div>
+		<div role="dialog" aria-modal="true" aria-label="Vorschau der Fehlerseite" class="relative flex h-[80vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg bg-panel shadow-xl">
+			<div class="flex items-center justify-between border-b border-line px-4 py-2">
 				<span class={ modules.Title }>Vorschau</span>
 				@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Label: "Schließen", Attrs: ui.A{"wire:click": "closePreview"}})
 			</div>
-			<iframe sandbox srcdoc={ templ.Raw(html) } title="Vorschau" class="w-full flex-1 bg-white"></iframe>
+			<iframe sandbox srcdoc={ templ.Raw(html) } title="Vorschau" class="w-full flex-1 bg-panel"></iframe>
 		</div>
 	</div>
 }

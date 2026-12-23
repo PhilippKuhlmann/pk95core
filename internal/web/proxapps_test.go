@@ -76,7 +76,7 @@ func TestProxAppsStart(t *testing.T) {
 	}
 	c := child()
 	c.shows("Homelab", "https://pve.example.com:8006", "Proxmox VE 9.0.3 · 2 Node(s) · 12 Gäste", "pve1", "8 CPU · 16,0 GB", "CPU", "13 %", "RAM", "75 %", "pve2", "offline")
-	c.has("bg-amber-500", `aria-label="erreichbar"`)
+	c.has("pk-bar", `aria-label="erreichbar"`)
 	b.answer("proxapps", step{"/api/connections/1/status": step{"ok": false, "version": "", "guests": 0, "nodes": list{}, "error": "Anmeldung abgelehnt"}})
 	c.call("$refresh").shows("Homelab", "Anmeldung abgelehnt")
 	c.has(`aria-label="nicht erreichbar"`)
@@ -113,7 +113,7 @@ func TestProxAppsDeploymentsInThreeParts(t *testing.T) {
 	p := b.page("proxapps", "deployments")
 	p.shows("1 App läuft", "· 2 in Arbeit", "Läuft gerade", "dns1", "Wird entfernt", "Container löschen", "(Schritt 3 von 4)", "dns4", "Wartet auf den Start",
 		"Aktive Apps (1)", "dns2", "dns.example.de", "192.0.2.2", "CT 100052", "pve1 · Homelab", "Verlauf (fehlgeschlagen, abgebrochen, entfernt)", "Entfernt", "dns3", "DHCP")
-	p.has("wire:poll.5s", "width: 63%", "width: 4%", "/apps/proxapps/deployment?id=2", "opacity-60")
+	p.has("wire:poll.5s", "width: 63%", "width: 4%", "/apps/proxapps/deployment?id=2", "pk-table__off")
 
 	b.answer("proxapps", step{"/api/deployments": step{"running": list{}, "live": list{}, "history": lxcPage(1, 1, 1, lxcDeployment(3, "failed", nil))}})
 	p.call("$refresh").shows("0 Apps laufen", "Gerade läuft keine ausgerollte App.", "Verlauf")
@@ -275,7 +275,7 @@ func TestProxAppsDeploymentActions(t *testing.T) {
 func TestProxAppsDeploymentWhileItRuns(t *testing.T) {
 	b, p := lxcSingle(t, "running", step{"steps": list{step{"key": "validate", "label": "Prüfungen", "state": "done"}, step{"key": "verify", "label": "Funktionsprüfung", "state": "active"}}, "finished_at": nil})
 	p.has(`wire:poll.1500ms="refreshLive"`, `aria-current="step"`)
-	p.shows("Läuft", "Abbrechen")
+	p.shows("Wird ausgeführt", "Abbrechen")
 	p.hides("ist bereit", "beendet", "Live-Status", "Erneut ausrollen")
 	b.answer("proxapps", step{"POST /api/deployments/6/cancel": step{"cancelled": false}})
 	p.call("cancel").notice("success", "Abbruch angefordert.")

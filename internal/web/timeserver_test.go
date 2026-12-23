@@ -158,7 +158,7 @@ func TestTimeOverview(t *testing.T) {
 		"Letzter Abgleich: vor 40 Sekunden", "chronyd läuft · Version 4.6.1", "13:00:01", "+0,412 ms Abweichung", "Schwankung (RMS) 0,121 ms", "Frequenz −12,304 ppm",
 		"Uhr der App gegenüber PK95 Core: +1,50 s", "Antwortet", "192.0.2.123", "2001:db8:5:1::123", "Adresse von PK95 Time angelegt · eth0", "chronyd läuft mit -x", "+0,000 ms", "+1,00 ms", "+4,00 ms")
 	p.has("data-clock-note", "data-skew", "wire:poll.30s", "Abweichung +3,10 ms\nSchwankung 0,500 ms\nFrequenz −12,300 ppm\nStratum 10 · Lokale Uhr")
-	if n := strings.Count(p.html, `class="fill-amber-500"`); n != 1 {
+	if n := strings.Count(p.html, `class="fill-yellow"`); n != 1 {
 		t.Errorf("%d Punkte ohne Zeitquelle", n)
 	}
 	w.asked("time")
@@ -283,7 +283,7 @@ func TestTimeClients(t *testing.T) {
 	p.shows("2 Clients · 1.476 Anfragen, 4 abgewiesen", "192.0.2.51", "pc-01.muster.internal · IPv4", "1.440", "alle 64 s", "98.211 (3 abgewiesen)", "vor 10 s",
 		"2001:db8:5:1::77", "IPv6", "–", "vor 10 Minuten")
 	p.has("1.712 Anfragen, 3 abgewiesen\n25 Clients", "$wire.clearCounters()")
-	if n := strings.Count(p.html, `class="fill-amber-500"`); n != 1 {
+	if n := strings.Count(p.html, `class="fill-yellow"`); n != 1 {
 		t.Errorf("%d Balken mit abgewiesenen Anfragen", n)
 	}
 	w.asked("time")

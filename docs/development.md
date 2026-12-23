@@ -11,7 +11,9 @@ go vet ./... && go test ./...
 
 - Die Seiten sind [templ](https://templ.guide)-Dateien (`.templ`). Nach einer Änderung `templ generate` ausführen und
   die erzeugte `_templ.go` mit einchecken.
-- `npm run watch` baut Stile und Skripte bei jeder Änderung neu, `npm run ui-kit` das UI-Kit der anderen Apps.
+- `npm run watch` baut Stile und Skripte bei jeder Änderung neu.
+- Das Aussehen kommt aus dem PK95 Design in `public/pk95/`. Der Ordner ist eine Kopie und wird nicht hier geändert.
+  Farben, Knöpfe, Tabellen und Fenster nur über die Bausteine in `internal/ui` und die `pk-`-Klassen.
 - Aufbau, Pakete und die Regeln für eine Seite stehen in [go-rewrite.md](go-rewrite.md) (englisch).
 
 **Neue App:** `catalog/<id>.yaml`, das Modul in `internal/apps/modules.go`, die Seiten in `internal/modules/<app>/`,

@@ -124,7 +124,7 @@ func (s *Server) Handler() http.Handler {
 
 	mux.HandleFunc("GET /up", s.up)
 	files := http.FileServerFS(s.public)
-	for _, dir := range []string{"/build/", "/fonts/", "/img/", "/modules/", "/favicon.ico", "/robots.txt"} {
+	for _, dir := range []string{"/build/", "/pk95/", "/modules/", "/favicon.ico", "/robots.txt"} {
 		mux.Handle("GET "+dir, static(files))
 	}
 	mux.HandleFunc("GET "+s.live.Prefix+"/livewire.min.js", live.ServeScript)

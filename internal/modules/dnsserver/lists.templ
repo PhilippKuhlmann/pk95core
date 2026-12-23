@@ -8,11 +8,8 @@ import (
 )
 
 const (
-	tableClass = "w-full text-left text-sm text-gray-900 dark:text-gray-100"
-	headClass  = "border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:text-gray-400"
-	rowsClass  = "divide-y divide-gray-100 dark:divide-gray-700"
 	// below the title of its panel
-	topLine = "border-t border-gray-100 dark:border-gray-700"
+	topLine = "border-t border-line-soft"
 )
 
 templ listsView(p *lists) {
@@ -52,20 +49,20 @@ templ listModal(p *lists) {
 						type="button"
 						wire:click={ "pick(" + ui.JS(k.URL) + ")" }
 						wire:key={ "cat-" + k.URL }
-						class={ "rounded-lg border px-3 py-2 text-left text-sm transition-colors", ui.When(p.Form.URL == k.URL, "border-cerulean-500 bg-cerulean-50 dark:border-cerulean-500 dark:bg-cerulean-900/30",
-						"border-gray-200 hover:border-cerulean-400 hover:bg-gray-50 dark:border-gray-700 dark:hover:border-cerulean-500 dark:hover:bg-gray-700/50") }
+						class={ "rounded-lg border px-3 py-2 text-left text-sm transition-colors", ui.When(p.Form.URL == k.URL, "border-blue bg-blue-soft",
+						"border-line hover:border-blue hover:bg-hover") }
 					>
 						<span class="flex items-center justify-between gap-2">
-							<span class="font-medium text-gray-900 dark:text-gray-100">{ k.Name }</span>
-							<span class="shrink-0 text-xs text-gray-500 dark:text-gray-400">{ ui.When(k.Kind == "allow", "Erlaubnisliste", "Blockliste") }</span>
+							<span class="font-medium text-ink">{ k.Name }</span>
+							<span class="shrink-0 text-xs text-muted">{ ui.When(k.Kind == "allow", "Erlaubnisliste", "Blockliste") }</span>
 						</span>
 						if k.Description != "" {
-							<span class="mt-0.5 block text-xs text-gray-600 dark:text-gray-300">{ k.Description }</span>
+							<span class="mt-0.5 block text-xs text-ink-2">{ k.Description }</span>
 						}
 					</button>
 				}
 			</div>
-			<span class="mt-1 block text-xs text-gray-500 dark:text-gray-400">Ein Klick füllt das Formular aus. Du kannst auch die Adresse einer eigenen Liste eintragen.</span>
+			<span class="mt-1 block text-xs text-muted">Ein Klick füllt das Formular aus. Du kannst auch die Adresse einer eigenen Liste eintragen.</span>
 		}
 		<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-[1fr_2fr_auto]">
 			@ui.TextField(ui.T{Model: "form.name", ID: "l-name", Label: "Name", Attrs: ui.A{"maxlength": "80", "placeholder": "AdGuard DNS filter"}})
@@ -85,14 +82,14 @@ templ panelHead(title, text string) {
 	<div class="flex flex-wrap items-start justify-between gap-3 p-4">
 		<div>
 			<div class={ modules.Title }>{ title }</div>
-			<p class="mt-1 max-w-3xl text-sm text-gray-500 dark:text-gray-400">{ text }</p>
+			<p class="mt-1 max-w-3xl text-sm text-muted">{ text }</p>
 		</div>
 		{ children... }
 	</div>
 }
 
 templ noRows(text string) {
-	<p class={ topLine, "px-4 py-3 text-sm text-gray-500 dark:text-gray-400" }>{ text }</p>
+	<p class={ topLine, "px-4 py-3 text-sm text-muted" }>{ text }</p>
 }
 
 templ listPanel(p *lists, kind ui.Option) {
@@ -109,17 +106,17 @@ templ listPanel(p *lists, kind ui.Option) {
 		if len(items) == 0 {
 			@noRows("Noch keine " + kind.Label + ".")
 		} else {
-			<table class={ topLine, tableClass }>
-				<thead class={ headClass }>
+			<table class="pk-table pk-table--stack">
+				<thead>
 					<tr>
-						<th class="px-4 py-2">Aktiv</th>
-						<th class="px-4 py-2">Name</th>
-						<th class="px-4 py-2 text-right">Regeln</th>
-						<th class="px-4 py-2">Stand</th>
-						<th class="px-4 py-2"><span class="sr-only">Aktionen</span></th>
+						<th>Name</th>
+						<th class="pk-table__num">Regeln</th>
+						<th>Stand</th>
+						<th>Aktiv</th>
+						<th><span class="sr-only">Aktionen</span></th>
 					</tr>
 				</thead>
-				<tbody class={ rowsClass }>
+				<tbody>
 					for _, l := range items {
 						@listRow(l)
 					}
@@ -131,31 +128,29 @@ templ listPanel(p *lists, kind ui.Option) {
 
 templ listRow(l filterList) {
 	<tr wire:key={ fmt.Sprint("list-", l.ID) }>
-		<td class="px-4 py-3 align-top">
-			@ui.Switch(l.Enabled, l.Name+" aktiv", "", ui.A{"wire:click": fmt.Sprintf("toggle(%d)", l.ID)})
-		</td>
-		<td class="max-w-md px-4 py-3 align-top">
+		<td class="max-w-md">
 			<div class="font-medium">{ l.Name }</div>
-			<div class="truncate font-mono text-xs text-gray-500 dark:text-gray-400" data-tip={ l.URL }>{ l.URL }</div>
+			<div class="truncate font-mono text-xs text-muted" data-pk-tip={ l.URL }>{ l.URL }</div>
 			if l.LastError != "" {
-				<div class="mt-1 text-xs text-rose-700 dark:text-rose-300">{ l.LastError }</div>
+				<div class="mt-1 text-xs text-red-text">{ l.LastError }</div>
 			}
 		</td>
-		<td class="whitespace-nowrap px-4 py-3 text-right align-top tabular-nums">{ format.Count(l.Rules) }</td>
-		<td class="whitespace-nowrap px-4 py-3 align-top text-xs">
+		<td data-label="Regeln" class="pk-table__num whitespace-nowrap tabular-nums">{ format.Count(l.Rules) }</td>
+		<td data-label="Stand" class="whitespace-nowrap text-xs">
 			if l.Updating {
-				<span class="inline-flex items-center gap-1.5 text-amber-800 dark:text-amber-200"><span class="h-2 w-2 animate-pulse rounded-full bg-amber-500"></span>Wird geladen …</span>
+				<span class="inline-flex items-center gap-1.5 text-yellow-text"><span class="h-2 w-2 animate-pulse rounded-full bg-yellow"></span>Wird geladen …</span>
 			} else if l.UpdatedAt != 0 {
 				{ modules.When(l.UpdatedAt) }
 			} else {
-				<span class="text-gray-500 dark:text-gray-400">Noch nicht geladen</span>
+				<span class="text-muted">Noch nicht geladen</span>
 			}
 		</td>
-		<td class="px-4 py-3 align-top">
+		<td data-label="Aktiv">
+			@ui.Switch(l.Enabled, l.Name+" aktiv", "", ui.A{"wire:click": fmt.Sprintf("toggle(%d)", l.ID)})
+		</td>
+		<td class="pk-table__act">
 			<div class="flex justify-end gap-1">
-				@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Attrs: ui.A{"wire:click": fmt.Sprintf("refresh(%d)", l.ID), "aria-label": l.Name + " neu laden", "data-tip": "Neu laden", "disabled": !l.Enabled || l.Updating}}) {
-					@ui.Icon(ui.I{Name: "refresh", Class: "h-4 w-4"})
-				}
+				@ui.IconButton(ui.IB{Title: l.Name + " neu laden", Icon: "refresh", Attrs: ui.A{"wire:click": fmt.Sprintf("refresh(%d)", l.ID), "disabled": !l.Enabled || l.Updating}})
 				@editAndDelete(fmt.Sprintf("edit(%d)", l.ID), l.Name+" entfernen", ui.Q{Title: "Liste entfernen?", Text: l.Name + " wird entfernt. Ihre Regeln gelten danach nicht mehr.", Button: "Entfernen", OK: fmt.Sprintf("$wire.delete(%d)", l.ID)})
 			</div>
 		</td>
@@ -164,8 +159,6 @@ templ listRow(l filterList) {
 
 // editAndDelete are the buttons of a row.
 templ editAndDelete(edit, label string, ask ui.Q) {
-	@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Label: "Bearbeiten", Attrs: ui.A{"wire:click": edit}})
-	@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Attrs: ui.With(ui.A{"aria-label": label}, ui.Ask(ask))}) {
-		@ui.Icon(ui.I{Name: "trash", Class: "h-4 w-4"})
-	}
+	@ui.IconButton(ui.IB{Title: "Bearbeiten", Icon: "pencil", Attrs: ui.A{"wire:click": edit}})
+	@ui.IconButton(ui.IB{Title: label, Icon: "trash", Tone: "red", Attrs: ui.Ask(ask)})
 }

@@ -3,8 +3,8 @@ package directory
 import "pk95core/internal/ui"
 
 templ localGroupCells(g *localGroup, l *line) {
-	<td class={ "px-2 py-2 align-top sm:px-3", templ.KV("border-l-4 border-cerulean-500", l.changed) }>
-		<span class="font-DINPro-bold break-words">{ g.label() }</span>
+	<td class={ "px-2 py-2 align-top sm:px-3", templ.KV("border-l-4 border-blue", l.changed) }>
+		<span class="font-bold break-words">{ g.label() }</span>
 		@changedMark(l)
 		<span class="mt-1 block text-xs sm:hidden">
 			@memberList(g, l)
@@ -20,16 +20,16 @@ templ localGroupCells(g *localGroup, l *line) {
 // memberList says who comes in and who goes.
 templ memberList(g *localGroup, l *line) {
 	if len(g.Add) > 0 {
-		<span class="block text-gray-700 dark:text-gray-300"><span class="font-medium text-green-700 dark:text-green-300" aria-label="Hinzufügen">+</span> { g.named(l.p, g.Add) }</span>
+		<span class="block text-ink-2"><span class="font-medium text-green-text" aria-label="Hinzufügen">+</span> { g.named(l.p, g.Add) }</span>
 	}
 	if len(g.Remove) > 0 {
-		<span class="block text-gray-700 dark:text-gray-300"><span class="font-medium text-red-700 dark:text-red-300" aria-label="Entfernen">−</span> { g.named(l.p, g.Remove) }</span>
+		<span class="block text-ink-2"><span class="font-medium text-red-text" aria-label="Entfernen">−</span> { g.named(l.p, g.Remove) }</span>
 	}
 	if len(g.Add)+len(g.Remove) == 0 {
-		<span class="text-gray-500 dark:text-gray-400">–</span>
+		<span class="text-muted">–</span>
 	}
 	if others := g.removes(); others != "" {
-		<span class="mt-1 inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 font-medium text-amber-900 dark:bg-amber-900/60 dark:text-amber-100" data-remove-others>
+		<span class="pk-tag mt-1" data-remove-others>
 			@ui.Icon(ui.I{Name: "warn", Class: "h-3 w-3 shrink-0"})
 			{ "Alle anderen " + others + " werden entfernt" }
 		</span>
@@ -62,7 +62,7 @@ templ localGroupFields(g *localGroup, l *line) {
 			}
 		}
 	} else if g.Local == administrators {
-		<p class="mt-2 text-xs text-gray-600 dark:text-gray-300" data-domain-admins-hint wire:key="admins">Domain Admins lässt sich aus den Administratoren nicht entfernen.</p>
+		<p class="mt-2 text-xs text-ink-2" data-domain-admins-hint wire:key="admins">Domain Admins lässt sich aus den Administratoren nicht entfernen.</p>
 	}
 	@condition(l)
 }
@@ -76,6 +76,6 @@ templ memberChoice(l *line, field, label, help string, below templ.Component) {
 // chosen are the names below a selection that only shows how many there are.
 templ chosen(names, mark string) {
 	if names != "" {
-		<p class="mt-1 text-xs text-gray-700 dark:text-gray-300" { ui.A{mark: true}... }>{ names }</p>
+		<p class="mt-1 text-xs text-ink-2" { ui.A{mark: true}... }>{ names }</p>
 	}
 }

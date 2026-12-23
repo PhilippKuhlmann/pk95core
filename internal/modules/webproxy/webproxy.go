@@ -107,24 +107,24 @@ func plural(n int, one, many string) string {
 func statusTone(code int) string {
 	switch {
 	case code >= 500:
-		return "text-rose-700 dark:text-rose-300"
+		return "text-red-text"
 	case code >= 400:
-		return "text-amber-700 dark:text-amber-300"
+		return "text-yellow-text"
 	case code >= 300:
-		return "text-cerulean-700 dark:text-cerulean-300"
+		return "text-blue-text"
 	case code >= 200:
-		return "text-green-700 dark:text-green-300"
+		return "text-green-text"
 	}
-	return "text-gray-500"
+	return "text-muted"
 }
 
-var dots = map[string]string{"good": "bg-green-500", "warn": "bg-amber-500", "bad": "bg-rose-500", "maint": "bg-cerulean-500"}
+var dots = map[string]string{"good": "bg-green", "warn": "bg-yellow", "bad": "bg-red", "maint": "bg-blue"}
 
 func dotColor(tone string) string {
 	if c, ok := dots[tone]; ok {
 		return c
 	}
-	return "bg-gray-300 dark:bg-gray-600"
+	return "bg-gray-bg"
 }
 
 // ---- forms -------------------------------------------------------------------------------------

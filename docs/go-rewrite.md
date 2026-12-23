@@ -16,7 +16,7 @@ No release tag before the owner has seen every page and agreed: a tag installs i
 | Signing in | same password hashes, passkeys and "Angemeldet bleiben" cookie | nobody has to sign in anew on a remembered device; other browsers sign in once |
 | Interactive pages | Livewire's browser script stays, `internal/live` speaks its protocol | the pages behave exactly as before, Alpine code and wire: attributes are taken over as they are |
 | Templates | [templ](https://templ.guide), one function per Blade component | checked by the compiler; attributes like `wire:model.live` and `x-on:click` work as written |
-| Styles and scripts | Tailwind and Vite as before, built files embedded in the program | the UI kit for the other apps keeps coming from here |
+| Styles and scripts | Tailwind and Vite as before, built files embedded in the program | the look comes from the PK95 design in `public/pk95` |
 | Background work | goroutines: scheduler, two workers, the table of jobs only for work that must survive a restart | no supervisor, nginx, php-fpm |
 | Container | one static program, starts as root only to prepare the Docker socket, then runs as uid/gid 82 | files in the volume keep the owner 1.x gave them (www-data in Alpine) |
 
@@ -26,7 +26,7 @@ No release tag before the owner has seen every page and agreed: a tag installs i
 - `internal/store` database, settings, users, sessions
 - `internal/live` interactive pages
 - `internal/ui` templ components and the layout
-- `internal/uikit` the UI kit of the other apps: templates from the same components, icons, logos, drawings
+- `public/pk95` the PK95 design (colors, blocks, fonts, logos, drawings), a copy: never edited here
 - `internal/web` routes, sign-in, pages of Core
 - `internal/docker`, `internal/registry`, `internal/catalog`, `internal/version` Docker, the image registry
   and what is in the catalog
@@ -55,7 +55,7 @@ No release tag before the owner has seen every page and agreed: a tag installs i
      cluster of the old app and run against the new ProxApps, also while it deploys, updates,
      rolls back and removes on a made-up cluster. Not yet with a real one.
    - PK95 AD and PK95 File stay Python because of Samba.
-5. Demo mode and UI kit (done): `npm run ui-kit` needs Node and Go, no PHP
+5. Demo mode (done)
 6. Image, update from 1.43 and back, comparison of old and new, PHP removed (done); release
 
 ## Demo mode

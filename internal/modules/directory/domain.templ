@@ -11,12 +11,12 @@ import (
 )
 
 const (
-	cardClass = "rounded-xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-700 dark:bg-gray-800"
-	valueText = "text-sm text-gray-900 dark:text-gray-100"
-	good      = "text-green-700 dark:text-green-300"
-	bad       = "text-rose-700 dark:text-rose-300"
-	quiet     = "text-sm text-gray-600 dark:text-gray-300"
-	logClass  = "mt-2 overflow-auto rounded-lg bg-gray-900 p-3 text-xs text-gray-100"
+	cardClass = "rounded-xl border border-line bg-panel p-4 shadow-xs"
+	valueText = "text-sm text-ink"
+	good      = "text-green-text"
+	bad       = "text-red-text"
+	quiet     = "text-sm text-ink-2"
+	logClass  = "mt-2 overflow-auto rounded-lg bg-console p-3 text-xs text-console-ink"
 )
 
 // While the domain is being set up, the page asks often: progress and log come from there.
@@ -58,14 +58,14 @@ templ domainView(p *domainPage) {
 // ---- setup -------------------------------------------------------------------------------------
 templ assistant(p *domainPage) {
 	@ui.Panel(ui.P{Class: "m-3 max-w-3xl", Attrs: ui.A{"data-setup": true, "wire:key": "setup"}}) {
-		<div class="text-lg font-CoconPro text-gray-900 dark:text-gray-100">Domäne einrichten</div>
+		<div class="text-lg font-semibold text-ink">Domäne einrichten</div>
 		<p class={ modules.Explain }>
 			PK95 AD wird zum ersten Domänencontroller einer neuen Active-Directory-Domäne. Windows-Rechner treten ihr später bei.
 			Die AD-Zone löst PK95 DNS über eine Weiterleitung auf, die PK95 Core danach selbst einträgt.
 		</p>
 		if p.setup.State == provisioning {
-			<div class="mt-4 flex items-center gap-2 text-sm text-cerulean-700 dark:text-cerulean-300" data-setup-running wire:key="running">
-				<span class="h-2 w-2 animate-pulse rounded-full bg-cerulean-500"></span>Die Domäne wird eingerichtet (etwa 30 bis 90 Sekunden) …
+			<div class="mt-4 flex items-center gap-2 text-sm text-blue-text" data-setup-running wire:key="running">
+				<span class="h-2 w-2 animate-pulse rounded-full bg-blue"></span>Die Domäne wird eingerichtet (etwa 30 bis 90 Sekunden) …
 			</div>
 		} else {
 			if p.setup.State == setupFailed {
@@ -77,7 +77,7 @@ templ assistant(p *domainPage) {
 		}
 		if len(p.setup.Log) > 0 {
 			<details class="mt-4" open?={ p.setup.State == provisioning } wire:key="log">
-				<summary class="cursor-pointer text-sm text-cerulean-700 dark:text-cerulean-300">Protokoll der Einrichtung</summary>
+				<summary class="cursor-pointer text-sm text-blue-text">Protokoll der Einrichtung</summary>
 				<pre class={ logClass, "max-h-72" } data-setup-log>{ strings.Join(p.setup.Log, "\n") }</pre>
 			</details>
 		}
@@ -150,17 +150,17 @@ templ warnings(p *domainPage) {
 func light(tone string) string {
 	switch tone {
 	case "ok":
-		return "bg-green-500"
+		return "bg-green"
 	case "warn":
-		return "bg-amber-500"
+		return "bg-yellow"
 	case "bad":
-		return "bg-rose-500"
+		return "bg-red"
 	}
-	return "bg-gray-400"
+	return "bg-faint"
 }
 
 templ dot(tone string) {
-	<span class={ "h-2 w-2 rounded-full", light(tone) }></span>
+	<span class={ "h-2 w-2 shrink-0 rounded-full", light(tone) }></span>
 }
 
 templ services(p *domainPage) {
@@ -185,7 +185,7 @@ templ services(p *domainPage) {
 				class="inline-flex items-center gap-1.5"
 				data-ntp-light={ p.light(n) }
 				if hint := p.lightHint(n); hint != "" {
-					data-tip={ hint }
+					data-pk-tip={ hint }
 				}
 			>
 				@dot(p.light(n))
@@ -217,7 +217,7 @@ templ forwarding(p *domainPage) {
 			case automation.ForwardPresent:
 				<p class={ "mt-1", quiet } wire:key="present">Eingetragen: <span class="font-mono">{ rule }</span>. Rechner, die PK95 DNS nutzen, finden die Domäne.</p>
 			case automation.ForwardOther:
-				<p class="mt-1 text-sm text-amber-700 dark:text-amber-300" wire:key="other">PK95 DNS hat für { d.Realm } schon eine Weiterleitung an <span class="font-mono">{ f.Current }</span>. Sie bleibt unverändert; Samba antwortet auf <span class="font-mono">{ f.Upstream }</span>.</p>
+				<p class="mt-1 text-sm text-yellow-text" wire:key="other">PK95 DNS hat für { d.Realm } schon eine Weiterleitung an <span class="font-mono">{ f.Current }</span>. Sie bleibt unverändert; Samba antwortet auf <span class="font-mono">{ f.Upstream }</span>.</p>
 			case automation.ForwardMissing:
 				<div class={ "mt-1 flex flex-wrap items-center justify-between gap-2", quiet } wire:key="missing">
 					<span>In PK95 DNS fehlt die Weiterleitung <span class="font-mono">{ rule }</span>.</span>
@@ -242,7 +242,7 @@ templ passwordPolicy() {
 				}
 			</div>
 			@ui.Checkbox("Komplexe Kennwörter verlangen", "", ui.A{"wire:model": "policy.complexity"})
-			<div class="mt-3 flex justify-end">
+			<div class="pk-actions pk-actions--end mt-3">
 				@ui.Button(ui.B{Label: "Speichern", Attrs: ui.A{"wire:loading.attr": "disabled", "wire:target": "savePolicy"}})
 			</div>
 		</form>
@@ -272,7 +272,7 @@ templ database(d *dbcheck) {
 		<p class={ "mt-1", quiet }>{ d.result() }</p>
 		if d.Output != "" {
 			<details class="mt-2" wire:key="output">
-				<summary class="cursor-pointer text-sm text-cerulean-700 dark:text-cerulean-300">Ausgabe</summary>
+				<summary class="cursor-pointer text-sm text-blue-text">Ausgabe</summary>
 				<pre class={ logClass, "max-h-64" }>{ d.Output }</pre>
 			</details>
 		}

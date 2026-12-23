@@ -6,7 +6,6 @@ import (
 	"pk95core/internal/ui"
 )
 
-const tableHead = "border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:text-gray-400"
 
 templ overviewView(p *overview) {
 	<div wire:poll.30s>
@@ -51,23 +50,23 @@ templ addressCard(p *overview, family, title string, a address) {
 			@ui.Tag(state.Label, state.Tone, ui.A{"data-ip-state": a.State})
 		</div>
 		if a.Address != "" {
-			@ui.Copy(a.Address, "", "mt-2 font-mono text-lg font-medium break-all text-gray-900 dark:text-gray-100")
+			@ui.Copy(a.Address, "", "mt-2 font-mono text-lg font-medium break-all text-ink")
 		} else {
-			<p class="mt-2 text-lg text-gray-400 dark:text-gray-500">–</p>
+			<p class="mt-2 text-lg text-faint">–</p>
 		}
 		if a.Prefix != "" {
-			<p class="mt-1 text-sm text-gray-700 dark:text-gray-200">Präfix <span class="font-mono" data-prefix>{ a.Prefix }</span></p>
+			<p class="mt-1 text-sm text-ink-2">Präfix <span class="font-mono" data-prefix>{ a.Prefix }</span></p>
 		}
 		<dl class={ modules.Small }>
 			if a.Source != "" {
 				<div>Quelle: { sourceText(a.Source) }</div>
 			}
 			if a.Since != 0 {
-				<div data-tip={ modules.When(a.Since) }>Unverändert seit { modules.Ago(a.Since, p.Now()) }</div>
+				<div data-pk-tip={ modules.When(a.Since) }>Unverändert seit { modules.Ago(a.Since, p.Now()) }</div>
 			}
 		</dl>
 		if a.Error != "" {
-			<p class="mt-2 text-xs text-amber-800 dark:text-amber-300">{ a.Error }</p>
+			<p class="mt-2 text-xs text-yellow-text">{ a.Error }</p>
 		}
 	}
 }
@@ -77,10 +76,10 @@ templ countCard(p *overview) {
 	@ui.Panel(ui.P{Attrs: ui.A{"data-entry-counts": true}}) {
 		<div class="flex items-start justify-between gap-2">
 			<span class={ modules.Caption }>Einträge</span>
-			<a href={ templ.URL(p.Link("entries")) } wire:navigate class="text-xs font-medium text-cerulean-700 hover:underline dark:text-cerulean-300">Alle</a>
+			<a href={ templ.URL(p.Link("entries")) } wire:navigate class="text-xs font-medium text-blue-text hover:underline">Alle</a>
 		</div>
-		<p class="mt-2 text-lg font-DINPro-bold text-gray-900 dark:text-gray-100">
-			{ fmt.Sprint(st.Entries["ok"]) } <span class="text-sm font-normal text-gray-500 dark:text-gray-400">von { fmt.Sprint(st.Entries["total"]) } aktuell</span>
+		<p class="mt-2 text-lg font-bold text-ink">
+			{ fmt.Sprint(st.Entries["ok"]) } <span class="text-sm font-normal text-muted">von { fmt.Sprint(st.Entries["total"]) } aktuell</span>
 		</p>
 		<ul class="mt-2 flex flex-wrap gap-1.5">
 			for _, key := range []string{"pending", "retrying", "blocked", "disabled"} {
@@ -104,22 +103,22 @@ templ detectedCard(d *detected) {
 		<div class="flex items-start justify-between gap-2">
 			<div>
 				<h2 class={ modules.Title }>Antworten der Quellen</h2>
-				<p class="text-xs text-gray-500 dark:text-gray-400">Nur zur Prüfung: aktualisiert wird bei der nächsten regulären Prüfung.</p>
+				<p class="text-xs text-muted">Nur zur Prüfung: aktualisiert wird bei der nächsten regulären Prüfung.</p>
 			</div>
 			@ui.IconButton(ui.IB{Title: "Schließen", Icon: "x", Tone: "gray", Attrs: ui.A{"wire:click": "closeDetect"}})
 		</div>
 		<div class="relative mt-3 overflow-x-auto">
-			<table class="w-full text-left text-sm">
-				<thead class={ tableHead }>
+			<table class="pk-table pk-table--stack">
+				<thead>
 					<tr>
-						<th class="px-2 py-2">Familie</th>
-						<th class="px-2 py-2">Quelle</th>
-						<th class="px-2 py-2">Adresse</th>
-						<th class="px-2 py-2">Ergebnis</th>
-						<th class="hidden px-2 py-2 text-right sm:table-cell">Zeit</th>
+						<th>Familie</th>
+						<th>Quelle</th>
+						<th>Adresse</th>
+						<th>Ergebnis</th>
+						<th class="pk-table__num hidden sm:table-cell">Zeit</th>
 					</tr>
 				</thead>
-				<tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+				<tbody>
 					@answerRows("IPv4", d.IPv4)
 					@answerRows("IPv6", d.IPv6)
 				</tbody>
@@ -131,34 +130,34 @@ templ detectedCard(d *detected) {
 templ answerRows(family string, a answers) {
 	for _, s := range a.Sources {
 		<tr>
-			<td class="px-2 py-2 align-top">{ family }</td>
-			<td class="px-2 py-2 align-top">{ sourceText(s.ID) }</td>
-			<td class="px-2 py-2 align-top font-mono text-xs break-all">{ ui.When(s.Address == "", "–", s.Address) }</td>
-			<td class={ "px-2 py-2 align-top", templ.KV("text-amber-800 dark:text-amber-300", s.Code != "ok") }>{ codeText(s.Code) }</td>
-			<td class="hidden px-2 py-2 text-right align-top tabular-nums sm:table-cell">{ fmt.Sprint(s.Took) } ms</td>
+			<td>{ family }</td>
+			<td data-label="Quelle">{ sourceText(s.ID) }</td>
+			<td data-label="Adresse" class="pk-mono text-xs break-all">{ ui.When(s.Address == "", "–", s.Address) }</td>
+			<td data-label="Ergebnis" class={ templ.KV("text-yellow-text", s.Code != "ok") }>{ codeText(s.Code) }</td>
+			<td data-label="Zeit" class="pk-table__num hidden tabular-nums sm:table-cell">{ fmt.Sprint(s.Took) } ms</td>
 		</tr>
 	}
 }
 
 templ recentCard(p *overview) {
 	@ui.Panel(ui.P{Flat: true, Class: "m-3", Attrs: ui.A{"data-recent": true, "wire:key": "recent"}}) {
-		<div class="flex items-center justify-between gap-2 border-b border-gray-100 px-5 py-3 dark:border-gray-700">
+		<div class="flex items-center justify-between gap-2 border-b border-line-soft px-5 py-3">
 			<h2 class={ modules.Title }>Letzte Änderungen</h2>
-			<a href={ templ.URL(p.Link("history")) } wire:navigate class="text-sm font-medium text-cerulean-700 hover:underline dark:text-cerulean-300">Ganzer Verlauf</a>
+			<a href={ templ.URL(p.Link("history")) } wire:navigate class="text-sm font-medium text-blue-text hover:underline">Ganzer Verlauf</a>
 		</div>
 		if len(p.recent) == 0 {
-			<p class="px-5 py-4 text-sm text-gray-500 dark:text-gray-400">Noch nichts passiert.</p>
+			<p class="px-5 py-4 text-sm text-muted">Noch nichts passiert.</p>
 		} else {
-			<ul class="divide-y divide-gray-100 dark:divide-gray-700">
+			<ul class="divide-y divide-line-soft">
 				for _, r := range p.recent {
 					{{ result := results.Of(r.Result) }}
 					<li class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-5 py-2.5 text-sm" wire:key={ fmt.Sprint("recent-", r.ID) }>
-						<span class="w-32 shrink-0 text-xs text-gray-500 dark:text-gray-400">{ modules.When(r.At) }</span>
-						<span class="min-w-0 flex-1">
-							<span class="font-medium text-gray-900 dark:text-gray-100">{ ui.When(r.Hostname != "", r.Hostname, ui.LabelOf(kinds, r.Kind)) }</span>
-							<span class="text-gray-600 dark:text-gray-300">{ r.Message }</span>
+						<span class="w-32 shrink-0 text-xs text-muted max-sm:flex-1">{ modules.When(r.At) }</span>
+						<span class="min-w-0 flex-1 max-sm:order-last max-sm:basis-full">
+							<span class="font-medium text-ink">{ ui.When(r.Hostname != "", r.Hostname, ui.LabelOf(kinds, r.Kind)) }</span>
+							<span class="text-ink-2">{ r.Message }</span>
 							if r.New != "" {
-								<span class="block font-mono text-xs break-all text-gray-500 dark:text-gray-400">{ r.addresses() }</span>
+								<span class="block font-mono text-xs break-all text-muted">{ r.addresses() }</span>
 							}
 						</span>
 						@ui.Tag(result.Label, result.Tone, nil)

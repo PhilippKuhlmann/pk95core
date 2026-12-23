@@ -65,8 +65,8 @@ func (p *page) providers(c *live.Ctx) (providers, *modules.Failure) {
 // ---- words of the app --------------------------------------------------------------------------
 
 var (
-	entryStates = modules.States{"ok": {"Aktuell", "green"}, "pending": {"Ausstehend", "blue"}, "retrying": {"Neuer Versuch", "amber"},
-		"blocked": {"Angehalten", "rose"}, "disabled": {"Ausgeschaltet", "gray"}}
+	entryStates = modules.States{"ok": {"Aktuell", "green"}, "pending": {"Ausstehend", "blue"}, "retrying": {"Neuer Versuch", "yellow"},
+		"blocked": {"Angehalten", "red"}, "disabled": {"Ausgeschaltet", "gray"}}
 
 	// why an entry stopped
 	blockReasons = []ui.Option{
@@ -81,11 +81,11 @@ var (
 		{Value: "config", Label: "Die Einstellungen passen nicht zum Eintrag."},
 	}
 
-	accountStates = modules.States{"ok": {"In Ordnung", "green"}, "auth_failed": {"Anmeldung abgelehnt", "rose"}}
+	accountStates = modules.States{"ok": {"In Ordnung", "green"}, "auth_failed": {"Anmeldung abgelehnt", "red"}}
 
 	// states of an address of this connection
-	addressStates = modules.States{"ok": {"Erkannt", "green"}, "unconfirmed": {"Wird bestätigt", "blue"}, "failed": {"Nicht ermittelt", "rose"},
-		"cgnat": {"CGNAT", "amber"}, "off": {"Nicht benutzt", "gray"}}
+	addressStates = modules.States{"ok": {"Erkannt", "green"}, "unconfirmed": {"Wird bestätigt", "blue"}, "failed": {"Nicht ermittelt", "red"},
+		"cgnat": {"CGNAT", "yellow"}, "off": {"Nicht benutzt", "gray"}}
 
 	// which addresses a name has
 	versions = []ui.Option{{Value: "ipv4", Label: "Nur IPv4"}, {Value: "ipv6", Label: "Nur IPv6"}, {Value: "both", Label: "IPv4 und IPv6"}}
@@ -94,7 +94,7 @@ var (
 
 	// what the history tells
 	kinds    = []ui.Option{{Value: "update", Label: "Aktualisierung"}, {Value: "ip_change", Label: "IP-Wechsel"}, {Value: "detect_failed", Label: "Erkennung fehlgeschlagen"}}
-	results  = modules.States{"ok": {"Erfolgreich", "green"}, "error": {"Fehler", "amber"}, "blocked": {"Angehalten", "rose"}}
+	results  = modules.States{"ok": {"Erfolgreich", "green"}, "error": {"Fehler", "red"}, "blocked": {"Angehalten", "red"}}
 	triggers = []ui.Option{{Value: "change", Label: "IP geändert"}, {Value: "forced", Label: "Regelmäßig"}, {Value: "manual", Label: "Von Hand"}, {Value: "retry", Label: "Neuer Versuch"}}
 )
 

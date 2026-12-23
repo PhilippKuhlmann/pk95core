@@ -131,8 +131,9 @@ func (s *Service) dns(ctx context.Context, src *source) (*Figures, error) {
 	return &Figures{DNS: d}, nil
 }
 
-// DNSParts are the colors of a bar, from below: answered by the upstream, from the cache, blocked.
-var DNSParts = []string{"fill-cerulean-500", "fill-emerald-400", "fill-rose-500"}
+// DNSParts are the colors of a bar, from below: from the cache, answered by the upstream, blocked. Red never
+// touches green, many people cannot tell the two apart.
+var DNSParts = []string{"fill-green", "fill-blue", "fill-red"}
 
 // DNSChart is the chart of the queries; Tips has a text per bar.
 type DNSChart struct {
@@ -153,7 +154,7 @@ func ChartDNS(series []DNSBucket, daily bool, width, height float64) *DNSChart {
 		if b.Cached != nil {
 			cached = max(0, min(all-blocked, *b.Cached))
 		}
-		values[i] = []float64{float64(all - blocked - cached), float64(cached), float64(blocked)}
+		values[i] = []float64{float64(cached), float64(all - blocked - cached), float64(blocked)}
 
 		at := format.Millis(b.At)
 		// the end is one real hour later, also in the night the clocks change

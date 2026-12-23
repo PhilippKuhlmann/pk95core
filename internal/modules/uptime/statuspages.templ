@@ -30,7 +30,7 @@ templ statusPagesView(p *statusPages) {
 			</div>
 		}
 		if len(p.list) > 0 {
-			@ui.Panel(ui.P{Flat: true, Class: "m-3 divide-y divide-gray-100 dark:divide-gray-700", Attrs: ui.A{"wire:key": "pages"}}) {
+			@ui.Panel(ui.P{Flat: true, Class: "m-3 divide-y divide-line-soft", Attrs: ui.A{"wire:key": "pages"}}) {
 				for _, page := range p.list {
 					@statusPageRow(p, page)
 				}
@@ -42,14 +42,14 @@ templ statusPagesView(p *statusPages) {
 func linkTone(state string) string {
 	switch state {
 	case automation.Active:
-		return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100"
+		return "pk-badge--green"
 	case automation.PendingDNS:
-		return "bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-100"
+		return "pk-badge--yellow"
 	}
-	return "bg-rose-100 text-rose-800 dark:bg-rose-900 dark:text-rose-100"
+	return "pk-badge--red"
 }
 
-const tag = "rounded px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide"
+const tag = "pk-badge"
 
 // publicAddress is the address for the links, with the state of its proxy host and DNS record.
 templ publicAddress(p *statusPages) {
@@ -61,12 +61,12 @@ templ publicAddress(p *statusPages) {
 				@ui.Button(ui.B{Label: "Speichern", Size: "feld"})
 				if p.base != "" {
 					@ui.Button(ui.B{Type: "button", Label: "Einrichten", Color: "gray", Size: "feld", Attrs: ui.A{"wire:click": "setupPublic", "wire:loading.attr": "disabled", "wire:target": "setupPublic",
-						"data-tip": "Proxy-Host und lokalen DNS-Eintrag anlegen bzw. prüfen"}})
+						"data-pk-tip": "Proxy-Host und lokalen DNS-Eintrag anlegen bzw. prüfen"}})
 				}
 			</div>
 		</form>
 		if p.portClosed {
-			<p class="mt-3 flex items-start gap-1.5 text-sm text-amber-800 dark:text-amber-200" data-port-missing wire:key="port-missing">
+			<p class="mt-3 flex items-start gap-1.5 text-sm text-yellow-text" data-port-missing wire:key="port-missing">
 				@ui.Icon(ui.I{Name: "warn", Class: "mt-0.5 h-4 w-4 shrink-0", Stroke: "2"})
 				<span>
 					PK95 Uptime öffnet den Port für die Statusseiten noch nicht. Erstelle Uptime einmal neu (<a href={ templ.URL(p.Link("")) } wire:navigate class="underline">App-Details</a> → „Neu erstellen“), dann sind die Seiten über den Proxy erreichbar.
@@ -77,16 +77,16 @@ templ publicAddress(p *statusPages) {
 			<div class="mt-3 flex flex-wrap items-center gap-2 text-sm" wire:key="link-state">
 				if p.link != nil {
 					<span class={ tag, linkTone(p.link.State) }>{ automation.StateNames[p.link.State] }</span>
-					<span class="font-mono text-xs text-gray-600 dark:text-gray-300">{ p.link.Domain } → { p.link.Target }</span>
+					<span class="font-mono text-xs text-ink-2">{ p.link.Domain } → { p.link.Target }</span>
 				} else {
-					<span class="text-gray-600 dark:text-gray-300">Noch nicht eingerichtet: „Einrichten“ legt den Proxy-Host und den lokalen DNS-Eintrag an.</span>
+					<span class="text-ink-2">Noch nicht eingerichtet: „Einrichten“ legt den Proxy-Host und den lokalen DNS-Eintrag an.</span>
 				}
 			</div>
 		}
 		if p.link != nil {
 			for _, note := range []string{p.link.Message, p.link.DNSMessage} {
 				if note != "" {
-					<p class="mt-1 text-xs text-amber-800 dark:text-amber-200">{ note }</p>
+					<p class="mt-1 text-xs text-yellow-text">{ note }</p>
 				}
 			}
 		}
@@ -102,23 +102,23 @@ templ statusPageRow(p *statusPages, page statusPage) {
 		// min-w-48: on phones the buttons move to a line of their own instead of squeezing the title
 		<div class="min-w-48 flex-1">
 			<div class="flex items-center gap-2">
-				<span class="font-DINPro-bold text-gray-900 dark:text-gray-100">{ page.Title }</span>
+				<span class="font-bold text-ink">{ page.Title }</span>
 				if page.Enabled {
-					<span class={ tag, "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100" }>Öffentlich</span>
+					<span class={ tag, "pk-badge--green" }>Öffentlich</span>
 				} else {
-					<span class={ tag, "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300" }>Aus</span>
+					<span class={ tag, "" }>Aus</span>
 				}
 			</div>
-			<div class="font-mono text-xs text-gray-500 dark:text-gray-400">/status/{ page.Slug } · { strconv.Itoa(len(page.Monitors)) } Monitore · { ui.LabelOf(ranges, page.Range) }</div>
+			<div class="font-mono text-xs text-muted">/status/{ page.Slug } · { strconv.Itoa(len(page.Monitors)) } Monitore · { ui.LabelOf(ranges, page.Range) }</div>
 			if !page.Enabled {
-				<div class="mt-1 text-xs text-gray-600 dark:text-gray-300" data-public-hint>Nicht öffentlich: In der Seite „Öffentlich erreichbar“ einschalten.</div>
+				<div class="mt-1 text-xs text-ink-2" data-public-hint>Nicht öffentlich: In der Seite „Öffentlich erreichbar“ einschalten.</div>
 			} else if p.base == "" {
-				<div class="mt-1 text-xs text-amber-800 dark:text-amber-200" data-public-hint>Keine öffentliche Adresse eingerichtet: oben eintragen, dann gibt es hier den Link.</div>
+				<div class="mt-1 text-xs text-yellow-text" data-public-hint>Keine öffentliche Adresse eingerichtet: oben eintragen, dann gibt es hier den Link.</div>
 			}
 		</div>
 		if page.Enabled && p.base != "" {
 			<span class="flex items-center gap-1" x-data="{ copied: false }" wire:key="public">
-				@ui.LinkButton(address, ui.B{Color: "gray", Size: "sm", Attrs: ui.A{"target": "_blank", "rel": "noopener", "data-tip": address}}) {
+				@ui.LinkButton(address, ui.B{Color: "gray", Size: "sm", Attrs: ui.A{"target": "_blank", "rel": "noopener", "data-pk-tip": address}}) {
 					@ui.Icon(ui.I{Name: "external", Class: "h-4 w-4"})
 					Öffnen
 				}
@@ -147,9 +147,9 @@ templ statusPageModal(p *statusPages) {
 		@ui.Section("Monitore auf der Seite", false)
 		@ui.FieldError("form.monitors", "mt-2", false)
 		if len(p.monitors) == 0 {
-			<div class="mt-3 text-sm text-gray-500 dark:text-gray-400">Noch keine Monitore vorhanden.</div>
+			<div class="mt-3 text-sm text-muted">Noch keine Monitore vorhanden.</div>
 		} else {
-			<div class="mt-3 divide-y divide-gray-100 rounded-lg border border-gray-200 dark:divide-gray-700 dark:border-gray-700">
+			<div class="mt-3 divide-y divide-line-soft rounded-lg border border-line">
 				for _, m := range p.monitors {
 					{{ model := "form.monitors." + m.ID }}
 					<div class="grid grid-cols-1 items-center gap-2 px-3 py-2 md:grid-cols-[1fr_1fr_1fr]" wire:key={ "pm-" + m.ID }>

@@ -12,7 +12,7 @@ import templruntime "github.com/a-h/templ/runtime"
 // A skeleton stands on the page until it has loaded: the same containers, margins and grids as the real
 // page, so nothing jumps. It only shows after a short delay (.skeleton in app.css).
 
-const surface = "skeleton-surface rounded-xl border border-gray-200 bg-white shadow-xs dark:border-gray-700 dark:bg-gray-800"
+const surface = "pk-panel pk-panel--flush"
 
 // bar widths that vary from row to row, so a table does not look like graph paper
 var barWidths = []string{"w-3/4", "w-1/2", "w-2/3", "w-5/6", "w-2/5", "w-3/5"}
@@ -72,7 +72,7 @@ func Skeleton(class string) templ.Component {
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "><span class=\"sr-only\" role=\"status\">Wird geladen …</span>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "><span class=\"pk-sr\" role=\"status\">Wird geladen …</span>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -107,7 +107,7 @@ func SkHeader(env *Env, logo, title string, sub, buttons int, wide string) templ
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<div class=\"flex w-full flex-wrap items-center justify-between gap-3 px-3 pt-4 pb-1\" aria-hidden=\"true\"><div class=\"flex min-w-0 flex-col\"><h1 class=\"flex items-center gap-3 text-2xl font-CoconPro text-gray-900 dark:text-gray-100\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<div class=\"flex w-full flex-wrap items-center justify-between gap-3 px-3 pt-4 pb-1\" aria-hidden=\"true\"><div class=\"flex min-w-0 flex-col\"><h1 class=\"flex items-center gap-3 text-2xl font-semibold text-ink\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -717,14 +717,14 @@ func SkCard(title, height string) templ.Component {
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 46, "><div class=\"font-DINPro-bold text-gray-900 dark:text-gray-100\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 46, "><div class=\"font-bold text-ink\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var33 string
 		templ_7745c5c3_Var33, templ_7745c5c3_Err = templ.JoinStringErrs(title)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/skeleton.templ`, Line: 89, Col: 72}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ui/skeleton.templ`, Line: 89, Col: 41}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var33))
 		if templ_7745c5c3_Err != nil {
@@ -936,7 +936,7 @@ func SkTabs(n int) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 59, "<div class=\"mx-3 mt-2 max-w-full overflow-x-hidden\" aria-hidden=\"true\"><div class=\"inline-flex min-w-full gap-1 rounded-lg bg-gray-100 p-1 sm:min-w-0 dark:bg-gray-900/60\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 59, "<div class=\"mx-3 mt-2 max-w-full overflow-x-hidden\" aria-hidden=\"true\"><div class=\"inline-flex min-w-full gap-1 rounded-lg bg-gray-bg p-1 sm:min-w-0\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -949,7 +949,7 @@ func SkTabs(n int) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				var templ_7745c5c3_Var43 = []any{when(i == 0, "bg-white shadow-xs dark:bg-gray-700", ""), "flex min-h-9 flex-1 items-center justify-center rounded-md px-4 max-sm:min-h-11 sm:w-28 sm:flex-none"}
+				var templ_7745c5c3_Var43 = []any{when(i == 0, "bg-panel shadow-xs", ""), "flex min-h-9 flex-1 items-center justify-center rounded-md px-4 max-sm:min-h-11 sm:w-28 sm:flex-none"}
 				templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var43...)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -1046,7 +1046,7 @@ func SkTable(rows, cols, lines int) templ.Component {
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 66, "><div class=\"flex gap-6 border-b border-gray-200 px-4 py-3 dark:border-gray-700\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 66, "><div class=\"flex gap-6 border-b border-line px-4 py-3\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1092,7 +1092,7 @@ func SkTable(rows, cols, lines int) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 70, "</div><div class=\"divide-y divide-gray-100 dark:divide-gray-700\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 70, "</div><div class=\"divide-y divide-line-soft\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1265,7 +1265,7 @@ func SkForm(n int) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		for range n {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 85, "<div class=\"flex flex-col gap-2\"><span class=\"skeleton-bar h-3 w-28\"></span> <span class=\"h-10 rounded-lg border border-gray-200 dark:border-gray-700\"></span></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 85, "<div class=\"flex flex-col gap-2\"><span class=\"skeleton-bar h-3 w-28\"></span> <span class=\"h-10 rounded-lg border border-line\"></span></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

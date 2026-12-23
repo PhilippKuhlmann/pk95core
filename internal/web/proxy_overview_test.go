@@ -49,10 +49,10 @@ func TestProxyOverview(t *testing.T) {
 		"Herkunft der Anfragen", "Deutschland", "Lokales Netz", "Länder", "Hosts", "scan.example.de", "unbekannt", "Pfade", "IP-Adressen", "Clients", "Keine Daten", "Statuscodes", "Verweise")
 	p.times(1, "unbekannt<span")
 	p.hides("Web-Firewall heute", "Upload seit")
-	p.has(`data-tip="08.11. 12:00 bis 13:00`+"\n12 gesamt\n10 2xx Erfolg\n1 3xx Weiterleitung\n1 4xx Client-Fehler\n0 5xx Server-Fehler\n5 KB Download\"", "<td>300 B</td>",
+	p.has(`data-pk-tip="08.11. 12:00 bis 13:00`+"\n12 gesamt\n10 2xx Erfolg\n1 3xx Weiterleitung\n1 4xx Client-Fehler\n0 5xx Server-Fehler\n5 KB Download\"", ">300 B</td>",
 		`x-data="proxyWorldMap({"DE":11,"LAN":1}, {"DE":"Deutschland"}, 12, "/apps/proxy/log?country=__C__\u0026from=`, "wire:key=\"map-",
 		// the range looks chosen at once, the figures dim for it and the filters, but never for the poll
-		`data-segments="joined"`, `wire:target="setRange"`, `wire:target="setRange, host, hideBots, retry" data-loading-area`, `wire:target="host"`, "wire:poll.30s", "Lange Zeiträume brauchen etwas …")
+		`class="pk-segments`, `wire:target="setRange"`, `wire:target="setRange, host, hideBots, retry" data-loading-area`, "wire:poll.30s", "Lange Zeiträume brauchen etwas …")
 	p.times(1, "data-loading-area")
 	p.lacks(`wire:target="$refresh"`)
 
@@ -119,7 +119,7 @@ func TestProxyOverviewGivesLongRangesMoreTime(t *testing.T) {
 
 	tooSlow = true
 	p.call("$refresh").shows("Statistik braucht zu lange", "Die Statistik für 30 Tage braucht gerade zu lange. Bitte gleich noch einmal versuchen.", "Erneut laden")
-	p.has("data-stats-timeout", `wire:click="retry"`, `data-tip="App nicht erreichbar (`)
+	p.has("data-stats-timeout", `wire:click="retry"`, `data-pk-tip="App nicht erreichbar (`)
 	p.hides("Statistik konnte nicht geladen werden", "App nicht erreichbar")
 	tooSlow = false
 	p.call("retry").shows("Anfragen im Zeitverlauf")
@@ -133,11 +133,11 @@ func TestProxyOverviewWhenTheClocksGoBack(t *testing.T) {
 	maps.Copy(d, step{"range": "7d", "from": from, "to": until, "computed_at": until, "bucket_ms": 3 * 3600000, "requests": 40, "bytes": 8000, "bytes_in": 2048, "upload_since": from + 3*3600000 + 1800000,
 		"series": list{step{"ts": from, "end": until, "requests": 40, "s2xx": 40, "s3xx": 0, "s4xx": 0, "s5xx": 0, "bytes": 8000, "bytes_in": 2048}}})
 	p := w.page("proxy", "overview")
-	p.has("<g class=\"group\" data-tip=\"25.10. 00:00 bis 03:00\n40 gesamt\n", "data-tip=\"25.10. 00:00 bis 03:00\n2 KB Upload\"", "<td>2 KB</td></tr>")
+	p.has("<g class=\"group\" data-pk-tip=\"25.10. 00:00 bis 03:00\n40 gesamt\n", "data-pk-tip=\"25.10. 00:00 bis 03:00\n2 KB Upload\"", ">2 KB</td></tr>")
 	p.lacks("25.10. 00:00 bis 02:00", "noch nicht erfasst")
 
 	d["upload_since"] = until
-	p.call("$refresh").has("– noch nicht erfasst", "<td>–</td></tr>")
+	p.call("$refresh").has("– noch nicht erfasst", ">–</td></tr>")
 }
 
 // topLinks are the links of the top lists.

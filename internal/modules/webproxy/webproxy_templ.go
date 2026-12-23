@@ -35,7 +35,7 @@ func dot(tone, class string) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var2 = []any{"h-2 w-2 rounded-full", dotColor(tone), class}
+			var templ_7745c5c3_Var2 = []any{"h-2 w-2 shrink-0 rounded-full", dotColor(tone), class}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var2...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

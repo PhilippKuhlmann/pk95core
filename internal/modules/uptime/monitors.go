@@ -109,11 +109,11 @@ var kinds = []ui.Option{{Value: "http", Label: "HTTP(S)"}, {Value: "tcp", Label:
 type look struct{ label, badge, dot string }
 
 var looks = map[string]look{
-	"up":      {"Online", "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100", "bg-green-500"},
-	"warn":    {"Warnung", "bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-100", "bg-amber-500"},
-	"down":    {"Offline", "bg-rose-100 text-rose-800 dark:bg-rose-900 dark:text-rose-100", "bg-rose-500"},
-	"pending": {"Ausstehend", "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200", "bg-gray-400"},
-	"paused":  {"Pausiert", "bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400", "bg-gray-300"},
+	"up":      {"Online", "pk-badge pk-badge--green", "bg-green"},
+	"warn":    {"Warnung", "pk-badge pk-badge--yellow", "bg-yellow"},
+	"down":    {"Offline", "pk-badge pk-badge--red", "bg-red"},
+	"pending": {"Ausstehend", "pk-badge", "bg-faint"},
+	"paused":  {"Pausiert", "pk-badge", "bg-gray-bg"},
 }
 
 func lookOf(status string) look {

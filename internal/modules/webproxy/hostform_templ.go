@@ -360,7 +360,7 @@ func statusPage(p *hostsPage) templ.Component {
 			ctx = templ.InitializeContext(ctx)
 			services := p.services()
 			if len(services) > 0 {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<div class=\"mt-1 grid max-h-56 grid-cols-1 gap-x-4 overflow-y-auto rounded-lg border border-gray-200 p-2 sm:grid-cols-2 dark:border-gray-700\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<div class=\"mt-1 grid max-h-56 grid-cols-1 gap-x-4 overflow-y-auto rounded-lg border border-line p-2 sm:grid-cols-2\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -375,7 +375,7 @@ func statusPage(p *hostsPage) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			} else {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<p class=\"mt-1 text-sm text-gray-500\">Es gibt noch keinen Reverse Proxy.</p>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<p class=\"mt-1 text-sm text-muted\">Es gibt noch keinen Reverse Proxy.</p>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -609,7 +609,7 @@ func firewallForm(p *hostsPage) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "<p class=\"mt-1 text-xs text-gray-500 dark:text-gray-400\">Prüft Anfragen mit den OWASP-Regeln (Coraza). Jeder Treffer erhöht die Punktzahl der Anfrage; ab der Schwelle gilt sie als Angriff.</p>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "<p class=\"mt-1 text-xs text-muted\">Prüft Anfragen mit den OWASP-Regeln (Coraza). Jeder Treffer erhöht die Punktzahl der Anfrage; ab der Schwelle gilt sie als Angriff.</p>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -754,7 +754,7 @@ func firewallForm(p *hostsPage) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if len(p.Exceptions) == 0 {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 45, "<p class=\"mt-1 text-xs text-gray-500 dark:text-gray-400\">Keine. Ausnahmen legst du auf der Seite Web-Firewall direkt aus einem Treffer an.</p>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 45, "<p class=\"mt-1 text-xs text-muted\">Keine. Ausnahmen legst du auf der Seite Web-Firewall direkt aus einem Treffer an.</p>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -827,7 +827,7 @@ func hostTuning(p *hostsPage) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if p.Inherit {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 52, "<p class=\"mb-2 text-xs text-gray-500 dark:text-gray-400\" data-waf-inherited>Gilt wie zentral eingestellt. <a href=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 52, "<p class=\"mb-2 text-xs text-muted\" data-waf-inherited>Gilt wie zentral eingestellt. <a href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -840,7 +840,7 @@ func hostTuning(p *hostsPage) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 53, "\" wire:navigate data-waf-central-link class=\"text-cerulean-700 underline hover:no-underline dark:text-cerulean-300\">Zentral bearbeiten</a></p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 53, "\" wire:navigate data-waf-central-link class=\"text-blue-text underline hover:no-underline\">Zentral bearbeiten</a></p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

@@ -10,9 +10,9 @@ import (
 )
 
 const (
-	tileClass = "rounded-xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-700 dark:bg-gray-800"
-	tileLink  = tileClass + " hover:border-cerulean-400 dark:hover:border-cerulean-500"
-	small     = "text-xs text-gray-500 dark:text-gray-400"
+	tileClass = "rounded-xl border border-line bg-panel p-4 shadow-xs"
+	tileLink  = tileClass + " hover:border-blue"
+	small     = "text-xs text-muted"
 )
 
 templ overviewView(p *overview) {
@@ -76,8 +76,8 @@ templ protectionPanel(p *overview) {
 		<div class="flex flex-wrap items-center justify-between gap-3">
 			<div class="flex items-center gap-3">
 				<span
-					class={ "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg", ui.When(on, "bg-green-100 text-green-700 dark:bg-green-900/60 dark:text-green-200",
-					ui.When(paused, "bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-100", "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300")) }
+					class={ "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg", ui.When(on, "bg-green-bg text-green-ink",
+					ui.When(paused, "bg-yellow-bg text-yellow-ink", "bg-gray-bg text-gray-ink")) }
 				>
 					@ui.Icon(ui.I{Name: "shield", Class: "h-6 w-6"})
 				</span>
@@ -91,7 +91,7 @@ templ protectionPanel(p *overview) {
 							Schutz ausgeschaltet
 						}
 					</div>
-					<div class="text-sm text-gray-600 dark:text-gray-300">
+					<div class="text-sm text-ink-2">
 						if on {
 							{ format.Count(rules.List + rules.Own) } Regeln aus { plural(int(rules.Lists), "Liste", "Listen") } und eigenen Regeln
 						} else {
@@ -121,9 +121,9 @@ templ pauseMenu() {
 			Pausieren
 			@ui.Icon(ui.I{Name: "chevron-down", Class: "h-4 w-4"})
 		}
-		<div x-show="open" x-cloak x-transition.opacity class="absolute right-0 z-20 mt-1 w-52 rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800" role="menu">
+		<div x-show="open" x-cloak x-transition.opacity class="absolute right-0 z-20 mt-1 w-52 rounded-lg border border-line bg-panel py-1 shadow-lg" role="menu">
 			for _, o := range pauses {
-				<button type="button" role="menuitem" wire:click={ "pause(" + o.Value + ")" } x-on:click="open = false" class={ "block w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700", ui.When(o.Value == "0", "border-t border-gray-100 dark:border-gray-700", "") }>{ o.Label }</button>
+				<button type="button" role="menuitem" wire:click={ "pause(" + o.Value + ")" } x-on:click="open = false" class={ "block w-full px-4 py-2 text-left text-sm text-ink-2 hover:bg-hover", ui.When(o.Value == "0", "border-t border-line-soft", "") }>{ o.Label }</button>
 			}
 		</div>
 	</div>
@@ -131,7 +131,7 @@ templ pauseMenu() {
 
 templ figure(label, value string, bad bool, below string) {
 	<div class={ small }>{ label }</div>
-	<div class={ "mt-1 text-2xl font-DINPro-bold", ui.When(bad, "text-rose-700 dark:text-rose-300", "text-gray-900 dark:text-gray-100") }>{ value }</div>
+	<div class={ "mt-1 text-2xl font-bold", ui.When(bad, "text-red-text", "text-ink") }>{ value }</div>
 	<div class={ small }>{ below }</div>
 }
 
@@ -177,25 +177,25 @@ templ historyPanel(p *overview) {
 			<div class={ modules.Title, "shrink-0" }>Anfragen im Zeitverlauf</div>
 			<div class={ "flex min-w-0 flex-wrap gap-x-3 gap-y-1 whitespace-nowrap", small }>
 				// without the share of the cache there is only "answered"
-				@legend("bg-cerulean-500", ui.When(c.Cached, "Vom Upstream", "Beantwortet"))
+				@legend("bg-blue", ui.When(c.Cached, "Vom Upstream", "Beantwortet"))
 				if c.Cached {
-					@legend("bg-emerald-400", "Aus dem Cache")
+					@legend("bg-green", "Aus dem Cache")
 				}
-				@legend("bg-rose-500", "Blockiert")
+				@legend("bg-red", "Blockiert")
 			</div>
 		</div>
 		if len(p.stats.Series) == 0 || p.stats.Totals.Queries == 0 {
-			<p class="mt-3 text-sm text-gray-500 dark:text-gray-400">In diesem Zeitraum gab es keine Anfragen. Trage die Adresse dieses LXC als DNS-Server im Router oder auf den Geräten ein.</p>
+			<p class="mt-3 text-sm text-muted">In diesem Zeitraum gab es keine Anfragen. Trage die Adresse dieses LXC als DNS-Server im Router oder auf den Geräten ein.</p>
 		} else {
 			<svg
 				viewBox={ "0 0 " + chart.N(c.Width) + " " + chart.N(c.Height) }
-				class="mt-3 w-full text-gray-500 dark:text-gray-400"
+				class="mt-3 w-full text-muted"
 				role="img"
 				aria-label={ ui.When(c.Cached, "Anfragen im Zeitverlauf: vom Upstream, aus dem Cache und blockiert", "Anfragen im Zeitverlauf, beantwortet und blockiert") }
 			>
 				@modules.Axes(c.Chart, format.Compact)
 				for i, b := range c.Bars {
-					<g class="group" data-tip={ c.Tips[i] }>
+					<g class="group" data-pk-tip={ c.Tips[i] }>
 						@modules.Slot(c.Chart, b)
 						for _, part := range b.Parts {
 							<rect x={ chart.N(b.X) } y={ chart.N(part.Y) } width={ chart.N(b.Width) } height={ chart.N(part.Height) } class={ figures.DNSParts[part.Key] } pointer-events="none"></rect>
@@ -211,7 +211,7 @@ templ topList(t topCard) {
 	@ui.Panel(ui.P{Class: ui.When(t.Wide, "m-3 md:col-span-2", "m-3")}) {
 		<div class={ modules.Title } data-top={ t.Key }>{ t.Title }</div>
 		if len(t.Rows) == 0 {
-			<p class="mt-2 text-sm text-gray-500 dark:text-gray-400" data-empty>{ t.Empty }</p>
+			<p class="mt-2 text-sm text-muted" data-empty>{ t.Empty }</p>
 		} else {
 			<ol class="mt-3 flex flex-col gap-2 text-sm">
 				for _, r := range t.Rows {
@@ -219,31 +219,31 @@ templ topList(t topCard) {
 						<div class="flex items-baseline justify-between gap-3">
 							<div class="min-w-0 truncate">
 								if r.Href != "" {
-									<a href={ templ.URL(r.Href) } wire:navigate data-tip={ r.Label } class={ modules.Inline }>{ r.Label }</a>
+									<a href={ templ.URL(r.Href) } wire:navigate data-pk-tip={ r.Label } class={ modules.Inline }>{ r.Label }</a>
 								} else {
-									<span class="text-gray-900 dark:text-gray-100" data-tip={ r.Label }>{ r.Label }</span>
+									<span class="text-ink" data-pk-tip={ r.Label }>{ r.Label }</span>
 								}
 								if r.Sub != "" {
 									<span class={ small }>{ r.Sub }</span>
 								}
 								if r.Badge != "" {
-									<span class="ml-1 inline-block rounded bg-rose-100 px-1.5 py-0.5 text-[11px] font-semibold text-rose-800 dark:bg-rose-900/70 dark:text-rose-100" data-badge>{ r.Badge }</span>
+									<span class="pk-badge pk-badge--red ml-1" data-badge>{ r.Badge }</span>
 								}
 							</div>
-							<span class="shrink-0 tabular-nums text-gray-600 dark:text-gray-300">
+							<span class="shrink-0 tabular-nums text-ink-2">
 								{ format.Count(r.Count) }
 								if r.Note != "" {
 									<span class={ small }>· { r.Note }</span>
 								}
 							</span>
 						</div>
-						<div class="mt-1 h-1.5 rounded-full bg-gray-100 dark:bg-gray-700"><div class={ "h-1.5 rounded-full", ui.When(t.Blocked, "bg-rose-500", "bg-cerulean-500") } style={ t.width(r) }></div></div>
+						<div class={ "pk-bar mt-1", templ.KV("pk-bar--red", t.Blocked) }><span style={ t.width(r) }></span></div>
 					</li>
 				}
 			</ol>
 		}
 		if t.Foot != "" {
-			<div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-2 text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
+			<div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line-soft pt-2 text-xs text-muted">
 				<span>{ t.Foot }</span>
 				<a href={ templ.URL(t.Href) } wire:navigate class={ "font-medium", modules.Inline }>{ t.More }</a>
 			</div>

@@ -16,9 +16,9 @@ import (
 )
 
 const (
-	figureLabel = "text-xs text-gray-500 dark:text-gray-400"
-	figureValue = "text-xl font-DINPro-bold text-gray-900 dark:text-gray-100"
-	smallValue  = "text-sm font-DINPro-bold text-gray-900 dark:text-gray-100"
+	figureLabel = "text-xs text-muted"
+	figureValue = "text-xl font-bold text-ink"
+	smallValue  = "text-sm font-bold text-ink"
 	figureGrid  = "mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4"
 )
 
@@ -37,25 +37,25 @@ templ dashboardView(c *live.Ctx, d *dashboard) {
 	<div class="p-3 sm:p-5">
 		<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
 			<div class="min-w-0">
-				<div class="text-3xl font-CoconPro text-gray-900 dark:text-gray-100">Dashboard</div>
-				<div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-600 dark:text-gray-300" data-status-line>
+				<div class="text-3xl font-semibold text-ink">Dashboard</div>
+				<div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-2" data-status-line>
 					<span class="inline-flex items-center gap-1.5">
-						@dot(ui.When(d.running == len(d.apps), "bg-green-500", "bg-amber-500"))
+						@dot(ui.When(d.running == len(d.apps), "bg-green", "bg-yellow"))
 						{ fmt.Sprintf("%d von %d %s", d.running, len(d.apps), ui.When(len(d.apps) == 1, "App läuft", "Apps laufen")) }
 					</span>
 					if d.updates > 0 {
-						<a href="/apps" wire:navigate class="inline-flex items-center gap-1.5 text-amber-800 hover:underline dark:text-amber-200">
+						<a href="/apps" wire:navigate class="inline-flex items-center gap-1.5 text-yellow-text hover:underline">
 							@ui.Icon(ui.I{Name: "rocket", Class: "h-4 w-4", Stroke: "2"})
 							{ plural(d.updates, "Update verfügbar", "Updates verfügbar") }
 						</a>
 					} else {
 						<span class="inline-flex items-center gap-1.5">
-							@ui.Icon(ui.I{Name: "check", Class: "h-4 w-4 text-green-600 dark:text-green-400", Stroke: "2"})
+							@ui.Icon(ui.I{Name: "check", Class: "h-4 w-4 text-green-text", Stroke: "2"})
 							Alles aktuell
 						</span>
 					}
 					<span class="inline-flex items-center gap-1.5">
-						@dot(ui.When(d.docker, "bg-green-500", "bg-rose-500"))
+						@dot(ui.When(d.docker, "bg-green", "bg-red"))
 						Docker { ui.When(d.docker, "erreichbar", "nicht erreichbar") }
 					</span>
 				</div>
@@ -86,25 +86,25 @@ templ dashboardView(c *live.Ctx, d *dashboard) {
 			if d.name["dns"] != "" {
 				@c.Child("dashboard.countries-card", "countries", nil)
 			}
-			<div class="mt-6 mb-2 text-xl font-CoconPro text-gray-900 dark:text-gray-100">Apps</div>
+			<div class="mt-6 mb-2 text-xl font-semibold text-ink">Apps</div>
 			<div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
 				for _, a := range d.apps {
 					<a
 						href={ templ.URL("/apps/" + a.AppID) }
 						wire:key={ "dash-" + a.AppID }
-						class="group flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-xs transition hover:border-cerulean-300 hover:shadow-md dark:border-gray-700 dark:bg-gray-800 dark:hover:border-cerulean-500"
+						class="group flex items-center gap-3 rounded-xl border border-line bg-panel p-4 shadow-xs transition hover:border-blue-line hover:shadow-md"
 					>
 						@ui.AppLogo(d.server.env, a.AppID, 40, "")
 						<span class="min-w-0 flex-1">
-							<span class="block truncate font-DINPro-bold text-gray-900 dark:text-gray-100">{ d.nameOf(a.AppID) }</span>
-							<span class="flex flex-wrap items-center gap-x-2 text-xs text-gray-500 dark:text-gray-400">
+							<span class="block truncate font-bold text-ink">{ d.nameOf(a.AppID) }</span>
+							<span class="flex flex-wrap items-center gap-x-2 text-xs text-muted">
 								if a.Version != "" {
 									<span>Version { version.Bare(a.Version) }</span>
 								} else {
 									<span>„{ a.Tag }“</span>
 								}
 								if a.Available != "" {
-									<span class="rounded bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-900 dark:bg-amber-900 dark:text-amber-100" data-update-badge>→ { version.Bare(a.Available) }</span>
+									<span class="pk-tag" data-update-badge>→ { version.Bare(a.Available) }</span>
 								}
 							</span>
 						</span>
@@ -116,15 +116,15 @@ templ dashboardView(c *live.Ctx, d *dashboard) {
 		if len(d.events) > 0 {
 			@ui.Panel(ui.P{Class: "mt-6"}) {
 				<div class="mb-3 flex items-center justify-between gap-3">
-					<div class="text-xl font-CoconPro text-gray-900 dark:text-gray-100">Letzte Ereignisse</div>
-					<a href="/events" class="text-sm text-cerulean-600 hover:text-cerulean-700 dark:text-cerulean-400">Alle anzeigen</a>
+					<div class="text-xl font-semibold text-ink">Letzte Ereignisse</div>
+					<a href="/events" class="text-sm text-blue-text hover:text-blue-text">Alle anzeigen</a>
 				</div>
-				<ul class="divide-y divide-gray-100 text-sm dark:divide-gray-700">
+				<ul class="divide-y divide-line-soft text-sm">
 					for _, e := range d.events {
 						<li class="flex gap-3 py-2">
 							@dot("mt-1.5 shrink-0 " + severityDot(e.Severity))
-							<span class="w-24 shrink-0 font-mono text-xs text-gray-500 dark:text-gray-400">{ format.DayMinute(e.Occurred) }</span>
-							<span class="min-w-0 text-gray-800 dark:text-gray-100"><span class="font-DINPro-bold">{ d.nameOf(e.App) }:</span> { e.Title }</span>
+							<span class="w-24 shrink-0 font-mono text-xs text-muted">{ format.DayMinute(e.Occurred) }</span>
+							<span class="min-w-0 text-ink"><span class="font-bold">{ d.nameOf(e.App) }:</span> { e.Title }</span>
 						</li>
 					}
 				</ul>
@@ -136,11 +136,11 @@ templ dashboardView(c *live.Ctx, d *dashboard) {
 func severityDot(s string) string {
 	switch s {
 	case "critical":
-		return "bg-rose-500"
+		return "bg-red"
 	case "warning":
-		return "bg-amber-500"
+		return "bg-yellow"
 	}
-	return "bg-cerulean-500"
+	return "bg-blue"
 }
 
 templ activateButton() {
@@ -154,28 +154,28 @@ templ activateButton() {
 templ corePanel(d *dashboard) {
 	@ui.Panel(ui.P{Class: "flex h-full flex-col", Attrs: ui.A{"data-core-panel": true}}) {
 		<div class="flex items-center gap-2">
-			<img src="/img/logo.svg" alt="" width="20" height="20" class="h-5 w-5 shrink-0"/>
-			<span class="min-w-0 flex-1 truncate font-DINPro-bold text-gray-900 dark:text-gray-100">PK95 Core</span>
-			<span class="shrink-0 text-xs text-gray-500 dark:text-gray-400">{ d.server.env.Version }</span>
+			<img src="/pk95/logos/core.svg" alt="" width="20" height="20" class="h-5 w-5 shrink-0"/>
+			<span class="min-w-0 flex-1 truncate font-bold text-ink">PK95 Core</span>
+			<span class="shrink-0 text-xs text-muted">{ d.server.env.Version }</span>
 		</div>
 		<div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
 			<div>
 				<div class={ figureLabel }>Letzte Sicherung</div>
 				if b := d.backup; b != nil {
-					<div class={ smallValue } data-tip={ format.DateTime(b.Created) }>{ format.Ago(b.Created, d.server.now()) }</div>
-					<div class="truncate text-xs text-gray-500 dark:text-gray-400">{ d.nameOf(b.AppID) }</div>
+					<div class={ smallValue } data-pk-tip={ format.DateTime(b.Created) }>{ format.Ago(b.Created, d.server.now()) }</div>
+					<div class="truncate text-xs text-muted">{ d.nameOf(b.AppID) }</div>
 				} else {
 					<div class={ smallValue }>noch nie</div>
 				}
 			</div>
 			<div>
 				<div class={ figureLabel }>Nächstes Wartungsfenster</div>
-				<a href="/settings" wire:navigate class="text-sm font-DINPro-bold text-gray-900 hover:text-cerulean-700 dark:text-gray-100 dark:hover:text-cerulean-300">{ ui.When(d.maintenance != "", d.maintenance, "nicht festgelegt") }</a>
+				<a href="/settings" wire:navigate class="text-sm font-bold text-ink hover:text-blue-text">{ ui.When(d.maintenance != "", d.maintenance, "nicht festgelegt") }</a>
 			</div>
 			<div>
 				<div class={ figureLabel }>Update</div>
 				if d.coreUpdate {
-					<a href="/apps" wire:navigate class="text-sm font-DINPro-bold text-amber-800 hover:underline dark:text-amber-200">verfügbar</a>
+					<a href="/apps" wire:navigate class="text-sm font-bold text-yellow-text hover:underline">verfügbar</a>
 				} else {
 					<div class={ smallValue }>aktuell</div>
 				}
@@ -187,24 +187,24 @@ templ corePanel(d *dashboard) {
 templ problemsView(s *Server, list []figures.Problem) {
 	<div wire:poll.60s>
 		if len(list) == 0 {
-			@ui.Panel(ui.P{Class: "flex items-center gap-2 text-sm text-green-800 dark:text-green-200", Attrs: ui.A{"data-all-ok": true}}) {
-				@ui.Icon(ui.I{Name: "check", Class: "h-5 w-5 shrink-0 text-green-600 dark:text-green-400", Stroke: "2"})
+			@ui.Panel(ui.P{Class: "flex items-center gap-2 text-sm text-green-text", Attrs: ui.A{"data-all-ok": true}}) {
+				@ui.Icon(ui.I{Name: "check", Class: "h-5 w-5 shrink-0 text-green-text", Stroke: "2"})
 				Alles in Ordnung
 			}
 		} else {
-			@ui.Panel(ui.P{Class: "border-amber-300 dark:border-amber-700/70", Attrs: ui.A{"data-problems": true}}) {
-				<div class="flex items-center gap-2 font-DINPro-bold text-gray-900 dark:text-gray-100">
-					@ui.Icon(ui.I{Name: "warn", Class: "h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400", Stroke: "2"})
-					Probleme & Warnungen <span class="font-normal text-gray-500 dark:text-gray-400">({ strconv.Itoa(len(list)) })</span>
+			@ui.Panel(ui.P{Class: "border-yellow-line", Attrs: ui.A{"data-problems": true}}) {
+				<div class="flex items-center gap-2 font-bold text-ink">
+					@ui.Icon(ui.I{Name: "warn", Class: "h-5 w-5 shrink-0 text-yellow-text", Stroke: "2"})
+					Probleme & Warnungen <span class="font-normal text-muted">({ strconv.Itoa(len(list)) })</span>
 				</div>
-				<ul class="mt-2 divide-y divide-gray-100 text-sm dark:divide-gray-700">
+				<ul class="mt-2 divide-y divide-line-soft text-sm">
 					for _, p := range list {
 						<li>
-							<a href={ templ.URL(p.Href) } wire:navigate class="flex items-start gap-2.5 py-2 hover:text-cerulean-700 dark:hover:text-cerulean-300">
-								@dot("mt-1.5 shrink-0 " + ui.When(p.Bad, "bg-rose-500", "bg-amber-500"))
+							<a href={ templ.URL(p.Href) } wire:navigate class="flex items-start gap-2.5 py-2 hover:text-blue-text">
+								@dot("mt-1.5 shrink-0 " + ui.When(p.Bad, "bg-red", "bg-yellow"))
 								@ui.AppLogo(s.env, p.App, 16, "mt-0.5")
-								<span class="min-w-0 flex-1 text-gray-800 dark:text-gray-100">{ p.Text }</span>
-								@ui.Icon(ui.I{Name: "arrow-right", Class: "mt-0.5 h-4 w-4 shrink-0 text-gray-400", Stroke: "2"})
+								<span class="min-w-0 flex-1 text-ink">{ p.Text }</span>
+								@ui.Icon(ui.I{Name: "arrow-right", Class: "mt-0.5 h-4 w-4 shrink-0 text-faint", Stroke: "2"})
 							</a>
 						</li>
 					}
@@ -227,7 +227,7 @@ templ number(label, value, class string) {
 templ numberOf(label string, n, total int, class string) {
 	<div>
 		<div class={ figureLabel }>{ label }</div>
-		<div class={ figureValue, class }>{ strconv.Itoa(n) } <span class="text-sm font-normal text-gray-500">/ { strconv.Itoa(total) }</span></div>
+		<div class={ figureValue, class }>{ strconv.Itoa(n) } <span class="text-sm font-normal text-muted">/ { strconv.Itoa(total) }</span></div>
 	</div>
 }
 
@@ -236,9 +236,9 @@ templ panelView(p panel) {
 		@ui.Panel(ui.P{Class: "flex h-full flex-col", Attrs: ui.A{"data-app-panel": p.id}}) {
 			<a href={ templ.URL(p.href()) } wire:navigate class="group flex items-center gap-2">
 				@ui.AppLogo(p.server.env, p.id, 20, "")
-				<span class="min-w-0 flex-1 truncate font-DINPro-bold text-gray-900 group-hover:text-cerulean-700 dark:text-gray-100 dark:group-hover:text-cerulean-300">{ p.name() }</span>
+				<span class="min-w-0 flex-1 truncate font-bold text-ink group-hover:text-blue-text">{ p.name() }</span>
 				if v := p.corner(); v != "" {
-					<span class="min-w-0 shrink truncate text-xs text-gray-500 dark:text-gray-400">{ v }</span>
+					<span class="min-w-0 shrink truncate text-xs text-muted">{ v }</span>
 				}
 			</a>
 			switch {
@@ -272,7 +272,7 @@ templ panelView(p panel) {
 
 // panelWarning says why there are no figures; link leads to where that can be changed.
 templ panelWarning(text, href, link string) {
-	<p class="mt-3 flex items-start gap-2 text-sm text-amber-800 dark:text-amber-200" data-panel-error>
+	<p class="mt-3 flex items-start gap-2 text-sm text-yellow-text" data-panel-error>
 		@ui.Icon(ui.I{Name: "warn", Class: "mt-0.5 h-4 w-4 shrink-0", Stroke: "2"})
 		<span>
 			{ text }
@@ -290,7 +290,7 @@ templ barChart(c *chart.Chart, colors, tips []string, class, label string) {
 			<text x={ chart.N(l.X) } y={ chart.N(c.Height - 6) } text-anchor="middle" class="fill-current text-[11px]">{ l.Text }</text>
 		}
 		for i, b := range c.Bars {
-			<g data-tip={ tips[i] }>
+			<g data-pk-tip={ tips[i] }>
 				for _, s := range b.Parts {
 					<rect x={ chart.N(b.X) } y={ chart.N(s.Y) } width={ chart.N(b.Width) } height={ chart.N(s.Height) } class={ colors[s.Key] }></rect>
 				}
@@ -302,7 +302,7 @@ templ barChart(c *chart.Chart, colors, tips []string, class, label string) {
 templ dnsPanel(f *figures.DNS) {
 	<div class={ figureGrid }>
 		@number("Anfragen", format.Compact(float64(f.Queries)), "")
-		@number("Blockiert", format.Percent(f.BlockedPct), "text-rose-700 dark:text-rose-300")
+		@number("Blockiert", format.Percent(f.BlockedPct), "text-red-text")
 		@number("Aus dem Cache", format.Percent(f.CachedPct), "")
 		if f.AnswerMS != nil {
 			@number("Antwortzeit", format.AnswerTime(*f.AnswerMS), "")
@@ -312,7 +312,7 @@ templ dnsPanel(f *figures.DNS) {
 	</div>
 	if len(f.Series) > 0 {
 		{{ c := figures.ChartDNS(f.Series, f.Daily, 600, 140) }}
-		@barChart(c.Chart, figures.DNSParts, c.Tips, "text-gray-500 dark:text-gray-400", "DNS-Anfragen der letzten 24 Stunden")
+		@barChart(c.Chart, figures.DNSParts, c.Tips, "text-muted", "DNS-Anfragen der letzten 24 Stunden")
 	}
 }
 
@@ -328,9 +328,9 @@ templ proxyPanel(f *figures.Proxy) {
 		}
 	</div>
 	if w := f.WAF; w != nil {
-		<div class="mt-3 rounded-lg bg-gray-50 px-3 py-2 text-sm dark:bg-gray-900/40" data-waf-tile>
-			<a href={ templ.URL(modules.Link("proxy", "waf")) } wire:navigate class="font-medium text-gray-900 hover:underline dark:text-gray-100">Web-Firewall heute</a>
-			<span class="text-gray-600 dark:text-gray-300">
+		<div class="mt-3 rounded-lg bg-panel-2 px-3 py-2 text-sm" data-waf-tile>
+			<a href={ templ.URL(modules.Link("proxy", "waf")) } wire:navigate class="font-medium text-ink hover:underline">Web-Firewall heute</a>
+			<span class="text-ink-2">
 				if w.Known {
 					· { format.Count(w.Hits) } Treffer · <span class={ alarm(w.Blocks > 0) }>{ format.Count(w.Blocks) } blockiert</span>
 				} else {
@@ -338,12 +338,12 @@ templ proxyPanel(f *figures.Proxy) {
 				}
 			</span>
 			if len(w.Rules)+len(w.Hosts) > 0 {
-				<div class="mt-1 grid grid-cols-1 gap-x-4 gap-y-0.5 text-xs text-gray-500 sm:grid-cols-2 dark:text-gray-400">
+				<div class="mt-1 grid grid-cols-1 gap-x-4 gap-y-0.5 text-xs text-muted sm:grid-cols-2">
 					if len(w.Rules) > 0 {
 						<div class="min-w-0 truncate">
 							Regeln:
 							for i, r := range w.Rules {
-								<span data-tip={ r.Message } class="font-mono">{ ui.When(r.ID == "", "?", string(r.ID)) }</span> ({ format.Count(r.Count) }){ ui.When(i < len(w.Rules)-1, ", ", "") }
+								<span data-pk-tip={ r.Message } class="font-mono">{ ui.When(r.ID == "", "?", string(r.ID)) }</span> ({ format.Count(r.Count) }){ ui.When(i < len(w.Rules)-1, ", ", "") }
 							}
 						</div>
 					}
@@ -356,13 +356,13 @@ templ proxyPanel(f *figures.Proxy) {
 	}
 	if n := len(f.Hidden); n > 0 {
 		{{ names := strings.Join(f.Hidden, ", ") }}
-		<p class="mt-2 text-xs text-gray-500 dark:text-gray-400" data-tip={ names }>
+		<p class="mt-2 text-xs text-muted" data-pk-tip={ names }>
 			Ohne { ui.When(n == 1, "den ausgeblendeten Client", strconv.Itoa(n)+" ausgeblendete Clients") }: <span aria-hidden="true">{ shorten(names, 60) }</span><span class="sr-only">{ names }</span>
 		</p>
 	}
 	if len(f.Series) > 0 {
 		{{ c := figures.ChartProxy(f.Series, f.BucketMS, 600, 140, 40, 3) }}
-		@barChart(c.Chart, figures.ProxyParts, c.Tips, "text-gray-400", "Proxy-Zugriffe der letzten 24 Stunden nach Statusklasse")
+		@barChart(c.Chart, figures.ProxyParts, c.Tips, "text-faint", "Proxy-Zugriffe der letzten 24 Stunden nach Statusklasse")
 	}
 }
 
@@ -385,10 +385,10 @@ templ uptimePanel(f *figures.Uptime) {
 		<ul class="mt-3 space-y-1.5">
 			for _, m := range f.Strips {
 				<li class="flex flex-wrap items-center gap-x-3 gap-y-1">
-					<span class="w-28 min-w-0 flex-1 truncate text-xs text-gray-700 dark:text-gray-200" data-tip={ m.Name }>{ m.Name }</span>
+					<span class="w-28 min-w-0 flex-1 truncate text-xs text-ink-2" data-pk-tip={ m.Name }>{ m.Name }</span>
 					<span class="flex items-end gap-px" role="img" aria-label={ m.Name + ": " + m.Label }>
 						for i, b := range m.Bars {
-							<span class={ "h-4 w-1 shrink-0 rounded-sm", b.Class, ui.When(i < len(m.Bars)/2, "max-sm:hidden", "") } data-tip={ b.Tip }></span>
+							<span class={ "h-4 w-1 shrink-0 rounded-sm", b.Class, ui.When(i < len(m.Bars)/2, "max-sm:hidden", "") } data-pk-tip={ b.Tip }></span>
 						}
 					</span>
 				</li>
@@ -410,19 +410,19 @@ templ adPanel(p panel) {
 		if t := f.Clock; t != nil {
 			<div class="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-0.5" data-time-status={ t.Status }>
 				<span class={ figureLabel }>Uhrzeit</span>
-				@adClock(p.server, t, "text-base font-DINPro-bold text-gray-900 dark:text-gray-100")
-				<span class={ "min-w-0 text-xs", textTone(t.Tone(), "text-gray-500 dark:text-gray-400") }>{ t.Line(nil) }</span>
+				@adClock(p.server, t, "text-base font-bold text-ink")
+				<span class={ "min-w-0 text-xs", textTone(t.Tone(), "text-muted") }>{ t.Line(nil) }</span>
 			</div>
 			if v := textTone(t.Tone(), ""); v != "" && t.Message != "" {
 				<p class={ "mt-0.5 text-xs", v } data-time-message>{ t.Message }</p>
 			}
 		}
-		<ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-700 dark:text-gray-300" data-ad-checks>
+		<ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2" data-ad-checks>
 			for _, c := range f.Checks {
 				<li
 					class="inline-flex items-center gap-1.5"
 					if !c.OK() {
-						data-tip={ c.Message }
+						data-pk-tip={ c.Message }
 						data-check-failed
 					}
 				>
@@ -431,7 +431,7 @@ templ adPanel(p panel) {
 				</li>
 			}
 			if f.Locked != nil {
-				<li class={ "inline-flex items-center gap-1.5", ui.When(*f.Locked > 0, "font-medium text-rose-700 dark:text-rose-300", "") }>
+				<li class={ "inline-flex items-center gap-1.5", ui.When(*f.Locked > 0, "font-medium text-red-text", "") }>
 					@ui.Icon(ui.I{Name: "lock", Class: "h-3.5 w-3.5 shrink-0"})
 					{ plural(*f.Locked, "gesperrtes Konto", "gesperrte Konten") }
 				</li>
@@ -443,11 +443,11 @@ templ adPanel(p panel) {
 func checkDot(c figures.Check) string {
 	switch c.Tone {
 	case "ok":
-		return "bg-green-500"
+		return "bg-green"
 	case "bad":
-		return "bg-rose-500"
+		return "bg-red"
 	}
-	return "bg-amber-500"
+	return "bg-yellow"
 }
 
 // adClock is the clock of PK95 AD, ticking in the browser.
@@ -467,13 +467,13 @@ templ filePanel(p panel) {
 			@number("Frei", format.Bytes(float64(f.Free)), "whitespace-nowrap "+textTone(f.DiskTone, ""))
 		</div>
 		<div class="mt-3" data-tone={ f.DiskTone }>
-			<div class="h-2 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700" role="img" aria-label={ fmt.Sprintf("%d %% belegt", f.UsedPercent()) }>
+			<div class="h-2 w-full overflow-hidden rounded-full bg-track" role="img" aria-label={ fmt.Sprintf("%d %% belegt", f.UsedPercent()) }>
 				<div class={ "h-full rounded-full", diskBar(f.DiskTone) } style={ fmt.Sprintf("width: %d%%", f.UsedPercent()) }></div>
 			</div>
-			<p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+			<p class="mt-1 text-xs text-muted">
 				{ diskText(f) }
 				if !f.VersionsOK {
-					<span class="text-rose-700 dark:text-rose-300">(letzte fehlgeschlagen)</span>
+					<span class="text-red-text">(letzte fehlgeschlagen)</span>
 				}
 			</p>
 		</div>
@@ -493,11 +493,11 @@ func fileState(state string) string {
 func diskBar(tone string) string {
 	switch tone {
 	case "warn":
-		return "bg-amber-500"
+		return "bg-yellow"
 	case "bad":
-		return "bg-rose-500"
+		return "bg-red"
 	}
-	return "bg-cerulean-500"
+	return "bg-blue"
 }
 
 func diskText(f *figures.File) string {
@@ -518,7 +518,7 @@ templ dyndnsPanel(p panel) {
 			<div class={ figureValue }>
 				{ strconv.Itoa(f.UpdatesOK) }
 				if f.UpdatesFailed > 0 {
-					<span class="text-sm font-normal text-rose-700 dark:text-rose-300">/ { strconv.Itoa(f.UpdatesFailed) } Fehler</span>
+					<span class="text-sm font-normal text-red-text">/ { strconv.Itoa(f.UpdatesFailed) } Fehler</span>
 				}
 			</div>
 		</div>
@@ -526,7 +526,7 @@ templ dyndnsPanel(p panel) {
 			<div class={ figureLabel }>Letzter IP-Wechsel</div>
 			if f.LastChange != 0 {
 				{{ at := format.Millis(f.LastChange) }}
-				<div class={ smallValue } data-tip={ at.Format("02.01.2006, 15:04") }>{ format.Ago(at, p.server.now()) }</div>
+				<div class={ smallValue } data-pk-tip={ at.Format("02.01.2006, 15:04") }>{ format.Ago(at, p.server.now()) }</div>
 			} else {
 				<div class={ smallValue }>–</div>
 			}
@@ -540,14 +540,14 @@ templ dyndnsPanel(p panel) {
 		}
 	</dl>
 	if f.AuthFailed > 0 {
-		<p class="mt-2 text-xs font-medium text-rose-700 dark:text-rose-300">{ plural(f.AuthFailed, "Konto mit abgelehnter Anmeldung", "Konten mit abgelehnter Anmeldung") }</p>
+		<p class="mt-2 text-xs font-medium text-red-text">{ plural(f.AuthFailed, "Konto mit abgelehnter Anmeldung", "Konten mit abgelehnter Anmeldung") }</p>
 	}
 }
 
 templ address(label, value string) {
 	<div class="flex flex-wrap gap-x-2">
-		<dt class="w-12 shrink-0 text-gray-500 dark:text-gray-400">{ label }</dt>
-		<dd class="min-w-0 font-mono break-all text-gray-800 dark:text-gray-200">{ value }</dd>
+		<dt class="w-12 shrink-0 text-muted">{ label }</dt>
+		<dd class="min-w-0 font-mono break-all text-ink">{ value }</dd>
 	</div>
 }
 
@@ -565,9 +565,9 @@ templ timePanel(p panel) {
 			@numberOf("Quellen erreichbar", f.Reachable, f.Sources, alarm(f.Sources > 0 && f.Reachable == 0))
 			@number("Clients (24 h)", strconv.Itoa(f.Clients), "")
 		</div>
-		<p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
+		<p class="mt-3 text-xs text-muted">
 			if f.Reference != "" {
-				Referenz <span class="font-mono text-gray-800 dark:text-gray-200">{ f.Reference }</span> (Stratum { strconv.Itoa(f.Stratum) }) ·
+				Referenz <span class="font-mono text-ink">{ f.Reference }</span> (Stratum { strconv.Itoa(f.Stratum) }) ·
 			}
 			{ format.Millions(f.Requests) } Anfragen in 24 h{ ui.When(f.Dropped > 0, ", "+format.Millions(f.Dropped)+" verworfen", "") }
 		</p>
@@ -585,39 +585,39 @@ templ countriesView(dns *figures.DNS) {
 			}}
 			@ui.Panel(ui.P{Class: "mt-4", Attrs: ui.A{"data-countries-card": true}}) {
 				<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-					<div class="flex items-center gap-2 font-DINPro-bold text-gray-900 dark:text-gray-100">
-						@ui.Icon(ui.I{Name: "globe", Class: "h-5 w-5 shrink-0 text-cerulean-600 dark:text-cerulean-400"})
+					<div class="flex items-center gap-2 font-bold text-ink">
+						@ui.Icon(ui.I{Name: "globe", Class: "h-5 w-5 shrink-0 text-blue-text"})
 						Wohin gehen deine Daten?
 					</div>
 					if dns.CountriesAvailable && len(rows) > 0 {
-						<div class="text-sm text-gray-600 dark:text-gray-300">
+						<div class="text-sm text-ink-2">
 							{ reached(len(all.Rows)) }
 							if split {
-								· <span class="font-medium text-rose-700 dark:text-rose-300">{ format.Percent(all.BlockedPct()) } geblockt</span>
+								· <span class="font-medium text-red-text">{ format.Percent(all.BlockedPct()) } geblockt</span>
 							}
 						</div>
 					}
 				</div>
 				if !dns.CountriesAvailable {
-					<p class="mt-3 text-sm text-gray-600 dark:text-gray-300">Die Länder-Datenbank wird geladen. Danach zeigt PK95 DNS hier, in welche Länder die Anfragen gehen.</p>
+					<p class="mt-3 text-sm text-ink-2">Die Länder-Datenbank wird geladen. Danach zeigt PK95 DNS hier, in welche Länder die Anfragen gehen.</p>
 				} else if len(rows) == 0 {
-					<p class="mt-3 text-sm text-gray-600 dark:text-gray-300">In den letzten 24 Stunden gab es keine Antworten mit Länderangabe.</p>
+					<p class="mt-3 text-sm text-ink-2">In den letzten 24 Stunden gab es keine Antworten mit Länderangabe.</p>
 				} else {
-					<div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
-						<span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-green-500"></i>durchgelassen</span>
+					<div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+						<span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-blue"></i>durchgelassen</span>
 						if split {
-							<span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-rose-500"></i>geblockt</span>
+							<span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-red"></i>geblockt</span>
 						}
 					</div>
 					<ol class="mt-3 grid grid-cols-1 gap-x-8 gap-y-2.5 text-sm lg:grid-cols-2">
 						for _, r := range rows {
 							<li data-country-row={ r.Code }>
 								<div class="flex items-baseline justify-between gap-3">
-									<span class="min-w-0 truncate text-gray-900 dark:text-gray-100"><span aria-hidden="true">{ country.Flag(r.Code) }</span> { country.Name(r.Code) }</span>
-									<span class="shrink-0 text-xs tabular-nums text-gray-600 dark:text-gray-300">
-										<span class="text-green-700 dark:text-green-300">{ format.Count(r.Passed) }</span>
+									<span class="min-w-0 truncate text-ink"><span aria-hidden="true">{ country.Flag(r.Code) }</span> { country.Name(r.Code) }</span>
+									<span class="shrink-0 text-xs tabular-nums text-ink-2">
+										<span class="text-ink">{ format.Count(r.Passed) }</span>
 										if split {
-											<span class="text-gray-400"> · </span><span class="text-rose-700 dark:text-rose-300">{ format.Count(r.Blocked) }</span>
+											<span class="text-faint"> · </span><span class="text-red-text">{ format.Count(r.Blocked) }</span>
 										}
 									</span>
 								</div>
@@ -626,7 +626,7 @@ templ countriesView(dns *figures.DNS) {
 						}
 					</ol>
 				}
-				<div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-2 text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
+				<div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line-soft pt-2 text-xs text-muted">
 					<span>
 						letzte 24 Stunden
 						if split && dns.UnknownBlocked > 0 {
@@ -636,7 +636,7 @@ templ countriesView(dns *figures.DNS) {
 							· Geblockte Länder ab PK95 DNS 1.3.0
 						}
 					</span>
-					<a href={ templ.URL(modules.Link("dns", "countries")) } wire:navigate class="font-medium text-cerulean-700 hover:underline dark:text-cerulean-300">Alle Länder</a>
+					<a href={ templ.URL(modules.Link("dns", "countries")) } wire:navigate class="font-medium text-blue-text hover:underline">Alle Länder</a>
 				</div>
 			}
 		}

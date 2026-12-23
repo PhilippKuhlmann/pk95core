@@ -69,12 +69,12 @@ func (r check) look() (tone, icon, text string) {
 	text = r.Message
 	switch {
 	case !r.OK:
-		return "text-rose-700 dark:text-rose-300", "x", ui.When(text == "", "Die Adresse "+r.IP+" ist nicht frei.", text)
+		return "text-red-text", "x", ui.When(text == "", "Die Adresse "+r.IP+" ist nicht frei.", text)
 	case r.PortInUse:
-		return "text-amber-800 dark:text-amber-300", "warn", ui.When(text == "", "Die Adresse "+r.IP+" ist frei.", text) +
+		return "text-yellow-text", "warn", ui.When(text == "", "Die Adresse "+r.IP+" ist frei.", text) +
 			" Speichern geht trotzdem; der Zeitserver antwortet erst, wenn der Port frei ist (siehe unten)."
 	}
-	return "text-green-700 dark:text-green-300", "check", ui.When(text == "", "Die Adresse "+r.IP+" ist frei.", text)
+	return "text-green-text", "check", ui.When(text == "", "Die Adresse "+r.IP+" ist frei.", text)
 }
 
 // hint says where an address comes from.
@@ -112,5 +112,5 @@ templ addressHelp(w *wizard, family string) {
 			<span>{ text }</span>
 		</p>
 	}
-	<p class="mt-1 text-xs text-gray-500 dark:text-gray-400" data-ip-source?={ family == "ipv4" }>{ w.hint(family) }</p>
+	<p class="mt-1 text-xs text-muted" data-ip-source?={ family == "ipv4" }>{ w.hint(family) }</p>
 }

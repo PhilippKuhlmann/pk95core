@@ -3,18 +3,18 @@ package directory
 import "pk95core/internal/ui"
 
 templ printerCells(d *printer, l *line) {
-	<td class={ "px-2 py-2 align-top sm:min-w-48 sm:px-3", templ.KV("border-l-4 border-cerulean-500", l.changed) }>
+	<td class={ "px-2 py-2 align-top sm:min-w-48 sm:px-3", templ.KV("border-l-4 border-blue", l.changed) }>
 		<span class="font-mono text-xs break-all">{ orDash(d.Path) }</span>
 		if d.Default {
 			<span class="ml-1">
-				@ui.Tag("Standard", "blue", nil)
+				@ui.Tag("Standard", "", nil)
 			</span>
 		}
 		@changedMark(l)
 		@notes(l)
 	</td>
 	@audienceCell(l)
-	<td class="hidden px-2 py-2 sm:px-3 align-top text-gray-700 md:table-cell dark:text-gray-300">{ ui.LabelOf(gppActions, d.Action) }</td>
+	<td class="hidden px-2 py-2 sm:px-3 align-top text-ink-2 md:table-cell">{ ui.LabelOf(gppActions, d.Action) }</td>
 }
 
 templ printerFields(d *printer, l *line) {

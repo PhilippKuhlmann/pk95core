@@ -3,8 +3,8 @@ package directory
 import "pk95core/internal/ui"
 
 templ driveCells(d *drive, l *line) {
-	<td class={ "whitespace-nowrap px-2 py-2 sm:px-3 align-top", templ.KV("border-l-4 border-cerulean-500", l.changed) }>
-		<span class="font-mono font-DINPro-bold">{ d.Letter }:</span>
+	<td class={ "whitespace-nowrap px-2 py-2 sm:px-3 align-top", templ.KV("border-l-4 border-blue", l.changed) }>
+		<span class="font-mono font-bold">{ d.Letter }:</span>
 		if d.FirstFree {
 			<span class={ "block", small }>erster freier ab { d.Letter }</span>
 		}
@@ -17,9 +17,9 @@ templ driveCells(d *drive, l *line) {
 		}
 		@notes(l)
 	</td>
-	<td class="hidden px-2 py-2 sm:px-3 align-top text-gray-700 lg:table-cell dark:text-gray-300">{ orDash(d.Label) }</td>
+	<td class="hidden px-2 py-2 sm:px-3 align-top text-ink-2 lg:table-cell">{ orDash(d.Label) }</td>
 	@audienceCell(l)
-	<td class="hidden px-2 py-2 sm:px-3 align-top text-gray-700 md:table-cell dark:text-gray-300">
+	<td class="hidden px-2 py-2 sm:px-3 align-top text-ink-2 md:table-cell">
 		{ ui.LabelOf(gppActions, d.Action) }
 		if d.Visibility != "unchanged" {
 			<span class={ "block", small }>{ ui.LabelOf(visibilities, d.Visibility) }</span>

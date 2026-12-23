@@ -180,7 +180,7 @@ func TestProxyCertificatesOfSeveralDomains(t *testing.T) {
 	w := certified(t, issued(8, "test1.example.de"), pending)
 	w.bound(true)
 	p := w.page("proxy", "certificates")
-	p.has("data-scp-domain", `x-model="domain"`, `"value":"test1.example.de"`, `domain: "mail.example.de"`, `"test1.example.de":"/srv/pk95/certs/test1.example.de"`, `x-text="'scp ' + src('fullchain.pem') + ' ./'"`,
+	p.has("data-scp-domain", `x-model="domain"`, choice("test1.example.de"), `domain: "mail.example.de"`, `"test1.example.de":"/srv/pk95/certs/test1.example.de"`, `x-text="'scp ' + src('fullchain.pem') + ' ./'"`,
 		"Alle 2 Domains auf einmal", "15 4 * * * scp -rq certsync@192.0.2.50:/srv/pk95/certs/mail.example.de certsync@192.0.2.50:/srv/pk95/certs/test1.example.de /etc/ssl/", "scp ab OpenSSH 9",
 		`$dispatch('certsync-pick', "test1.example.de")`, "x-on:certsync-pick.window=")
 	p.times(2, "data-scp-pick")

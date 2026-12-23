@@ -11,7 +11,7 @@ templ historyView(p *history) {
 		@ui.Header(p.Env, ui.H{Title: "Verlauf", Logo: p.App, Actions: historyButtons(p), Sub: ui.Text("Jede Anfrage an einen Anbieter und jede erkannte Änderung der eigenen Adressen.")})
 		@modules.Silent(app, p.silent())
 		<div class="mx-3 mt-2 flex flex-wrap items-center gap-2" wire:key="filters">
-			@ui.Segments(ui.S{Label: "Art", Model: "kind", Active: p.Kind, Options: kindFilters, Chips: true})
+			@ui.Segments(ui.S{Label: "Art", Model: "kind", Active: p.Kind, Options: kindFilters})
 			@ui.Select(ui.In{Class: "w-auto min-w-40 py-1.5 text-sm", Attrs: ui.A{"wire:model.live": "result", "aria-label": "Ergebnis"}}) {
 				for _, o := range resultFilters {
 					<option value={ o.Value }>{ o.Label }</option>
@@ -26,7 +26,7 @@ templ historyView(p *history) {
 				}
 			}
 			if p.filtered() {
-				<button type="button" wire:click="resetFilters" class="text-sm font-medium text-cerulean-700 hover:underline dark:text-cerulean-300" wire:key="reset">Filter zurücksetzen</button>
+				<button type="button" wire:click="resetFilters" class="text-sm font-medium text-blue-text hover:underline" wire:key="reset">Filter zurücksetzen</button>
 			}
 		</div>
 		@ui.Loading("kind, result, entry, resetFilters, reload", "", false, ui.A{"wire:key": "list"}) {
@@ -60,45 +60,45 @@ templ historyButtons(p *history) {
 
 templ historyTable(p *history) {
 	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto", Attrs: ui.A{"wire:key": "rows"}}) {
-		<table class="w-full text-left text-sm text-gray-900 dark:text-gray-100" data-history>
-			<thead class={ tableHead }>
+		<table class="pk-table pk-table--stack" data-history>
+			<thead>
 				<tr>
-					<th class="px-4 py-3">Zeit</th>
-					<th class="px-4 py-3">Was</th>
-					<th class="hidden px-4 py-3 md:table-cell">Adresse</th>
-					<th class="px-4 py-3">Ergebnis</th>
+					<th>Zeit</th>
+					<th>Was</th>
+					<th class="hidden md:table-cell">Adresse</th>
+					<th>Ergebnis</th>
 				</tr>
 			</thead>
-			<tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+			<tbody>
 				for _, r := range p.Rows {
 					{{ result := results.Of(r.Result) }}
 					<tr wire:key={ fmt.Sprint("history-", r.ID) } data-history-row={ r.Kind }>
-						<td class="whitespace-nowrap px-4 py-3 align-top text-xs text-gray-600 dark:text-gray-300">{ modules.When(r.At) }</td>
-						<td class="min-w-44 px-4 py-3 align-top">
+						<td class="whitespace-nowrap text-xs">{ modules.When(r.At) }</td>
+						<td data-label="Was" class="min-w-44">
 							<span class="font-medium">{ ui.LabelOf(kinds, r.Kind) }</span>
 							if r.Hostname != "" {
-								<span class="block font-mono text-xs break-all text-gray-700 dark:text-gray-200">{ r.Hostname }</span>
+								<span class="block font-mono text-xs break-all text-ink-2">{ r.Hostname }</span>
 							}
-							<span class="block text-xs text-gray-500 dark:text-gray-400">{ r.source(p.list) }</span>
+							<span class="block text-xs text-muted">{ r.source(p.list) }</span>
 							if r.Old != "" || r.New != "" {
-								<span class="mt-1 block font-mono text-xs break-all text-gray-600 md:hidden dark:text-gray-300">{ r.addresses() }</span>
+								<span class="mt-1 block font-mono text-xs break-all text-ink-2 md:hidden">{ r.addresses() }</span>
 							}
 						</td>
-						<td class="hidden px-4 py-3 align-top font-mono text-xs md:table-cell">
+						<td data-label="Adresse" class="hidden pk-mono text-xs md:table-cell">
 							if r.Old != "" {
-								<span class="block break-all text-gray-500 dark:text-gray-400">{ r.Old }</span>
+								<span class="block break-all text-muted">{ r.Old }</span>
 							}
 							if r.New != "" {
 								<span class="block break-all">{ ui.When(r.Old != "", "→ ", "") }{ r.New }</span>
 							}
 						</td>
-						<td class="max-w-80 px-4 py-3 align-top">
+						<td data-label="Ergebnis" class="max-w-80">
 							@ui.Tag(result.Label, result.Tone, ui.A{"data-result": r.Result})
 							if r.Code != "" {
-								<span class="ml-1 font-mono text-xs text-gray-500 dark:text-gray-400">{ r.Code }</span>
+								<span class="ml-1 font-mono text-xs text-muted">{ r.Code }</span>
 							}
 							if r.Message != "" {
-								<span class="mt-1 block text-xs text-gray-600 dark:text-gray-300">{ r.Message }</span>
+								<span class="mt-1 block text-xs text-ink-2">{ r.Message }</span>
 							}
 						</td>
 					</tr>

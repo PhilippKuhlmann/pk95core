@@ -15,12 +15,8 @@ import (
 )
 
 const (
-	tableClass  = "w-full text-left text-sm text-gray-900 dark:text-gray-100"
-	headClass   = "border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:text-gray-400"
-	rowsClass   = "divide-y divide-gray-100 dark:divide-gray-700"
-	nameClass   = "text-left font-DINPro-bold text-cerulean-700 hover:underline dark:text-cerulean-300"
-	filterInput = "rounded-lg border-gray-300 bg-white py-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
-	small       = "text-xs text-gray-500 dark:text-gray-400"
+	nameClass = "text-left font-bold text-blue-text hover:underline"
+	small     = "text-xs text-muted"
 )
 
 // state says why there is nothing to show: no domain yet, or the app does not answer.
@@ -223,7 +219,7 @@ func builtin() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Tag("Built-in", "violet", nil).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = ui.Tag("Built-in", "", nil).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

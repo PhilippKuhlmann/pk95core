@@ -81,12 +81,12 @@ templ channelModal(p *notifications) {
 		@ui.Section("Filter", false)
 		<div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
 			<div>
-				<div class="text-sm font-medium text-gray-700 dark:text-gray-300">Apps</div>
-				<div class="mt-1 text-xs text-gray-500 dark:text-gray-400">Keine Auswahl = alle Apps</div>
+				<div class="text-sm font-medium text-ink-2">Apps</div>
+				<div class="mt-1 text-xs text-muted">Keine Auswahl = alle Apps</div>
 				<div class="mt-2 flex flex-col">
 					for _, o := range p.names {
-						<label class="inline-flex items-center gap-2 py-0.5 text-sm text-gray-700 dark:text-gray-300">
-							<input type="checkbox" value={ o.Value } wire:model="form.apps" class="rounded border-gray-300 text-cerulean-600 focus:ring-cerulean-500 dark:border-gray-600 dark:bg-gray-700"/>
+						<label class="inline-flex items-center gap-2 py-0.5 text-sm text-ink-2">
+							<input type="checkbox" value={ o.Value } wire:model="form.apps"/>
 							@ui.AppLogo(p.server.env, o.Value, 16, "")
 							{ o.Label }
 						</label>
@@ -100,7 +100,7 @@ templ channelModal(p *notifications) {
 }
 
 templ channelTag(text string) {
-	<span class="rounded bg-gray-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-gray-600 dark:bg-gray-700 dark:text-gray-300">{ text }</span>
+	<span class="pk-tag">{ text }</span>
 }
 
 templ notificationsView(p *notifications) {
@@ -114,7 +114,7 @@ templ notificationsView(p *notifications) {
 				@ui.Empty("Noch kein Kanal. Ohne Kanal landen Ereignisse nur im Ereignis-Log.")
 			</div>
 		} else if len(p.list) > 0 {
-			@ui.Panel(ui.P{Flat: true, Class: "m-3 divide-y divide-gray-100 dark:divide-gray-700", Attrs: ui.A{"wire:key": "channels"}}) {
+			@ui.Panel(ui.P{Flat: true, Class: "m-3 divide-y divide-line-soft", Attrs: ui.A{"wire:key": "channels"}}) {
 				for _, ch := range p.list {
 					{{
 					call := "(" + id(ch.ID) + ")"
@@ -124,19 +124,19 @@ templ notificationsView(p *notifications) {
 					}
 					}}
 					<div class="flex flex-wrap items-center gap-3 px-4 py-3" wire:key={ "ch-" + id(ch.ID) }>
-						<div class="min-w-0 flex-1">
-							<div class="flex items-center gap-2">
-								<span class="font-DINPro-bold text-gray-900 dark:text-gray-100">{ ch.Name }</span>
+						<div class="min-w-0 flex-1 max-sm:basis-full">
+							<div class="flex flex-wrap items-center gap-2">
+								<span class="font-bold text-ink">{ ch.Name }</span>
 								@channelTag(typeName(ch.Type))
 								if !ch.Enabled {
-									<span class="rounded bg-gray-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:bg-gray-700 dark:text-gray-400">Aus</span>
+									<span class="pk-tag">Aus</span>
 								}
 							</div>
-							<div class="text-xs text-gray-500 dark:text-gray-400">{ p.filter(ch) }</div>
+							<div class="text-xs text-muted">{ p.filter(ch) }</div>
 							if ch.LastFailure.After(ch.LastSuccess) {
-								<div class="mt-1 text-xs text-rose-600 dark:text-rose-400">Fehler { format.Ago(ch.LastFailure, p.server.now()) }: { ch.Error }</div>
+								<div class="mt-1 text-xs text-red-text">Fehler { format.Ago(ch.LastFailure, p.server.now()) }: { ch.Error }</div>
 							} else if !ch.LastSuccess.IsZero() {
-								<div class="mt-1 text-xs text-green-700 dark:text-green-400">Zuletzt zugestellt { format.Ago(ch.LastSuccess, p.server.now()) }</div>
+								<div class="mt-1 text-xs text-green-text">Zuletzt zugestellt { format.Ago(ch.LastSuccess, p.server.now()) }</div>
 							}
 						</div>
 						<span class="flex gap-1">

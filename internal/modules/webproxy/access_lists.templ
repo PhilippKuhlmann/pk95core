@@ -8,8 +8,8 @@ import (
 )
 
 const (
-	radio = "border-gray-300 text-cerulean-600 focus:ring-cerulean-500 dark:border-gray-600 dark:bg-gray-700"
-	help  = "mt-1 block text-xs text-gray-500 dark:text-gray-400"
+	radio = "border-control text-blue-text"
+	help  = "mt-1 block text-xs text-muted"
 )
 
 templ accessListsView(p *accessLists) {
@@ -23,7 +23,7 @@ templ accessListsView(p *accessLists) {
 			@accessTable(p.lists)
 		} else if p.failed == nil {
 			@nothingYet("Noch keine Zugriffslisten") {
-				<p class="mx-auto mt-2 max-w-xl text-sm text-gray-500 dark:text-gray-400">Eine Zugriffsliste schützt Hosts mit Benutzern und IP-Regeln. Statt des Browser-Dialogs sehen Besucher eine eigene Login-Seite. Du kannst festlegen, ob beides nötig ist oder eine Bedingung genügt.</p>
+				<p class="mx-auto mt-2 max-w-xl text-sm text-muted">Eine Zugriffsliste schützt Hosts mit Benutzern und IP-Regeln. Statt des Browser-Dialogs sehen Besucher eine eigene Login-Seite. Du kannst festlegen, ob beides nötig ist oder eine Bedingung genügt.</p>
 			}
 		}
 	</div>
@@ -38,15 +38,15 @@ templ newAccessList(p *accessLists) {
 templ accessEditor(p *accessLists) {
 	@ui.Modal(ui.M{Key: "al-form", Submit: "save", Secrets: true, Title: ui.When(p.Editing == "new", "Zugriffsliste hinzufügen", "Zugriffsliste bearbeiten")}) {
 		if p.Internal {
-			<p class="mt-2 text-sm text-gray-500 dark:text-gray-400">Diese Netze gelten überall als intern: für Hosts mit dieser Liste, für Streams mit „Nur intern“ und für die Wartungs-Ausnahme. Außerdem werden sie nie automatisch gesperrt.</p>
+			<p class="mt-2 text-sm text-muted">Diese Netze gelten überall als intern: für Hosts mit dieser Liste, für Streams mit „Nur intern“ und für die Wartungs-Ausnahme. Außerdem werden sie nie automatisch gesperrt.</p>
 		} else {
 			<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
 				@ui.TextField(ui.T{Model: "form.name", ID: "al-name", Label: "Name", Attrs: ui.A{"maxlength": "60", "placeholder": "Familie"}})
 			</div>
 			@ui.Section("Bedingung", false)
-			<div class="mt-2 flex flex-col gap-1 text-sm text-gray-700 dark:text-gray-300">
-				<label class="inline-flex items-center gap-2"><input type="radio" value="all" wire:model="form.mode" class={ radio }/>Beides nötig: erlaubte IP-Adresse und Anmeldung</label>
-				<label class="inline-flex items-center gap-2"><input type="radio" value="any" wire:model="form.mode" class={ radio }/>Eine Bedingung genügt: erlaubte IP-Adresse oder Anmeldung</label>
+			<div class="mt-2 flex flex-col gap-1 text-sm text-ink-2">
+				<label class="pk-check"><input type="radio" value="all" wire:model="form.mode"/><span>Beides nötig: erlaubte IP-Adresse und Anmeldung</span></label>
+				<label class="pk-check"><input type="radio" value="any" wire:model="form.mode"/><span>Eine Bedingung genügt: erlaubte IP-Adresse oder Anmeldung</span></label>
 				<span class={ help }>Gesperrte Adressen kommen nie durch. Steht bei „Beides nötig“ keine erlaubte Adresse in der Liste, reicht die Anmeldung von überall.</span>
 			</div>
 			@ui.Section("Benutzer", false) {
@@ -96,31 +96,31 @@ templ accessUserRow(i int, u accessUser) {
 
 templ accessTable(lists []accessList) {
 	@ui.Panel(ui.P{Flat: true, Class: wide, Attrs: ui.A{"wire:key": "lists"}}) {
-		<table class="w-full text-left text-sm">
-			<thead class={ tableHead }>
+		<table class="pk-table pk-table--stack">
+			<thead>
 				<tr>
-					<th class="px-4 py-3">Name</th>
-					<th class="px-4 py-3">Bedingung</th>
-					<th class="px-4 py-3">Benutzer</th>
-					<th class="px-4 py-3">IP-Regeln</th>
-					<th class="px-4 py-3">Verwendet von</th>
-					<th class="px-4 py-3"></th>
+					<th>Name</th>
+					<th>Bedingung</th>
+					<th>Benutzer</th>
+					<th>IP-Regeln</th>
+					<th>Verwendet von</th>
+					<th></th>
 				</tr>
 			</thead>
-			<tbody class={ tableRows }>
+			<tbody>
 				for _, l := range lists {
 					<tr wire:key={ "al-" + number(l.ID) }>
-						<td class="px-4 py-3 align-top">
-							<div class="font-medium text-gray-900 dark:text-gray-100">{ l.Name }</div>
+						<td>
+							<div class="font-medium text-ink">{ l.Name }</div>
 							if l.Internal {
-								<div class="text-xs text-gray-500">Legt deine internen Netze fest</div>
+								<div class="text-xs text-muted">Legt deine internen Netze fest</div>
 							}
 						</td>
-						<td class="px-4 py-3 align-top">{ l.condition() }</td>
-						<td class="px-4 py-3 align-top">
+						<td data-label="Bedingung">{ l.condition() }</td>
+						<td data-label="Benutzer">
 							@orNone(l.users(), "Keine")
 						</td>
-						<td class="px-4 py-3 align-top text-xs">
+						<td data-label="IP-Regeln" class="text-xs">
 							if len(l.Allow) > 0 {
 								<div>Erlaubt: { strings.Join(l.Allow, ", ") }</div>
 							}
@@ -131,12 +131,12 @@ templ accessTable(lists []accessList) {
 								@orNone("", "Keine")
 							}
 						</td>
-						<td class="px-4 py-3 align-top text-xs">
+						<td data-label="Verwendet von" class="text-xs">
 							@orNone(strings.Join(l.UsedBy, ", "), "Noch kein Host")
 						</td>
-						<td class="px-4 py-3 align-top">
+						<td class="pk-table__act">
 							<div class="flex justify-end gap-1">
-								@ui.Button(ui.B{Type: "button", Size: "sm", Color: "gray", Label: "Bearbeiten", Attrs: ui.A{"wire:click": "edit(" + number(l.ID) + ")"}})
+								@ui.IconButton(ui.IB{Title: "Bearbeiten", Icon: "pencil", Attrs: ui.A{"wire:click": "edit(" + number(l.ID) + ")"}})
 								if !l.Internal {
 									@deleteButton(l.Name+" löschen", ui.Q{Title: "Liste löschen?", Text: l.Name + " wird gelöscht.", Button: "Löschen", OK: "$wire.delete(" + number(l.ID) + ")"})
 								}
@@ -152,7 +152,7 @@ templ accessTable(lists []accessList) {
 // orNone is a text, or in gray that there is none.
 templ orNone(text, none string) {
 	if text == "" {
-		<span class="text-gray-500 dark:text-gray-400">{ none }</span>
+		<span class="text-muted">{ none }</span>
 	} else {
 		{ text }
 	}

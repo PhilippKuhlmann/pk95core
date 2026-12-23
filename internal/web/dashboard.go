@@ -248,15 +248,15 @@ func availability(v *float64) string {
 func textTone(tone, other string) string {
 	switch tone {
 	case "warn":
-		return "text-amber-800 dark:text-amber-300"
+		return "text-yellow-text"
 	case "bad":
-		return "text-rose-700 dark:text-rose-300"
+		return "text-red-text"
 	}
 	return other
 }
 
 // alarm colors a figure that should be 0.
-func alarm(on bool) string { return ui.When(on, "text-rose-700 dark:text-rose-300", "") }
+func alarm(on bool) string { return ui.When(on, "text-red-text", "") }
 
 // ---- countries ---------------------------------------------------------------------------------
 

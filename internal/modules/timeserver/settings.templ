@@ -74,15 +74,15 @@ templ networkPanel(p *settings) {
 		} else {
 			if configured {
 				<dl class="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-[auto_1fr]" data-network>
-					<dt class="text-gray-500 dark:text-gray-400">IPv4</dt>
+					<dt class="text-muted">IPv4</dt>
 					<dd class="font-mono">{ p.saved.IPv4 }</dd>
-					<dt class="text-gray-500 dark:text-gray-400">IPv6</dt>
+					<dt class="text-muted">IPv6</dt>
 					<dd class="font-mono">{ ui.When(p.saved.IPv6 == "", "–", p.saved.IPv6) }</dd>
-					<dt class="text-gray-500 dark:text-gray-400">Art</dt>
+					<dt class="text-muted">Art</dt>
 					<dd>{ ui.When(p.saved.IPMode == existing, "In Proxmox eingerichtet", "Von PK95 Time angelegt") }{ ui.When(p.around.Interface != "", " (Schnittstelle "+p.around.Interface+")", "") }</dd>
 				</dl>
 			} else {
-				<p class="mt-3 text-sm text-amber-800 dark:text-amber-300" data-network-unconfigured>Noch keine Adresse: PK95 Time gleicht nur die Uhr ab und beantwortet keine Anfragen.</p>
+				<p class="mt-3 text-sm text-yellow-text" data-network-unconfigured>Noch keine Adresse: PK95 Time gleicht nur die Uhr ab und beantwortet keine Anfragen.</p>
 			}
 			<div class="mt-3 flex flex-wrap gap-2" wire:key="buttons">
 				@ui.Button(ui.B{Type: "button", Color: "gray", Label: ui.When(configured, "Adresse ändern", "Adresse einrichten"), Attrs: ui.A{"wire:click": "openWizard", "data-open-wizard": true}})
@@ -101,7 +101,7 @@ templ networkPanel(p *settings) {
 					@ui.Button(ui.B{Class: "mb-6", Label: "Speichern"})
 					if p.dns != nil && p.DNSName == p.saved.DNSName {
 						{{ text, tone, hint := badge(p.dns) }}
-						<span class={ "mb-8 inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium", ui.Tone(tone) } data-tip={ hint } data-dns-badge={ p.dns.State }>{ text }</span>
+						<span class={ "mb-8 inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium", ui.Tone(tone) } data-pk-tip={ hint } data-dns-badge={ p.dns.State }>{ text }</span>
 					}
 				</form>
 			}
@@ -113,9 +113,9 @@ templ networkPanel(p *settings) {
 func badge(r *automation.TimeDNS) (text, tone, hint string) {
 	switch {
 	case r.State == automation.TimeOK && !foreign(r):
-		return "in PK95 DNS", "violet", "Core legt den DNS-Eintrag an und passt ihn an, wenn sich Adresse oder Name ändern"
+		return "in PK95 DNS", "", "Core legt den DNS-Eintrag an und passt ihn an, wenn sich Adresse oder Name ändern"
 	case r.State == automation.TimeOK, r.State == automation.TimeConflict:
-		return "DNS: Eintrag nicht von Core", "amber", "Unter „Clients einrichten“ lässt er sich von Core übernehmen"
+		return "DNS: Eintrag nicht von Core", "yellow", "Unter „Clients einrichten“ lässt er sich von Core übernehmen"
 	case r.State == automation.TimeOff:
 		return "DNS: Automatik aus", "gray", "Lokale DNS-Einträge sind unter Automatik ausgeschaltet"
 	}

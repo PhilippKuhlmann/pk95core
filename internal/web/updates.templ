@@ -18,13 +18,13 @@ templ updatesActions(p *updatesPage) {
 // plannedRow is an update the next window installs (green), or one that waits (yellow).
 templ plannedRow(row apps.Planned) {
 	<li class="flex flex-wrap items-center gap-x-2">
-		<span class={ "h-2 w-2 shrink-0 rounded-full", ui.When(row.Reason == "", "bg-green-500", "bg-amber-500") } aria-hidden="true"></span>
-		<span class="font-medium text-gray-900 dark:text-gray-100">{ row.Name }</span>
-		<span class="text-gray-600 dark:text-gray-300">
+		<span class={ "h-2 w-2 shrink-0 rounded-full", ui.When(row.Reason == "", "bg-green", "bg-yellow") } aria-hidden="true"></span>
+		<span class="font-medium text-ink">{ row.Name }</span>
+		<span class="text-ink-2">
 			{ row.From } → { row.To + ui.When(row.App == nil && row.Reason == "", ", zuletzt", "") }
 		</span>
 		if row.Reason != "" {
-			<span class="text-amber-800 dark:text-amber-300">{ row.Reason }</span>
+			<span class="text-yellow-text">{ row.Reason }</span>
 		}
 	</li>
 }
@@ -47,12 +47,12 @@ templ updatesView(p *updatesPage) {
 			@ui.Panel(ui.P{Attrs: ui.A{"data-next-window": true, "wire:key": "window"}}) {
 				<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
 					<div class={ panelTitle }>Nächstes Wartungsfenster: { p.window }</div>
-					<a href="/settings" wire:navigate class="text-sm text-cerulean-700 hover:underline dark:text-cerulean-300">Uhrzeit ändern ({ p.time } Uhr)</a>
+					<a href="/settings" wire:navigate class="text-sm text-blue-text hover:underline">Uhrzeit ändern ({ p.time } Uhr)</a>
 				</div>
 				if len(p.planned) == 0 {
-					<p class="mt-2 text-sm text-gray-600 dark:text-gray-300" data-planned-none>Keine automatischen Updates geplant, nur die täglichen Sicherungen.</p>
+					<p class="mt-2 text-sm text-ink-2" data-planned-none>Keine automatischen Updates geplant, nur die täglichen Sicherungen.</p>
 				} else {
-					<div class="mt-2 text-sm text-gray-700 dark:text-gray-300">Geplant:</div>
+					<div class="mt-2 text-sm text-ink-2">Geplant:</div>
 					<ul class="mt-1 space-y-1 text-sm" data-planned>
 						for _, row := range p.planned {
 							@plannedRow(row)
@@ -60,14 +60,14 @@ templ updatesView(p *updatesPage) {
 					</ul>
 				}
 				if len(p.waiting) > 0 {
-					<div class="mt-3 text-sm text-gray-700 dark:text-gray-300">Wartet:</div>
+					<div class="mt-3 text-sm text-ink-2">Wartet:</div>
 					<ul class="mt-1 space-y-1 text-sm" data-waiting>
 						for _, row := range p.waiting {
 							@plannedRow(row)
 						}
 					</ul>
 				}
-				<p class="mt-3 flex gap-2 text-xs text-gray-500 dark:text-gray-400">
+				<p class="mt-3 flex gap-2 text-xs text-muted">
 					@ui.Icon(ui.I{Name: "info", Class: "mt-0.5 h-3.5 w-3.5 shrink-0"})
 					<span>Vor jedem Update sichert Core die App. Startet sie danach nicht gesund, kommt die vorige Version mit ihren Daten zurück. PK95 Core kehrt ebenso zum vorigen Image zurück. Das Ergebnis steht unter Ereignisse.</span>
 				</p>
@@ -76,10 +76,10 @@ templ updatesView(p *updatesPage) {
 				<div class={ panelTitle }>PK95 Core</div>
 				<div class="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-[10rem_1fr]">
 					<div class="text-sm">
-						<div class="text-gray-500 dark:text-gray-400">Installiert</div>
-						<div class="font-medium text-gray-900 dark:text-gray-100">{ p.coreVersion() }</div>
-						<div class="mt-2 text-gray-500 dark:text-gray-400">Verfügbar</div>
-						<div class="font-medium text-gray-900 dark:text-gray-100">{ p.coreNew }</div>
+						<div class="text-muted">Installiert</div>
+						<div class="font-medium text-ink">{ p.coreVersion() }</div>
+						<div class="mt-2 text-muted">Verfügbar</div>
+						<div class="font-medium text-ink">{ p.coreNew }</div>
 					</div>
 					@ui.Field(ui.F{Label: "Core-Updates", For: "u-core", Help: "Eine neue Hauptversion (2.0) installiert Core nie von selbst, auch nicht bei „alle Versionen“: Sie kann die Versionen ändern, die zu den Apps passen."}) {
 						@ui.Select(ui.In{Class: "mt-1 w-full", Attrs: ui.A{"id": "u-core", "wire:model.live": "corePolicy"}}) {
@@ -91,28 +91,28 @@ templ updatesView(p *updatesPage) {
 			@ui.Panel(ui.P{Flat: true, Attrs: ui.A{"data-app-policies": true, "wire:key": "apps"}}) {
 				<div class={ "px-4 pt-4", panelTitle }>Apps</div>
 				if len(p.list) == 0 {
-					<p class="px-4 pt-2 pb-4 text-sm text-gray-600 dark:text-gray-300">Noch keine App installiert.</p>
+					<p class="px-4 pt-2 pb-4 text-sm text-ink-2">Noch keine App installiert.</p>
 				} else {
-					<table class="mt-2 w-full text-left text-sm">
-						<thead class="border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:text-gray-400">
-							<tr><th class="px-4 py-2">App</th><th class="hidden px-4 py-2 sm:table-cell">Installiert</th><th class="hidden px-4 py-2 sm:table-cell">Verfügbar</th><th class="hidden px-4 py-2 sm:table-cell">Update-Regel</th></tr>
+					<table class="pk-table pk-table--stack mt-2">
+						<thead>
+							<tr><th>App</th><th class="hidden sm:table-cell">Installiert</th><th class="hidden sm:table-cell">Verfügbar</th><th class="hidden sm:table-cell">Update-Regel</th></tr>
 						</thead>
-						<tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+						<tbody>
 							for _, a := range p.list {
 								<tr wire:key={ "pol-" + a.AppID } data-app={ a.AppID }>
-									<td class="px-4 py-3 align-top">
-										<a href={ templ.URL(modules.Link(a.AppID, "")) } wire:navigate class="font-medium text-gray-900 hover:text-cerulean-700 dark:text-gray-100 dark:hover:text-cerulean-300">{ p.server.Apps.Name(a) }</a>
-										<div class="text-xs text-gray-500 sm:hidden dark:text-gray-400">{ versionOf(a) } · { p.available(a) }</div>
+									<td>
+										<a href={ templ.URL(modules.Link(a.AppID, "")) } wire:navigate class="font-medium text-ink hover:text-blue-text">{ p.server.Apps.Name(a) }</a>
+										<div class="text-xs text-muted sm:hidden">{ versionOf(a) } · { p.available(a) }</div>
 										if row, ok := p.plan[a.AppID]; ok {
-											<div class={ "mt-0.5 text-xs", ui.When(row.Reason == "", "text-green-700 dark:text-green-300", "text-amber-800 dark:text-amber-300") } data-plan-state>
+											<div class={ "mt-0.5 text-xs", ui.When(row.Reason == "", "text-green-text", "text-yellow-text") } data-plan-state>
 												{ ui.When(row.Reason == "", "im nächsten Wartungsfenster", row.Reason) }
 											</div>
 										}
 										@policySelect(p, a, "u-app-m-"+a.AppID, "mt-2 w-full text-sm sm:hidden")
 									</td>
-									<td class="hidden px-4 py-3 align-top text-gray-700 sm:table-cell dark:text-gray-300">{ versionOf(a) }</td>
-									<td class="hidden px-4 py-3 align-top text-gray-700 sm:table-cell dark:text-gray-300">{ p.available(a) }</td>
-									<td class="hidden px-4 py-2 align-top sm:table-cell">
+									<td data-label="Installiert" class="hidden sm:table-cell">{ versionOf(a) }</td>
+									<td data-label="Verfügbar" class="hidden sm:table-cell">{ p.available(a) }</td>
+									<td data-label="Update-Regel" class="hidden sm:table-cell">
 										@policySelect(p, a, "u-app-"+a.AppID, "w-full text-sm sm:w-[22rem]")
 									</td>
 								</tr>
@@ -120,7 +120,7 @@ templ updatesView(p *updatesPage) {
 						</tbody>
 					</table>
 				}
-				<div class="grid grid-cols-1 gap-4 border-t border-gray-200 p-4 sm:grid-cols-2 dark:border-gray-700">
+				<div class="grid grid-cols-1 gap-4 border-t border-line p-4 sm:grid-cols-2">
 					if len(p.list) > 0 {
 						@ui.Field(ui.F{Label: "Für alle Apps setzen", For: "u-all", Field: "allPolicy"}) {
 							<div class="mt-1 flex gap-2">

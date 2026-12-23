@@ -391,7 +391,7 @@ func networkPanel(p *settings) templ.Component {
 				}
 			} else {
 				if configured {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<dl class=\"mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-[auto_1fr]\" data-network><dt class=\"text-gray-500 dark:text-gray-400\">IPv4</dt><dd class=\"font-mono\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "<dl class=\"mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-[auto_1fr]\" data-network><dt class=\"text-muted\">IPv4</dt><dd class=\"font-mono\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -404,7 +404,7 @@ func networkPanel(p *settings) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "</dd><dt class=\"text-gray-500 dark:text-gray-400\">IPv6</dt><dd class=\"font-mono\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "</dd><dt class=\"text-muted\">IPv6</dt><dd class=\"font-mono\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -417,7 +417,7 @@ func networkPanel(p *settings) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "</dd><dt class=\"text-gray-500 dark:text-gray-400\">Art</dt><dd>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "</dd><dt class=\"text-muted\">Art</dt><dd>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -444,7 +444,7 @@ func networkPanel(p *settings) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				} else {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "<p class=\"mt-3 text-sm text-amber-800 dark:text-amber-300\" data-network-unconfigured>Noch keine Adresse: PK95 Time gleicht nur die Uhr ab und beantwortet keine Anfragen.</p>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "<p class=\"mt-3 text-sm text-yellow-text\" data-network-unconfigured>Noch keine Adresse: PK95 Time gleicht nur die Uhr ab und beantwortet keine Anfragen.</p>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -525,14 +525,14 @@ func networkPanel(p *settings) templ.Component {
 							if templ_7745c5c3_Err != nil {
 								return templ_7745c5c3_Err
 							}
-							templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "\" data-tip=\"")
+							templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "\" data-pk-tip=\"")
 							if templ_7745c5c3_Err != nil {
 								return templ_7745c5c3_Err
 							}
 							var templ_7745c5c3_Var21 string
 							templ_7745c5c3_Var21, templ_7745c5c3_Err = templruntime.NewAttributeExpression(hint).Resolve(ctx)
 							if templ_7745c5c3_Err != nil {
-								return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/timeserver/settings.templ`, Line: 104, Col: 126}
+								return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/timeserver/settings.templ`, Line: 104, Col: 129}
 							}
 							_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var21)
 							if templ_7745c5c3_Err != nil {
@@ -545,7 +545,7 @@ func networkPanel(p *settings) templ.Component {
 							var templ_7745c5c3_Var22 string
 							templ_7745c5c3_Var22, templ_7745c5c3_Err = templruntime.NewAttributeExpression(p.dns.State).Resolve(ctx)
 							if templ_7745c5c3_Err != nil {
-								return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/timeserver/settings.templ`, Line: 104, Col: 157}
+								return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/timeserver/settings.templ`, Line: 104, Col: 160}
 							}
 							_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var22)
 							if templ_7745c5c3_Err != nil {
@@ -572,7 +572,7 @@ func networkPanel(p *settings) templ.Component {
 						var templ_7745c5c3_Var23 string
 						templ_7745c5c3_Var23, templ_7745c5c3_Err = templ.JoinStringErrs(text)
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/timeserver/settings.templ`, Line: 104, Col: 166}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/timeserver/settings.templ`, Line: 104, Col: 169}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var23))
 						if templ_7745c5c3_Err != nil {
@@ -603,9 +603,9 @@ func networkPanel(p *settings) templ.Component {
 func badge(r *automation.TimeDNS) (text, tone, hint string) {
 	switch {
 	case r.State == automation.TimeOK && !foreign(r):
-		return "in PK95 DNS", "violet", "Core legt den DNS-Eintrag an und passt ihn an, wenn sich Adresse oder Name ändern"
+		return "in PK95 DNS", "", "Core legt den DNS-Eintrag an und passt ihn an, wenn sich Adresse oder Name ändern"
 	case r.State == automation.TimeOK, r.State == automation.TimeConflict:
-		return "DNS: Eintrag nicht von Core", "amber", "Unter „Clients einrichten“ lässt er sich von Core übernehmen"
+		return "DNS: Eintrag nicht von Core", "yellow", "Unter „Clients einrichten“ lässt er sich von Core übernehmen"
 	case r.State == automation.TimeOff:
 		return "DNS: Automatik aus", "gray", "Lokale DNS-Einträge sind unter Automatik ausgeschaltet"
 	}

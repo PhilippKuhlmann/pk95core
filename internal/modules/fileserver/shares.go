@@ -151,8 +151,8 @@ type snapshots struct {
 func (s *snapshots) byHost() bool { return s.Backend == "zfs-host" }
 
 var (
-	shareStates = modules.States{"ok": {"In Ordnung", "green"}, "soft_quota_warning": {"Kontingent fast voll", "amber"}, "soft_quota_exceeded": {"Kontingent überschritten", "rose"},
-		"locked": {"Schreibgeschützt", "rose"}, "disabled": {"Deaktiviert", "gray"}}
+	shareStates = modules.States{"ok": {"In Ordnung", "green"}, "soft_quota_warning": {"Kontingent fast voll", "yellow"}, "soft_quota_exceeded": {"Kontingent überschritten", "red"},
+		"locked": {"Schreibgeschützt", "red"}, "disabled": {"Deaktiviert", "gray"}}
 	keptBy   = []ui.Option{{Value: "recent", Label: "letzte"}, {Value: "daily", Label: "täglich"}, {Value: "weekly", Label: "wöchentlich"}}
 	weekdays = []ui.Option{{Value: "1", Label: "Mo"}, {Value: "2", Label: "Di"}, {Value: "3", Label: "Mi"}, {Value: "4", Label: "Do"}, {Value: "5", Label: "Fr"}, {Value: "6", Label: "Sa"}, {Value: "7", Label: "So"}}
 )

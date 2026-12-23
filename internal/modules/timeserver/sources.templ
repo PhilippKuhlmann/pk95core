@@ -52,7 +52,7 @@ templ createSource(p *sources) {
 }
 
 templ testResult(t *tested, closable bool) {
-	<div class={ "rounded-lg px-3 py-2 text-sm", ui.When(t.OK, "bg-green-50 text-green-900 dark:bg-green-900/30 dark:text-green-100", "bg-amber-50 text-amber-900 dark:bg-amber-900/30 dark:text-amber-100") } data-test-result={ ui.When(t.OK, "ok", "failed") }>
+	<div class={ "rounded-lg px-3 py-2 text-sm", ui.When(t.OK, "bg-green-soft text-green-ink", "bg-yellow-soft text-yellow-ink") } data-test-result={ ui.When(t.OK, "ok", "failed") }>
 		<div class="flex items-start justify-between gap-2">
 			<div class="min-w-0">
 				if t.OK {
@@ -90,7 +90,7 @@ templ sourceModal(p *sources) {
 					}
 				}
 			} else {
-				<p class="text-sm text-gray-600 md:col-span-2 dark:text-gray-300">
+				<p class="text-sm text-ink-2 md:col-span-2">
 					Art: { ui.LabelOf(kinds, p.Form.Kind) }{ ui.When(p.Form.Kind == "preset" && known.ID != "", " „"+known.Name+"“", "") }. Art und Vorlage lassen sich nicht ändern.
 				</p>
 			}
@@ -109,11 +109,11 @@ templ sourceModal(p *sources) {
 					}
 				}
 				if known.ID != "" {
-					<div class="rounded-lg border border-gray-200 p-3 text-sm md:col-span-2 dark:border-gray-700" data-preset-info={ known.ID }>
-						<p class="text-gray-700 dark:text-gray-200">{ known.Help }</p>
-						<p class="mt-1 font-mono text-xs break-all text-gray-500 dark:text-gray-400">{ strings.Join(known.Servers, ", ") }</p>
+					<div class="rounded-lg border border-line p-3 text-sm md:col-span-2" data-preset-info={ known.ID }>
+						<p class="text-ink-2">{ known.Help }</p>
+						<p class="mt-1 font-mono text-xs break-all text-muted">{ strings.Join(known.Servers, ", ") }</p>
 						if known.Smear {
-							<p class="mt-1 text-xs text-amber-800 dark:text-amber-300" data-smear-hint>Verschmiert Schaltsekunden: nur allein nutzen, nicht zusammen mit anderen Quellen.</p>
+							<p class="mt-1 text-xs text-yellow-text" data-smear-hint>Verschmiert Schaltsekunden: nur allein nutzen, nicht zusammen mit anderen Quellen.</p>
 						}
 					</div>
 				}
@@ -165,19 +165,19 @@ templ sourcePanel(p *sources, s source) {
 				@ui.Switch(s.Enabled, name+" aktiv", "mt-0.5", ui.A{"wire:click": fmt.Sprintf("toggle(%s, %t, %s)", id, s.Enabled, ui.JS(name))})
 				<div class="min-w-0">
 					<div class="flex flex-wrap items-center gap-2">
-						<button type="button" wire:click={ "edit(" + id + ")" } class="text-left font-DINPro-bold text-gray-900 hover:text-cerulean-700 hover:underline dark:text-gray-100 dark:hover:text-cerulean-300">{ name }</button>
+						<button type="button" wire:click={ "edit(" + id + ")" } class="text-left font-bold text-ink hover:text-blue-text hover:underline">{ name }</button>
 						@ui.Tag(state.Label, state.Tone, ui.A{"data-source-state": s.State})
 						if s.Prefer {
-							@ui.Tag("bevorzugt", "blue", nil)
+							@ui.Tag("bevorzugt", "", nil)
 						}
 						if s.NTS {
-							@ui.Tag("NTS", "gray", nil)
+							@ui.Tag("NTS", "", nil)
 						}
 						if find(p.presets, s.Preset).Smear {
-							@ui.Tag("Smear", "amber", ui.A{"data-tip": "Verschmiert Schaltsekunden"})
+							@ui.Tag("Smear", "", ui.A{"data-pk-tip": "Verschmiert Schaltsekunden"})
 						}
 					</div>
-					<p class="mt-0.5 text-xs break-all text-gray-500 dark:text-gray-400">{ s.sub(p.presets) }</p>
+					<p class="mt-0.5 text-xs break-all text-muted">{ s.sub(p.presets) }</p>
 					@ui.FieldError("toggle."+id+".enabled", "mt-1", false)
 				</div>
 			</div>
@@ -191,63 +191,63 @@ templ sourcePanel(p *sources, s source) {
 		if len(s.Servers) > 0 {
 			@serverTable(s.Servers)
 		} else if s.Enabled {
-			<p class="border-t border-gray-100 px-5 py-2.5 text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">Noch keine Server aufgelöst.</p>
+			<p class="border-t border-line-soft px-5 py-2.5 text-sm text-muted">Noch keine Server aufgelöst.</p>
 		}
 	}
 }
 
 templ serverTable(list []server) {
-	<div class="relative overflow-x-auto border-t border-gray-100 dark:border-gray-700">
-		<table class="w-full text-left text-sm" data-servers>
-			<thead class="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
+	<div class="relative overflow-x-auto border-t border-line-soft">
+		<table class="pk-table pk-table--stack" data-servers>
+			<thead>
 				<tr>
-					<th class="px-5 py-2">Server</th>
-					<th class="px-2 py-2">Zustand</th>
-					<th class="hidden px-2 py-2 sm:table-cell">Stratum</th>
-					<th class="px-2 py-2">Erreichbar</th>
-					<th class="px-2 py-2">Abweichung</th>
-					<th class="hidden px-2 py-2 md:table-cell">Letzte Antwort</th>
-					<th class="hidden px-5 py-2 lg:table-cell">Abfrage</th>
+					<th>Server</th>
+					<th>Zustand</th>
+					<th class="hidden sm:table-cell">Stratum</th>
+					<th>Erreichbar</th>
+					<th>Abweichung</th>
+					<th class="hidden md:table-cell">Letzte Antwort</th>
+					<th class="hidden lg:table-cell">Abfrage</th>
 				</tr>
 			</thead>
-			<tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+			<tbody>
 				for _, x := range list {
 					{{ state := selectStates.Of(x.State) }}
-					<tr class={ ui.When(x.State == "selected", "bg-cerulean-50/60 dark:bg-cerulean-900/15", "") } data-server={ x.Name }>
-						<td class="px-5 py-2 align-top">
-							<span class="font-medium break-all text-gray-900 dark:text-gray-100">{ ui.When(x.Name == "", "–", x.Name) }</span>
+					<tr class={ ui.When(x.State == "selected", "bg-blue-soft", "") } data-server={ x.Name }>
+						<td>
+							<span class="font-medium break-all text-ink">{ ui.When(x.Name == "", "–", x.Name) }</span>
 							if x.Address != "" && x.Address != x.Name {
-								<span class="block font-mono text-xs break-all text-gray-500 dark:text-gray-400">{ x.Address }</span>
+								<span class="block font-mono text-xs break-all text-muted">{ x.Address }</span>
 							}
 							if n := x.NTS; n != nil {
-								<span class={ "block text-xs", ui.When(n.OK, "text-gray-500 dark:text-gray-400", "text-rose-700 dark:text-rose-300") }>
+								<span class={ "block text-xs", ui.When(n.OK, "text-muted", "text-red-text") }>
 									NTS { ui.When(n.OK, fmt.Sprintf("in Ordnung (%d Cookies)", n.Cookies), fmt.Sprintf("fehlgeschlagen (%d Versuche)", n.Failures)) }
 								</span>
 							}
 						</td>
-						<td class="px-2 py-2 align-top">
+						<td data-label="Zustand">
 							@ui.Tag(state.Label, state.Tone, nil)
 						</td>
-						<td class="hidden px-2 py-2 align-top tabular-nums sm:table-cell">{ stratum(x.Stratum) }</td>
-						<td class="px-2 py-2 align-top">
-							<span class="inline-flex items-end gap-px" role="img" aria-label={ x.reached() } data-tip={ x.reached() } data-reach={ fmt.Sprint(x.Reach) }>
+						<td data-label="Stratum" class="hidden tabular-nums sm:table-cell">{ stratum(x.Stratum) }</td>
+						<td data-label="Erreichbar">
+							<span class="inline-flex items-end gap-px" role="img" aria-label={ x.reached() } data-pk-tip={ x.reached() } data-reach={ fmt.Sprint(x.Reach) }>
 								for i := 7; i >= 0; i-- {
-									<span class={ "h-3 w-1 rounded-sm", ui.When(x.Reach>>i&1 == 1, "bg-green-500", "bg-gray-300 dark:bg-gray-600") }></span>
+									<span class={ "h-3 w-1 rounded-sm", ui.When(x.Reach>>i&1 == 1, "bg-green", "bg-gray-bg") }></span>
 								}
 							</span>
 						</td>
-						<td class="px-2 py-2 align-top tabular-nums">
+						<td data-label="Abweichung" class="tabular-nums">
 							if x.LastRx == nil {
 								–
 							} else {
 								{ format.Drift(x.Offset) }
 								if x.Error != nil {
-									<span class="block text-xs text-gray-500 dark:text-gray-400">± { format.Milliseconds(*x.Error) }</span>
+									<span class="block text-xs text-muted">± { format.Milliseconds(*x.Error) }</span>
 								}
 							}
 						</td>
-						<td class="hidden px-2 py-2 align-top text-gray-600 md:table-cell dark:text-gray-300" data-last-rx>{ x.lastRx() }</td>
-						<td class="hidden px-5 py-2 align-top text-gray-600 lg:table-cell dark:text-gray-300">
+						<td data-label="Letzte Antwort" class="hidden md:table-cell" data-last-rx>{ x.lastRx() }</td>
+						<td data-label="Abfrage" class="hidden lg:table-cell">
 							if x.Poll != nil {
 								alle { seconds(*x.Poll) }
 							} else {

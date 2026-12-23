@@ -199,18 +199,11 @@ func (p *views) hosts() []ui.Option {
 	return out
 }
 
-func (p *views) order(key string) string {
+func (p *views) order(key string) ui.A {
 	if p.Sort != key {
-		return "none"
+		return nil
 	}
-	return ui.When(p.Dir == "asc", "ascending", "descending")
-}
-
-func (p *views) arrow(key string) string {
-	if p.Sort != key {
-		return ""
-	}
-	return ui.When(p.Dir == "asc", "↑", "↓")
+	return ui.A{"aria-sort": ui.When(p.Dir == "asc", "ascending", "descending")}
 }
 
 // log links the access log with filters, empty ones are left out.

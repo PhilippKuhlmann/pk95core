@@ -61,8 +61,8 @@ var (
 	hostTypeNames = map[string]string{"ip": "ohne Host / direkte IP", "none": "ohne Host / direkte IP", "unknown": "unbekannter Name"}
 
 	// heatSteps are the backgrounds of the heat map, with a text one can read on each
-	heatSteps = []string{"", "bg-cerulean-50 dark:bg-cerulean-950/50", "bg-cerulean-100 dark:bg-cerulean-900/60", "bg-cerulean-200 dark:bg-cerulean-800/70",
-		"bg-cerulean-300 text-gray-900 dark:bg-cerulean-700 dark:text-white", "bg-cerulean-500 text-white dark:bg-cerulean-500"}
+	heatSteps = []string{"", "bg-blue-soft", "bg-blue-bg", "bg-blue-line",
+		"bg-blue-line text-ink", "bg-blue text-white"}
 )
 
 // minute keeps answers of the app for a minute: pages that refresh themselves must not ask it each time.

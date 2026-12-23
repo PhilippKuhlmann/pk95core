@@ -200,13 +200,13 @@ func (p *automationPage) lanHelp() string {
 func linkTone(state string) string {
 	switch state {
 	case automation.Active:
-		return "bg-green-500"
+		return "bg-green"
 	case automation.PendingDNS:
-		return "bg-amber-500"
+		return "bg-yellow"
 	case automation.Failed:
-		return "bg-rose-500"
+		return "bg-red"
 	}
-	return "bg-gray-300 dark:bg-gray-600"
+	return "bg-gray-bg"
 }
 
 // linkParts says what Core created for an app.

@@ -100,16 +100,16 @@ func uptimePages(t *testing.T, web step) *browser {
 func TestMenuOffersThePagesOfAnApp(t *testing.T) {
 	b := uptimePages(t, nil)
 	_, body := b.get("/")
-	if strings.Contains(body, "open: true") {
+	if strings.Contains(body, `data-pk-remember="uptime" open`) {
 		t.Error("die Gruppe ist auf dem Dashboard offen")
 	}
 	p := &screen{b: b, html: body}
-	p.has(`data-app-menu="uptime"`, `"/apps/uptime/monitors"`, `"/apps/uptime/status-pages"`, "open: false")
+	p.has(`data-app-menu="uptime"`, `"/apps/uptime/monitors"`, `"/apps/uptime/status-pages"`, `data-pk-remember="uptime"`)
 
 	// the page opens at once with a skeleton, the group of the app is open and the page is marked
 	b.asked("uptime")
 	_, p.html = b.get("/apps/uptime/monitors")
-	p.has("open: true", `aria-current="page"`, "<title>Monitore · PK95 Uptime")
+	p.has(`data-pk-remember="uptime" open`, `aria-current="page"`, "<title>Monitore · PK95 Uptime")
 	if asked := b.asked("uptime"); len(asked) > 0 {
 		t.Errorf("die Seite wartet auf die App: %v", asked)
 	}
@@ -137,7 +137,7 @@ func TestMonitors(t *testing.T) {
 		t.Errorf("Token der App: %q", b.apps.auth)
 	}
 	// an older PK95 Uptime sends no sections of the day: the latest checks stand there
-	p.has("h-5 w-1.5 rounded-sm bg-green-500")
+	p.has("h-5 w-1.5 rounded-sm bg-green")
 	if strings.Contains(p.html, "data-bars24h") {
 		t.Error("Balken ohne Daten")
 	}
@@ -168,10 +168,10 @@ func TestMonitorsShowTheDay(t *testing.T) {
 	b := uptimePages(t, step{"bars24h": bars})
 	b.now = noon
 	p := b.page("uptime", "monitors")
-	p.has(`aria-label="24 h: 98,5 % verfügbar, 1 Ausfall"`, "data-tip=\"08.11. 12:40 bis jetzt\n30 OK\"", "data-tip=\"07.11. 18:10 bis 18:40\n28 OK, 2 mit Warnung\"", "bis 23:40\n20 OK, 10 fehlgeschlagen\"")
+	p.has(`aria-label="24 h: 98,5 % verfügbar, 1 Ausfall"`, "data-pk-tip=\"08.11. 12:40 bis jetzt\n30 OK\"", "data-pk-tip=\"07.11. 18:10 bis 18:40\n28 OK, 2 mit Warnung\"", "bis 23:40\n20 OK, 10 fehlgeschlagen\"")
 	for part, want := range map[string]int{
-		`data-bars24h`: 1, `class="h-5 w-1 shrink-0 rounded-sm `: 48, `w-1 shrink-0 rounded-sm bg-rose-500`: 2, `w-1 shrink-0 rounded-sm bg-amber-500`: 1,
-		`w-1 shrink-0 rounded-sm bg-gray-200 dark:bg-gray-600`: 4, `class="h-5 w-1 shrink-0 rounded-sm [^"]*max-sm:hidden"`: 24,
+		`data-bars24h`: 1, `class="h-5 w-1 shrink-0 rounded-sm `: 48, `w-1 shrink-0 rounded-sm bg-red`: 2, `w-1 shrink-0 rounded-sm bg-yellow`: 1,
+		`w-1 shrink-0 rounded-sm bg-gray-bg`: 4, `class="h-5 w-1 shrink-0 rounded-sm [^"]*max-sm:hidden"`: 24,
 	} {
 		if got := len(regexp.MustCompile(part).FindAllString(p.html, -1)); got != want {
 			t.Errorf("%s: %d statt %d", part, got, want)
@@ -278,7 +278,7 @@ func TestStatusPagesLinkToTheirAddress(t *testing.T) {
 	b.answer("uptime", step{"/api/status-pages": list{statusPage("p1", "familie", true), statusPage("p2", "intern", false)}})
 	p := b.page("uptime", "status-pages")
 	p.shows("Öffentliche Adresse der Statusseiten", "Noch nicht eingerichtet", "Seite familie", "/status/familie · 1 Monitore · 30 Tage", "Nicht öffentlich: In der Seite „Öffentlich erreichbar“ einschalten.")
-	p.has(`href="https://status.example.com/status/familie"`, `target="_blank"`, `rel="noopener"`, `data-tip="https://status.example.com/status/familie"`,
+	p.has(`href="https://status.example.com/status/familie"`, `target="_blank"`, `rel="noopener"`, `data-pk-tip="https://status.example.com/status/familie"`,
 		`$kopieren("https://status.example.com/status/familie")`)
 	if strings.Contains(p.html, `/status/intern"`) {
 		t.Error("Link zu einer ausgeschalteten Seite")

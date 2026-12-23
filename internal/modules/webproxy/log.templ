@@ -11,13 +11,11 @@ import (
 )
 
 const (
-	logInput   = "w-full rounded-lg border-gray-300 bg-white py-2 text-sm disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
-	fieldLabel = "mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300"
-	logButton  = "inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
-	focused    = "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-cerulean-500"
-	removable  = "truncate rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs text-gray-700 hover:border-rose-300 hover:bg-rose-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:border-rose-800 dark:hover:bg-rose-950"
-	removeAll  = "text-xs text-cerulean-700 underline hover:no-underline dark:text-cerulean-300"
-	logBox     = "rounded border-gray-300 text-cerulean-600 focus:ring-cerulean-500 dark:border-gray-600 dark:bg-gray-900"
+	fieldLabel = "mb-1 block text-xs font-medium text-ink-2"
+	logButton  = "inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-1.5 text-sm text-ink-2 hover:bg-hover"
+	focused    = ""
+	removable  = "truncate rounded-full border border-line bg-panel-2 px-2.5 py-1 text-xs text-ink-2 hover:border-red-line hover:bg-red-soft"
+	removeAll  = "text-xs text-blue-text underline hover:no-underline"
 	needsExact = "Braucht PK95 Proxy " + exactFilters
 
 	// what dims the table, never the poll
@@ -45,7 +43,7 @@ templ logView(p *accessLog) {
 						type="button"
 						wire:click={ "clearFilter(" + ui.JS(chip.Value) + ")" }
 						wire:key={ "chip-" + chip.Value }
-						data-tip="Filter entfernen"
+						data-pk-tip="Filter entfernen"
 						aria-label={ "Filter " + chip.Label + " entfernen" }
 						data-filter-chip={ chip.Value }
 						class={ removable, focused, "max-w-80" }
@@ -55,23 +53,23 @@ templ logView(p *accessLog) {
 					<button type="button" wire:click="clearAllFilters" data-clear-filters class={ removeAll }>Alle entfernen</button>
 				}
 				if p.ignoresTime() {
-					<span class="text-xs text-amber-700 dark:text-amber-300" data-day-unsupported>Tagesfilter braucht PK95 Proxy { dayFilter + "," } gezeigt werden alle Tage.</span>
+					<span class="text-xs text-yellow-text" data-day-unsupported>Tagesfilter braucht PK95 Proxy { dayFilter + "," } gezeigt werden alle Tage.</span>
 				}
 				if p.ignoresExact() {
-					<span class="text-xs text-amber-700 dark:text-amber-300" data-exact-unsupported>Dieser Filter braucht PK95 Proxy { exactFilters + "," } gezeigt werden alle Zugriffe.</span>
+					<span class="text-xs text-yellow-text" data-exact-unsupported>Dieser Filter braucht PK95 Proxy { exactFilters + "," } gezeigt werden alle Zugriffe.</span>
 				}
 			</div>
 		}
 		if n := len(p.Hidden); n > 0 && p.byClient() {
 			<div class="mx-3 mt-2 flex flex-wrap items-center gap-2 text-xs" data-client-chips wire:key="client-chips">
-				<span class="text-gray-600 dark:text-gray-300">{ ui.When(n == 1, "1 Client ausgeblendet:", strconv.Itoa(n)+" Clients ausgeblendet:") }</span>
+				<span class="text-ink-2">{ ui.When(n == 1, "1 Client ausgeblendet:", strconv.Itoa(n)+" Clients ausgeblendet:") }</span>
 				for _, name := range p.Hidden {
-					<button type="button" wire:click={ "showClient(" + ui.JS(name) + ")" } data-tip="Wieder zeigen" wire:key={ "hidden-" + md5of(name) } class={ removable, "max-w-56" }>{ name } ×</button>
+					<button type="button" wire:click={ "showClient(" + ui.JS(name) + ")" } data-pk-tip="Wieder zeigen" wire:key={ "hidden-" + md5of(name) } class={ removable, "max-w-56" }>{ name } ×</button>
 				}
 				<button type="button" wire:click="showAllClients" class={ removeAll }>Alle zeigen</button>
 			</div>
 		} else if n > 0 {
-			<p class="mx-3 mt-2 text-xs text-amber-800 dark:text-amber-200" data-client-filter-inactive wire:key="client-chips">
+			<p class="mx-3 mt-2 text-xs text-yellow-text" data-client-filter-inactive wire:key="client-chips">
 				{ ui.When(n == 1, "1 ausgeblendeter Client wirkt", strconv.Itoa(n)+" ausgeblendete Clients wirken") } erst mit PK95 Proxy { clientFilter + "," } bis dahin sind alle Zugriffe zu sehen.
 			</p>
 		}
@@ -84,7 +82,7 @@ templ logView(p *accessLog) {
 				@ui.Panel(ui.P{Flat: true, Class: "m-3 p-10"}) {
 					<div class="text-center">
 						<div class={ cardTitle }>Keine passenden Zugriffe</div>
-						<p class="mt-2 text-sm text-gray-500">{ ui.When(len(chips) > 0, "Entferne einen Filter oder wähle einen längeren Zeitraum.", "Hier erscheinen Anfragen, sobald sie über den Proxy laufen.") }</p>
+						<p class="mt-2 text-sm text-muted">{ ui.When(len(chips) > 0, "Entferne einen Filter oder wähle einen längeren Zeitraum.", "Hier erscheinen Anfragen, sobald sie über den Proxy laufen.") }</p>
 					</div>
 				}
 			} else {
@@ -97,7 +95,7 @@ templ logView(p *accessLog) {
 templ logActions(p *accessLog) {
 	<div class="flex items-center gap-2">
 		<div class="relative" x-data="{ open: false }" x-on:click.outside="open = false" x-on:keydown.escape="open = false; $refs.columnsButton.focus()">
-			<button type="button" x-ref="columnsButton" x-on:click="open = ! open" :aria-expanded="open.toString()" aria-controls="log-columns" data-columns-button class={ logButton, focused, "dark:hover:bg-gray-700" }>
+			<button type="button" x-ref="columnsButton" x-on:click="open = ! open" :aria-expanded="open.toString()" aria-controls="log-columns" data-columns-button class={ logButton, focused, "" }>
 				@ui.Icon(ui.I{Name: "list", Class: "h-4 w-4"})
 				Spalten
 			</button>
@@ -109,25 +107,25 @@ templ logActions(p *accessLog) {
 				role="group"
 				aria-label="Spalten der Tabelle"
 				data-columns
-				class="absolute right-0 z-30 mt-1 w-60 rounded-lg border border-gray-200 bg-white p-2 text-sm shadow-xl dark:border-gray-700 dark:bg-gray-800"
+				class="absolute right-0 z-30 mt-1 w-60 rounded-lg border border-line bg-panel p-2 text-sm shadow-xl"
 			>
 				for _, c := range logColumns {
-					<label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-gray-50 dark:hover:bg-gray-700/60" wire:key={ "col-" + c.Key }>
-						<input type="checkbox" wire:click={ "toggleColumn(" + ui.JS(c.Key) + ")" } checked?={ slices.Contains(p.Columns, c.Key) } data-column={ c.Key } class={ logBox }/>
-						<span class="text-gray-800 dark:text-gray-100">{ c.Label }</span>
+					<label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-hover" wire:key={ "col-" + c.Key }>
+						<input type="checkbox" wire:click={ "toggleColumn(" + ui.JS(c.Key) + ")" } checked?={ slices.Contains(p.Columns, c.Key) } data-column={ c.Key }/>
+						<span class="text-ink">{ c.Label }</span>
 					</label>
 				}
-				<div class="mt-1 border-t border-gray-100 pt-1 dark:border-gray-700">
+				<div class="mt-1 border-t border-line-soft pt-1">
 					<button
 						type="button"
 						wire:click="resetColumns"
 						data-columns-reset
-						class={ "w-full rounded-md px-2 py-1.5 text-left text-cerulean-700 hover:bg-gray-50 dark:text-cerulean-300 dark:hover:bg-gray-700/60", focused }
+						class={ "w-full rounded-md px-2 py-1.5 text-left text-blue-text hover:bg-hover", focused }
 					>Standard wiederherstellen</button>
 				</div>
 			</div>
 		</div>
-		<button type="button" wire:click="toggleLive" aria-pressed={ strconv.FormatBool(p.Live) } class={ logButton, "dark:hover:bg-gray-700" }>
+		<button type="button" wire:click="toggleLive" aria-pressed={ strconv.FormatBool(p.Live) } class={ logButton, "" }>
 			<span class={ "h-2 w-2 rounded-full", dotColor(ui.When(p.Live, "good", "none")), templ.KV("animate-pulse", p.Live) }></span>
 			{ ui.When(p.Live, "Live", "Angehalten") }
 		</button>
@@ -140,7 +138,7 @@ templ logFilters(p *accessLog) {
 		<button type="button" x-on:click="open = ! open" :aria-expanded="open.toString()" aria-controls="log-filters" data-filters-toggle class={ logButton, focused, "md:hidden" }>
 			@ui.Icon(ui.I{Name: "search", Class: "h-4 w-4"})
 			{ "Filter" + ui.When(p.active() > 0, " ("+strconv.Itoa(p.active())+")", "") }
-			@ui.Icon(ui.I{Name: "chevron-down", Class: "h-4 w-4 text-gray-400 transition-transform", Stroke: "2", Attrs: ui.A{"x-bind:class": "open && 'rotate-180'"}})
+			@ui.Icon(ui.I{Name: "chevron-down", Class: "h-4 w-4 text-faint transition-transform", Stroke: "2", Attrs: ui.A{"x-bind:class": "open && 'rotate-180'"}})
 		</button>
 		<div id="log-filters" :class="{ 'max-md:hidden': ! open }" class="max-md:mt-2 max-md:hidden" data-filters>
 			<div class="grid grid-cols-1 gap-x-3 gap-y-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
@@ -148,7 +146,7 @@ templ logFilters(p *accessLog) {
 					<span class={ fieldLabel }>Zeitraum</span>
 					<div class="flex flex-wrap items-center gap-2">
 						@ui.Segments(ui.S{Label: "Zeitraum", Action: "setRange", Active: p.span(), Options: append([]ui.Option{{Value: "all", Label: "Alle"}}, logRanges...), Small: true})
-						<input type="date" wire:model.live="day" aria-label="Tag" data-day-input class="rounded-lg border-gray-300 bg-white py-1 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"/>
+						<input type="date" wire:model.live="day" aria-label="Tag" data-day-input class="pk-input w-auto"/>
 					</div>
 				</div>
 				<div>
@@ -164,12 +162,12 @@ templ logFilters(p *accessLog) {
 					if p.exact {
 						@ui.Combobox(ui.C{Model: "proto", Label: "HTTP-Version", Options: p.protos(), Placeholder: "Alle Versionen", Reset: "Alle Versionen", Attrs: ui.A{"wire:model.live": "proto", "wire:key": "proto"}})
 					} else {
-						<input type="text" disabled placeholder="Alle Versionen" aria-label="HTTP-Version" data-proto-disabled wire:key="proto-disabled" class={ logInput } data-tip={ needsExact }/>
+						<input type="text" disabled placeholder="Alle Versionen" aria-label="HTTP-Version" data-proto-disabled wire:key="proto-disabled" class="pk-input" data-pk-tip={ needsExact }/>
 					}
 				</div>
 				<div>
 					<label for="log-country" class={ fieldLabel }>Land</label>
-					<input id="log-country" type="search" list="log-countries" wire:model.live.debounce.400ms="country" placeholder="z. B. DE" autocomplete="off" class={ logInput }/>
+					<input id="log-country" type="search" list="log-countries" wire:model.live.debounce.400ms="country" placeholder="z. B. DE" autocomplete="off" class="pk-input"/>
 					<datalist id="log-countries">
 						for _, it := range p.suggest.Countries {
 							<option value={ it.Key }>{ country.Name(it.Key) + " · " + format.Count(it.Count) }</option>
@@ -178,7 +176,7 @@ templ logFilters(p *accessLog) {
 				</div>
 				<div>
 					<label for="log-ip" class={ fieldLabel }>IP-Adresse</label>
-					<input id="log-ip" type="search" list="log-ips" wire:model.live.debounce.300ms="ip" placeholder="IP-Adresse" autocomplete="off" class={ logInput, "font-mono" }/>
+					<input id="log-ip" type="search" list="log-ips" wire:model.live.debounce.300ms="ip" placeholder="IP-Adresse" autocomplete="off" class="pk-input pk-mono"/>
 					@suggestions("log-ips", p.suggest.IPs)
 				</div>
 				if p.byClient() {
@@ -192,26 +190,26 @@ templ logFilters(p *accessLog) {
 					</div>
 				} else {
 					<div class="flex items-end" wire:key="no-clients">
-						<span class="text-xs text-gray-500 dark:text-gray-400" data-tip="Die installierte Version von PK95 Proxy kann noch nicht nach Client filtern." data-client-filter-missing>Clients ausblenden: braucht PK95 Proxy { clientFilter }</span>
+						<span class="text-xs text-muted" data-pk-tip="Die installierte Version von PK95 Proxy kann noch nicht nach Client filtern." data-client-filter-missing>Clients ausblenden: braucht PK95 Proxy { clientFilter }</span>
 					</div>
 				}
 				<div class="sm:col-span-2 md:col-span-1">
 					<div class="mb-1 flex items-center justify-between gap-2">
-						<label for="log-path" class="text-xs font-medium text-gray-600 dark:text-gray-300">Pfad</label>
+						<label for="log-path" class="text-xs font-medium text-ink-2">Pfad</label>
 						<label
-							class="flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-300"
+							class="flex items-center gap-1.5 text-xs text-ink-2"
 							if !p.exact {
-								data-tip={ needsExact }
+								data-pk-tip={ needsExact }
 							}
 						>
-							<input type="checkbox" checked?={ p.PathExact } disabled?={ !p.exact } wire:click={ "setPathExact(" + strconv.FormatBool(!p.PathExact) + ")" } data-path-exact class={ logBox, "disabled:opacity-50" }/>
+							<input type="checkbox" checked?={ p.PathExact } disabled?={ !p.exact } wire:click={ "setPathExact(" + strconv.FormatBool(!p.PathExact) + ")" } data-path-exact/>
 							exakt
 						</label>
 					</div>
 					if p.PathExact {
-						<input id="log-path" type="search" list="log-paths" wire:model.live.debounce.400ms="path" wire:key="path-exact" placeholder="Pfad genau, z. B. /login" autocomplete="off" class={ logInput, "font-mono" } disabled?={ !p.exact }/>
+						<input id="log-path" type="search" list="log-paths" wire:model.live.debounce.400ms="path" wire:key="path-exact" placeholder="Pfad genau, z. B. /login" autocomplete="off" class="pk-input pk-mono" disabled?={ !p.exact }/>
 					} else {
-						<input id="log-path" type="search" list="log-paths" wire:model.live.debounce.300ms="q" wire:key="path-q" placeholder="Pfad enthält …" autocomplete="off" class={ logInput, "font-mono" }/>
+						<input id="log-path" type="search" list="log-paths" wire:model.live.debounce.300ms="q" wire:key="path-q" placeholder="Pfad enthält …" autocomplete="off" class="pk-input pk-mono"/>
 					}
 					@suggestions("log-paths", p.suggest.Paths)
 				</div>
@@ -224,10 +222,10 @@ templ logFilters(p *accessLog) {
 						wire:model.live.debounce.400ms="referer"
 						placeholder="https://…"
 						autocomplete="off"
-						class={ logInput }
+						class="pk-input"
 						if !p.exact {
 							disabled
-							data-tip={ needsExact }
+							data-pk-tip={ needsExact }
 						}
 					/>
 					@suggestions("log-referers", p.suggest.Referers)
@@ -237,7 +235,7 @@ templ logFilters(p *accessLog) {
 				</div>
 			</div>
 			if !p.exact {
-				<p class="mt-2 text-xs text-gray-500 dark:text-gray-400" data-exact-missing>HTTP-Version, exakter Pfad und Verweis brauchen PK95 Proxy { exactFilters + "." }</p>
+				<p class="mt-2 text-xs text-muted" data-exact-missing>HTTP-Version, exakter Pfad und Verweis brauchen PK95 Proxy { exactFilters + "." }</p>
 			}
 		</div>
 	</div>

@@ -1,28 +1,18 @@
 import { watchIdle } from './idle';
 import { registerPasskeys } from './passkeys';
 import { registerProxyMap } from './proxy-map';
-import { initThemeToggle, registerPk95 } from '../../ui-kit/src/pk95.js';
+import { connectDesign, registerParts } from './parts';
 
 /*
  * PK95 Core UI behaviour. Alpine comes with the standard Livewire bundle, so everything
  * here is registered on 'alpine:init' (this module runs before Livewire starts Alpine).
  */
 
-
 watchIdle();
 
-// Theme toggle, tooltips and the shared Alpine components come from the UI kit (ui-kit/src/pk95.js).
+connectDesign();
 
-// wire:navigate copies the <html> attributes of the new page, which drops "dark": apply the
-// theme again right when the page is swapped (no light flash), and wire up the new toggle.
-document.addEventListener('livewire:navigating', (e) => {
-    e.detail?.onSwap?.(() => window.pk95ApplyTheme?.());
-});
-document.addEventListener('livewire:navigated', () => {
-    window.pk95ApplyTheme?.();
-    initThemeToggle();
-});
-
+// While Core restarts (self update) the poll requests fail with 502 from a reverse proxy:
 // no error dialog for those, the page reloads itself once Core is back.
 document.addEventListener('livewire:init', () => {
     window.Livewire.interceptRequest(({ onError }) => {
@@ -48,12 +38,10 @@ document.addEventListener('livewire:init', () => {
 });
 
 document.addEventListener('alpine:init', () => {
-    registerPk95(window.Alpine);
-    registerPasskeys(window.Alpine);
-    registerProxyMap(window.Alpine);
     const Alpine = window.Alpine;
-
-
+    registerParts(Alpine);
+    registerPasskeys(Alpine);
+    registerProxyMap(Alpine);
 
     // ---- Core restarting after a self update ---------------------------------------------
     // Waits until /up has been unreachable once and answers again, then reloads the page. The
@@ -93,7 +81,6 @@ document.addEventListener('alpine:init', () => {
         },
     }));
 
-
     // ---- live deployment log console --------------------------------------------------------
     Alpine.data('deploymentLog', (initial) => ({
         lines: initial || [],
@@ -118,12 +105,12 @@ document.addEventListener('alpine:init', () => {
         },
         lineClass(l) {
             return {
-                step: 'text-cerulean-300 font-semibold pt-2',
-                error: 'text-red-400 font-semibold',
-                success: 'text-emerald-400 font-semibold',
-                task: 'text-gray-400',
-                out: 'text-gray-200',
-            }[l.level] || 'text-gray-300';
+                step: 'text-blue-text font-semibold pt-2',
+                error: 'text-red-text font-semibold',
+                success: 'text-green-text font-semibold',
+                task: 'text-faint',
+                out: 'text-console-ink',
+            }[l.level] || 'text-faint';
         },
     }));
 });

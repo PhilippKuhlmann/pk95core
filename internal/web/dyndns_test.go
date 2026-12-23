@@ -232,7 +232,7 @@ func TestDyndnsAccountFormFollowsTheProvider(t *testing.T) {
 	}})
 	p := w.page("dyndns", "accounts").call("create")
 	p.want("form", step{"name": "", "provider": "cloudflare", "config": step{}})
-	p.shows("Konto anlegen", "API-Token für die betroffene Zone.", "Anleitung des Anbieters", "API-Token *")
+	p.shows("Konto anlegen", "API-Token für die betroffene Zone.", "Anleitung des Anbieters", "API-Token")
 	p.has(`wire:submit="save(secrets())"`, `data-secret="token"`)
 	p.hides("Gespeicherten Wert behalten")
 
@@ -314,7 +314,7 @@ func TestDyndnsEntries(t *testing.T) {
 	p := w.page("dyndns", "entries")
 	p.shows("Eintrag anlegen", "Alle", "Aktuell", "Alle Konten", "home.example.com", "Cloudflare privat · IPv4 und IPv6, Präfix + Interface-ID", "203.0.113.10 · 2001:db8:1234:5600:211:32ff:fe12:3456",
 		"vor 5 Minuten", "nas.example.com", "spDYN · Nur IPv4", "Angehalten", "Der Anbieter hat die Zugangsdaten abgelehnt.", "badauth", "Sperre zurücksetzen")
-	p.has("wire:poll.30s", `data-segments="chips"`, `wire:target="state, account"`, `wire:click="updateNow(3, "home.example.com")"`, `"/apps/dyndns/history?eintrag=3"`)
+	p.has("wire:poll.30s", `class="pk-segments`, `wire:target="state, account"`, `wire:click="updateNow(3, "home.example.com")"`, `"/apps/dyndns/history?eintrag=3"`)
 	w.asked("dyndns")
 	p.send(step{"state": "blocked", "account": "2"})
 	if asked := w.asked("dyndns"); !slices.Contains(asked, "/api/entries?account_id=2&state=blocked") {

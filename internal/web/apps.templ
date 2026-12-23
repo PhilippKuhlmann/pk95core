@@ -21,27 +21,27 @@ templ appsSkeleton(env *ui.Env) {
 }
 
 const (
-	sectionTitle = "mx-3 mt-6 mb-1 flex items-baseline gap-2 text-lg font-CoconPro text-gray-900 dark:text-gray-100"
-	sectionCount = "font-sans text-sm text-gray-400 dark:text-gray-500"
+	sectionTitle = "mx-3 mt-6 mb-1 flex items-baseline gap-2 text-lg font-semibold text-ink"
+	sectionCount = "font-sans text-sm text-faint"
 	cardGrid     = "m-3 grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3"
-	detailList   = "grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg bg-gray-50 px-3 py-2 text-xs dark:bg-gray-900/40"
-	detailName   = "text-gray-500 dark:text-gray-400"
-	detailValue  = "min-w-0 break-words text-gray-800 dark:text-gray-200"
-	updateLine   = "flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg bg-amber-50 px-3 py-2 ring-1 ring-amber-200 ring-inset dark:bg-amber-900/20 dark:ring-amber-800/60"
-	updateTitle  = "flex items-center gap-1.5 font-DINPro-bold text-amber-900 dark:text-amber-100"
-	updateText   = "text-xs text-amber-800/80 dark:text-amber-200/80"
+	detailList   = "grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-lg bg-panel-2 px-3 py-2 text-xs"
+	detailName   = "text-muted"
+	detailValue  = "min-w-0 break-words text-ink"
+	updateLine   = "flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg bg-yellow-soft px-3 py-2 ring-1 ring-yellow-line ring-inset"
+	updateTitle  = "flex items-center gap-1.5 font-bold text-yellow-text"
+	updateText   = "text-xs text-yellow-text"
 )
 
 func stepState(state string) (label, dot string) {
 	switch state {
 	case "running":
-		return "läuft", "animate-pulse bg-cerulean-500"
+		return "läuft", "animate-pulse bg-blue"
 	case "done":
-		return "fertig", "bg-green-500"
+		return "fertig", "bg-green"
 	case "failed":
-		return "fehlgeschlagen", "bg-rose-500"
+		return "fehlgeschlagen", "bg-red"
 	}
-	return "wartet", "bg-gray-300 dark:bg-gray-600"
+	return "wartet", "bg-gray-bg"
 }
 
 func counted(text string, n int, run *apps.Run) string {
@@ -58,30 +58,30 @@ func runTitle(run *apps.Run) string {
 	return "Alle Updates laufen"
 }
 
-// figure is a tile of the row on top; tone "" = blue, "green", "amber", "gray".
+// figure is a tile of the row on top; tone "" = blue, "green", "yellow", "gray".
 templ figure(key, label, icon string, value int, tone string) {
 	{{
-	look := "bg-cerulean-50 text-cerulean-600 dark:bg-gray-700 dark:text-cerulean-400"
+	look := "bg-blue-soft text-blue-ink"
 	switch tone {
 	case "green":
-		look = "bg-green-50 text-green-600 dark:bg-gray-700 dark:text-green-400"
-	case "amber":
-		look = "bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-300"
+		look = "bg-green-soft text-green-ink"
+	case "yellow":
+		look = "bg-yellow-soft text-yellow-ink"
 	case "gray":
-		look = "bg-gray-50 text-gray-500 dark:bg-gray-700 dark:text-gray-400"
+		look = "bg-panel-2 text-muted"
 	}
 	}}
 	<div
-		class={ "flex min-w-0 items-center gap-2.5 rounded-xl border border-gray-200 bg-white px-3 py-2.5 shadow-xs dark:border-gray-700 dark:bg-gray-800",
-			templ.KV("border-amber-300! dark:border-amber-700/60!", tone == "amber") }
+		class={ "flex min-w-0 items-center gap-2.5 rounded-xl border border-line bg-panel px-3 py-2.5 shadow-xs",
+			templ.KV("border-yellow-line!", tone == "yellow") }
 		data-figure={ key }
 	>
 		<span class={ "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg max-sm:hidden", look }>
 			@ui.Icon(ui.I{Name: icon, Class: "h-4 w-4", Stroke: "1.8"})
 		</span>
 		<span class="flex min-w-0 flex-col">
-			<span class="text-xl font-bold leading-none text-chathams-blue-800 dark:text-gray-100">{ strconv.Itoa(value) }</span>
-			<span class="mt-1 text-xs leading-tight break-words hyphens-auto text-gray-500 dark:text-gray-400" data-figure-label>{ label }</span>
+			<span class="text-xl font-bold leading-none text-brand">{ strconv.Itoa(value) }</span>
+			<span class="mt-1 text-xs leading-tight break-words hyphens-auto text-muted" data-figure-label>{ label }</span>
 		</span>
 	</div>
 }
@@ -99,7 +99,7 @@ templ appsView(p *appsPage) {
 	{{
 	updatesTone := "gray"
 	if p.updates > 0 {
-		updatesTone = "amber"
+		updatesTone = "yellow"
 	}
 	}}
 	<div
@@ -167,12 +167,12 @@ templ appsView(p *appsPage) {
 						@ui.AppLogo(p.server.env, def.ID, 40, "")
 						<div class="flex min-w-0 flex-1 flex-col self-stretch">
 							<div class="flex flex-wrap items-center gap-2">
-								<span class="text-base font-CoconPro text-gray-900 dark:text-gray-100">{ def.Name }</span>
+								<span class="text-base font-semibold text-ink">{ def.Name }</span>
 								if def.HostNetwork {
-									<span class="rounded bg-gray-100 px-1.5 py-0.5 text-[11px] text-gray-600 dark:bg-gray-700 dark:text-gray-300" data-tip="Nutzt das Netz des LXC direkt, z. B. für die Ports 80 und 443.">Host-Netz</span>
+									<span class="pk-tag" data-pk-tip="Nutzt das Netz des LXC direkt, z. B. für die Ports 80 und 443.">Host-Netz</span>
 								}
 							</div>
-							<p class="mt-0.5 text-sm text-gray-600 dark:text-gray-300">{ def.Summary }</p>
+							<p class="mt-0.5 text-sm text-ink-2">{ def.Summary }</p>
 							<div class="mt-auto flex justify-end pt-3">
 								@ui.Button(ui.B{Type: "button", Size: "sm", Attrs: ui.A{"wire:click": "activate('" + def.ID + "')", "wire:loading.attr": "disabled", "disabled": !p.docker}}) {
 									@ui.Icon(ui.I{Name: "download", Class: "h-4 w-4", Stroke: "2"})
@@ -190,7 +190,7 @@ templ appsView(p *appsPage) {
 	</div>
 }
 
-const detailsOpen = "details && 'border-cerulean-300! bg-cerulean-50! text-cerulean-700! dark:border-cerulean-700! dark:bg-cerulean-900/30! dark:text-cerulean-300!'"
+const detailsOpen = "details && 'border-blue-line! bg-blue-soft! text-blue-ink!'"
 
 // detailsButton folds the technical part of a card out.
 templ detailsButton() {
@@ -255,16 +255,16 @@ templ installedCard(p *appsPage, a appCard) {
 			@ui.AppLogo(p.server.env, a.AppID, 44, "")
 			<div class="min-w-0 flex-1">
 				<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-					<a href={ templ.URL(modules.Link(a.AppID, "")) } wire:navigate class="truncate text-lg font-CoconPro leading-tight text-gray-900 hover:text-cerulean-600 dark:text-gray-100 dark:hover:text-cerulean-400">{ a.def.Name }</a>
+					<a href={ templ.URL(modules.Link(a.AppID, "")) } wire:navigate class="truncate text-lg font-semibold leading-tight text-ink hover:text-blue-text">{ a.def.Name }</a>
 					@ui.Pill(cardStatus(a.App), "")
 				</div>
-				<div class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">{ installedVersion(a.App) }</div>
+				<div class="mt-0.5 text-sm text-muted">{ installedVersion(a.App) }</div>
 			</div>
 		</div>
-		<p class="mt-3 line-clamp-2 text-sm text-gray-600 dark:text-gray-300">{ a.def.Summary }</p>
+		<p class="mt-3 line-clamp-2 text-sm text-ink-2">{ a.def.Summary }</p>
 		if a.Step != "" {
-			<div class="mt-3 flex items-center gap-2 text-sm text-cerulean-700 dark:text-cerulean-300" wire:key="step">
-				<span class="h-2 w-2 shrink-0 animate-pulse rounded-full bg-cerulean-500" aria-hidden="true"></span>{ a.Step } …
+			<div class="mt-3 flex items-center gap-2 text-sm text-blue-text" wire:key="step">
+				<span class="h-2 w-2 shrink-0 animate-pulse rounded-full bg-blue" aria-hidden="true"></span>{ a.Step } …
 			</div>
 		} else if a.Available != "" && !a.Transitional() {
 			{{ from, to := apps.Change(a.App) }}
@@ -282,7 +282,7 @@ templ installedCard(p *appsPage, a appCard) {
 			</div>
 		}
 		if a.hint != nil {
-			<p class={ "mt-2 flex items-start gap-1.5 text-xs", ui.When(a.hint.Warn, "text-amber-800 dark:text-amber-200", "text-cerulean-700 dark:text-cerulean-300") } data-update-hint>
+			<p class={ "mt-2 flex items-start gap-1.5 text-xs", ui.When(a.hint.Warn, "text-yellow-text", "text-blue-text") } data-update-hint>
 				@ui.Icon(ui.I{Name: ui.When(a.hint.Warn, "warn", "info"), Class: "mt-px h-3.5 w-3.5 shrink-0", Stroke: "2"})
 				{ a.hint.Text }
 			</p>
@@ -293,7 +293,7 @@ templ installedCard(p *appsPage, a appCard) {
 		<div x-show="details" x-cloak x-transition.opacity class="mt-3" data-app-details>
 			<dl class={ detailList }>
 				@detail("Image", false) {
-					<span class="font-mono" data-tip={ a.def.ImageRef(a.Tag) }>{ a.def.Image }</span>
+					<span class="font-mono" data-pk-tip={ a.def.ImageRef(a.Tag) }>{ a.def.Image }</span>
 				}
 				@detail("Tag", true) {
 					{ a.Tag }
@@ -368,13 +368,13 @@ templ coreCard(p *appsPage) {
 				@ui.AppLogo(p.server.env, "core", 48, "")
 				<div class="min-w-0">
 					<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-						<span class="text-lg font-CoconPro leading-tight text-gray-900 dark:text-gray-100">PK95 Core</span>
+						<span class="text-lg font-semibold leading-tight text-ink">PK95 Core</span>
 						@ui.Pill(ui.When(running, "updating", "running"), "")
 					</div>
-					<div class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
+					<div class="mt-0.5 text-sm text-muted">
 						Version { core.Version }
 						if core.Revision != "" {
-							<span class="whitespace-nowrap" data-tip="Commit, aus dem das laufende Image gebaut wurde">
+							<span class="whitespace-nowrap" data-pk-tip="Commit, aus dem das laufende Image gebaut wurde">
 								· Build <span class="font-mono">{ core.Revision }</span>
 								if !core.Built.IsZero() {
 									vom { format.Date(core.Built) }
@@ -388,10 +388,10 @@ templ coreCard(p *appsPage) {
 		</div>
 		<div class="mt-3 text-sm">
 			if !core.InDocker {
-				<p class="text-gray-500 dark:text-gray-400">Läuft nicht als Docker-Container, Updates gibt es hier nicht.</p>
+				<p class="text-muted">Läuft nicht als Docker-Container, Updates gibt es hier nicht.</p>
 			} else if running {
-				<p class="flex items-start gap-2 text-cerulean-700 dark:text-cerulean-300">
-					<span class="mt-1.5 h-2 w-2 shrink-0 animate-pulse rounded-full bg-cerulean-500" aria-hidden="true"></span>
+				<p class="flex items-start gap-2 text-blue-text">
+					<span class="mt-1.5 h-2 w-2 shrink-0 animate-pulse rounded-full bg-blue" aria-hidden="true"></span>
 					Das neue Image wird geladen, danach startet PK95 Core neu. Die Seite ist kurz nicht erreichbar und lädt dann von selbst neu.
 				</p>
 			} else if core.Available != nil {
@@ -424,7 +424,7 @@ templ coreCard(p *appsPage) {
 					}
 				}
 			} else {
-				<p class="text-gray-500 dark:text-gray-400">
+				<p class="text-muted">
 					if core.Checked.IsZero() {
 						Aktuell.
 					} else {
@@ -435,7 +435,7 @@ templ coreCard(p *appsPage) {
 			if last := core.Last; !running && last != nil && last.At.After(now.Add(-24*time.Hour)) {
 				switch last.Result {
 					case "failed", "rolled_back":
-						<div class="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+						<div class="pk-note pk-note--red mt-3">
 							<span class="font-medium">Letztes Update fehlgeschlagen.</span>
 							if last.Message != "" {
 								{ last.Message }
@@ -450,7 +450,7 @@ templ coreCard(p *appsPage) {
 							}
 						</div>
 					case "done":
-						<p class="mt-1 text-xs text-green-700 dark:text-green-300">Aktualisiert { format.Ago(last.At, now) }.</p>
+						<p class="mt-1 text-xs text-green-text">Aktualisiert { format.Ago(last.At, now) }.</p>
 				}
 			}
 		</div>
@@ -458,7 +458,7 @@ templ coreCard(p *appsPage) {
 			<dl class={ detailList }>
 				if core.Image != "" {
 					@detail("Image", false) {
-						<span class="font-mono" data-tip={ core.Image }>{ imageName(core.Image) }</span>
+						<span class="font-mono" data-pk-tip={ core.Image }>{ imageName(core.Image) }</span>
 					}
 				}
 				@detail("Gestartet", false) {

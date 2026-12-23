@@ -115,7 +115,7 @@ export function registerPasskeys(Alpine) {
             try {
                 const text = await action();
                 await this.$wire.$refresh();
-                this.$dispatch('notice', { kind: 'success', text });
+                window.pk95ui.toast('success', text);
             } catch (e) {
                 if (e instanceof HttpError && e.status === 423) {
                     this.offen = action;

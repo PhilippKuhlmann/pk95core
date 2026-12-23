@@ -18,7 +18,7 @@ templ computersView(p *computers) {
 		}
 		if !p.notReady {
 			<div class="mx-3 mt-2 flex flex-wrap items-center gap-2" wire:key="filters">
-				<input type="search" wire:model.live.debounce.400ms="q" placeholder="Name enthält …" aria-label="Suche" class={ filterInput, "w-full sm:w-60" }/>
+				@ui.Search("q", "Name enthält …", "w-full sm:w-60")
 				@unitFilter(&p.page, "w-full sm:w-64")
 				@resetButton(p.filtered())
 			</div>
@@ -37,7 +37,7 @@ templ computerModal(p *computers) {
 	{{ d := &p.Details }}
 	@ui.Modal(ui.M{Key: "computer-form", Submit: "save", Size: "lg", Title: cmp.Or(d.Name, "Computer"), Badge: dcBadge(d.DC)}) {
 		if d.DC {
-			<p class="mt-1 max-w-3xl text-sm text-gray-500 dark:text-gray-400">Ein Domänencontroller bleibt aktiv und in Domain Controllers. Nur die Beschreibung lässt sich ändern.</p>
+			<p class="mt-1 max-w-3xl text-sm text-muted">Ein Domänencontroller bleibt aktiv und in Domain Controllers. Nur die Beschreibung lässt sich ändern.</p>
 		}
 		<div class="mt-4 grid grid-cols-1 gap-4">
 			@ui.TextField(ui.T{Model: "form.description", ID: "c-desc", Label: "Beschreibung", Attrs: ui.A{"maxlength": "1024"}})
@@ -48,7 +48,7 @@ templ computerModal(p *computers) {
 				@ui.Checkbox("Aktiv", "Ein deaktivierter Computer kann sich nicht mehr an der Domäne anmelden.", ui.A{"wire:model": "form.enabled"})
 			}
 		</div>
-		<table class="mt-4 w-full text-sm" data-computer-details>
+		<dl class="pk-kv mt-4" data-computer-details>
 			@modules.KV("DNS-Name", d.DNSName, true)
 			@modules.KV("Betriebssystem", strings.TrimSpace(d.OS+" "+d.OSVersion), false)
 			@modules.KV("Letzte Anmeldung", modules.When(d.LastLogon), false)
@@ -56,43 +56,36 @@ templ computerModal(p *computers) {
 			@modules.KV("Gruppen", cmp.Or(names(d.Groups), "–"), false)
 			@modules.KV("SID", d.SID, true)
 			@modules.KV("DN", d.DN, true)
-		</table>
+		</dl>
 	}
 }
 
 templ dcBadge(shown bool) {
 	if shown {
 		<span class="font-sans">
-			@ui.Tag("Domänencontroller", "violet", nil)
+			@ui.Tag("Domänencontroller", "", nil)
 		</span>
 	}
 }
 
 templ computerTable(p *computers) {
 	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto"}) {
-		<table class={ tableClass } data-computers>
-			<thead class={ headClass }>
+		<table class="pk-table pk-table--stack" data-computers>
+			<thead>
 				<tr>
-					<th class="px-4 py-3">Aktiv</th>
-					<th class="px-4 py-3">Name</th>
-					<th class="hidden px-4 py-3 md:table-cell">Betriebssystem</th>
-					<th class="hidden px-4 py-3 lg:table-cell">Organisationseinheit</th>
-					<th class="hidden px-4 py-3 lg:table-cell">Letzte Anmeldung</th>
-					<th class="px-4 py-3"><span class="sr-only">Aktionen</span></th>
+					<th>Name</th>
+					<th class="hidden md:table-cell">Betriebssystem</th>
+					<th class="hidden lg:table-cell">Organisationseinheit</th>
+					<th class="hidden lg:table-cell">Letzte Anmeldung</th>
+					<th>Aktiv</th>
+					<th><span class="sr-only">Aktionen</span></th>
 				</tr>
 			</thead>
-			<tbody class={ rowsClass }>
+			<tbody>
 				for _, d := range p.items {
 					{{ id := ui.JS(d.ID) }}
 					<tr wire:key={ "computer-" + d.ID }>
-						<td class="px-4 py-3 align-top">
-							if d.DC {
-								@ui.Tag("DC", "violet", ui.A{"data-tip": "Domänencontroller bleiben aktiv"})
-							} else {
-								@ui.Switch(d.Enabled, d.Name+" aktiv", "", ui.A{"wire:click": fmt.Sprintf("toggle(%s, %t)", id, d.Enabled)})
-							}
-						</td>
-						<td class="min-w-40 px-4 py-3 align-top">
+						<td class="min-w-40">
 							<button type="button" wire:click={ "edit(" + id + ")" } class={ nameClass }>{ d.Name }</button>
 							<span class={ "block font-mono", small }>{ d.DNSName }</span>
 							if d.Description != "" {
@@ -100,13 +93,20 @@ templ computerTable(p *computers) {
 							}
 							<span class={ "block md:hidden", small }>{ d.OS }</span>
 						</td>
-						<td class="hidden px-4 py-3 align-top text-gray-700 md:table-cell dark:text-gray-300">
+						<td data-label="Betriebssystem" class="hidden md:table-cell">
 							{ d.OS }
 							<span class={ "block", small }>{ d.OSVersion }</span>
 						</td>
-						<td class="hidden px-4 py-3 align-top text-gray-700 lg:table-cell dark:text-gray-300">{ d.OUPath }</td>
-						<td class="hidden whitespace-nowrap px-4 py-3 align-top tabular-nums text-gray-700 lg:table-cell dark:text-gray-300">{ modules.When(d.LastLogon) }</td>
-						<td class="px-4 py-3 align-top">
+						<td data-label="Organisationseinheit" class="hidden lg:table-cell">{ d.OUPath }</td>
+						<td data-label="Letzte Anmeldung" class="hidden whitespace-nowrap tabular-nums lg:table-cell">{ modules.When(d.LastLogon) }</td>
+						<td data-label="Aktiv">
+							if d.DC {
+								@ui.Tag("DC", "", ui.A{"data-pk-tip": "Domänencontroller bleiben aktiv"})
+							} else {
+								@ui.Switch(d.Enabled, d.Name+" aktiv", "", ui.A{"wire:click": fmt.Sprintf("toggle(%s, %t)", id, d.Enabled)})
+							}
+						</td>
+						<td class="pk-table__act">
 							<div class="flex justify-end gap-1">
 								@ui.IconButton(ui.IB{Title: "Bearbeiten", Icon: "pencil", Tone: "gray", Attrs: ui.A{"wire:click": "edit(" + id + ")"}})
 								if !d.DC {

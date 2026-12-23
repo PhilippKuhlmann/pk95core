@@ -40,7 +40,7 @@ templ createShare(p *shares) {
 
 // ---- form --------------------------------------------------------------------------------------
 
-const note = "mt-1 text-xs text-gray-500 dark:text-gray-400"
+const note = "mt-1 text-xs text-muted"
 
 templ shareModal(p *shares) {
 	{{ isNew := p.Editing == newShare }}
@@ -73,7 +73,7 @@ templ permissions(p *shares, isNew bool) {
 	@ui.Section("Berechtigungen", false)
 	<p class={ note }>Gruppen aus PK95 AD und ihr Zugriff auf die Freigabe. Ändern = lesen, schreiben und löschen; Vollzugriff darf zusätzlich Rechte ändern.</p>
 	if p.groupHint != "" {
-		<p class="mt-1 text-xs text-amber-800 dark:text-amber-300" data-group-hint wire:key="group-hint">{ p.groupHint }</p>
+		<p class="mt-1 text-xs text-yellow-text" data-group-hint wire:key="group-hint">{ p.groupHint }</p>
 	}
 	<div class="mt-2 space-y-2" data-permissions wire:key="permissions">
 		for i := range p.Form.Permissions {
@@ -101,12 +101,12 @@ templ permissions(p *shares, isNew bool) {
 		}
 	</div>
 	if len(p.Fixed) > 0 {
-		<ul class="mt-3 space-y-1 text-xs text-gray-600 dark:text-gray-300" data-fixed-permissions wire:key="fixed">
+		<ul class="mt-3 space-y-1 text-xs text-ink-2" data-fixed-permissions wire:key="fixed">
 			for _, r := range p.Fixed {
 				<li class="inline-flex w-full items-center gap-1.5">
 					@ui.Icon(ui.I{Name: "lock", Class: "h-3 w-3"})
 					{ cmp.Or(r.Name, r.SID) + ": " + ui.LabelOf(access, r.Access) }
-					<span class="text-gray-400">(immer)</span>
+					<span class="text-faint">(immer)</span>
 				</li>
 			}
 		</ul>
@@ -147,8 +147,8 @@ templ versions(p *shares) {
 		@ui.Field(ui.F{Label: "Tage", Field: "form.snapshots.weekdays"}) {
 			<div class="mt-2 flex flex-wrap gap-x-3 gap-y-1">
 				for _, d := range weekdays {
-					<label class="inline-flex items-center gap-1 text-sm text-gray-700 dark:text-gray-300">
-						<input type="checkbox" value={ d.Value } wire:model="form.snapshots.weekdays" class="rounded border-gray-300 text-cerulean-600 focus:ring-cerulean-500 dark:border-gray-600 dark:bg-gray-700"/>
+					<label class="inline-flex items-center gap-1 text-sm text-ink-2">
+						<input type="checkbox" value={ d.Value } wire:model="form.snapshots.weekdays"/>
 						{ d.Label }
 					</label>
 				}
@@ -176,7 +176,7 @@ templ quota() {
 
 templ deleteModal(p *shares) {
 	@ui.Modal(ui.M{Key: "share-delete", Submit: "deleteShare", Size: "md", Title: "Freigabe " + p.Deleting + " löschen", SaveLabel: ui.When(p.WithData, "Mit allen Daten löschen", "Freigabe entfernen")}) {
-		<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">
+		<p class="mt-2 text-sm text-ink-2">
 			Die Freigabe verschwindet vom Dateiserver, verbundene Laufwerke funktionieren nicht mehr. Ohne Häkchen bleiben der Ordner,
 			sein Papierkorb und die Vorgängerversionen erhalten; eine neue Freigabe mit diesem Namen kann sie übernehmen.
 		</p>
@@ -193,21 +193,21 @@ templ deleteModal(p *shares) {
 templ snapshotModal(p *shares) {
 	@ui.Modal(ui.M{Key: "share-snapshots", Title: "Vorgängerversionen von " + p.Snapshots}) {
 		<div class="mt-2 flex flex-wrap items-center justify-between gap-2">
-			<p class="text-sm text-gray-600 dark:text-gray-300" data-restore-hint>
+			<p class="text-sm text-ink-2" data-restore-hint>
 				Wiederherstellen über Windows-Explorer → Vorgängerversionen
-				<span class="text-gray-500 dark:text-gray-400">(Rechtsklick auf die Datei oder den Ordner → Eigenschaften).</span>
+				<span class="text-muted">(Rechtsklick auf die Datei oder den Ordner → Eigenschaften).</span>
 			</p>
 			if !p.versions.byHost() {
 				@ui.Button(ui.B{Type: "button", Size: "sm", Label: "Jetzt sichern", Attrs: ui.A{"wire:click": "snapshotNow", "wire:loading.attr": "disabled", "wire:target": "snapshotNow", "data-snapshot-now": true}})
 			}
 		</div>
 		if p.versions.byHost() {
-			<p class="mt-2 text-sm text-gray-600 dark:text-gray-300">Die Snapshots verwaltet der Proxmox-Host.</p>
+			<p class="mt-2 text-sm text-ink-2">Die Snapshots verwaltet der Proxmox-Host.</p>
 		}
 		if p.versionsFailed != nil {
-			<p class="mt-3 text-sm text-amber-800 dark:text-amber-300">{ p.versionsFailed.Text }</p>
+			<p class="mt-3 text-sm text-yellow-text">{ p.versionsFailed.Text }</p>
 		} else if len(p.versions.Items) == 0 {
-			<p class="mt-3 text-sm text-gray-500 dark:text-gray-400">Noch keine Vorgängerversionen.</p>
+			<p class="mt-3 text-sm text-muted">Noch keine Vorgängerversionen.</p>
 		} else {
 			@snapshotTable(p)
 		}
@@ -216,29 +216,29 @@ templ snapshotModal(p *shares) {
 
 templ snapshotTable(p *shares) {
 	<div class="relative mt-3 overflow-x-auto" wire:key="snapshots">
-		<table class="w-full text-left text-sm" data-snapshots>
-			<thead class={ headClass }>
+		<table class="pk-table pk-table--stack" data-snapshots>
+			<thead>
 				<tr>
-					<th class="px-2 py-2">Stand</th>
-					<th class="hidden px-2 py-2 sm:table-cell">Dateien</th>
-					<th class="px-2 py-2">Eigener Platz</th>
-					<th class="hidden px-2 py-2 md:table-cell">Behalten als</th>
-					<th class="px-2 py-2"><span class="sr-only">Aktionen</span></th>
+					<th>Stand</th>
+					<th class="hidden sm:table-cell">Dateien</th>
+					<th>Eigener Platz</th>
+					<th class="hidden md:table-cell">Behalten als</th>
+					<th><span class="sr-only">Aktionen</span></th>
 				</tr>
 			</thead>
-			<tbody class={ rowsClass }>
+			<tbody>
 				for _, s := range p.versions.Items {
 					<tr wire:key={ "snap-" + s.ID }>
-						<td class="px-2 py-2 align-top">
+						<td>
 							{ modules.When(s.Created) }
 							if s.Manual {
-								@ui.Tag("von Hand", "gray", nil)
+								@ui.Tag("von Hand", "", nil)
 							}
 						</td>
-						<td class="hidden px-2 py-2 align-top tabular-nums sm:table-cell">{ format.Count(s.Files) }</td>
-						<td class="px-2 py-2 align-top tabular-nums">{ format.Size(s.Bytes) }</td>
-						<td class="hidden px-2 py-2 align-top text-gray-600 md:table-cell dark:text-gray-300">{ keptAs(s.KeptBy) }</td>
-						<td class="px-2 py-2 text-right align-top">
+						<td data-label="Dateien" class="hidden tabular-nums sm:table-cell">{ format.Count(s.Files) }</td>
+						<td data-label="Eigener Platz" class="tabular-nums">{ format.Size(s.Bytes) }</td>
+						<td data-label="Behalten als" class="hidden md:table-cell">{ keptAs(s.KeptBy) }</td>
+						<td class="pk-table__act">
 							if !p.versions.byHost() {
 								@ui.IconButton(ui.IB{Title: "Vorgängerversion löschen", Icon: "trash", Tone: "red", Attrs: ui.Ask(ui.Q{Title: "Vorgängerversion löschen?", Button: "Löschen",
 									Text: "Der Stand vom " + modules.When(s.Created) + " wird gelöscht.", OK: "$wire.deleteSnapshot(" + ui.JS(s.ID) + ")"})})
@@ -262,8 +262,8 @@ func keptAs(rules []string) string {
 // ---- list --------------------------------------------------------------------------------------
 
 const (
-	nameClass  = "text-left font-DINPro-bold text-cerulean-700 hover:underline dark:text-cerulean-300"
-	smallLabel = "text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400"
+	nameClass  = "text-left font-bold text-blue-text hover:underline"
+	smallLabel = "text-[11px] uppercase tracking-wide text-muted"
 )
 
 // shareCards is the list on a narrow screen.
@@ -282,9 +282,9 @@ templ shareCards(p *shares) {
 					</span>
 				</div>
 				if s.orphans() != "" {
-					<p class="mt-1 text-xs text-amber-800 dark:text-amber-300">{ s.orphans() }</p>
+					<p class="mt-1 text-xs text-yellow-text">{ s.orphans() }</p>
 				}
-				<dl class="mt-3 space-y-2 text-sm text-gray-900 dark:text-gray-100">
+				<dl class="mt-3 space-y-2 text-sm text-ink">
 					<div>
 						<dt class={ smallLabel }>Pfad</dt>
 						<dd>
@@ -293,7 +293,7 @@ templ shareCards(p *shares) {
 					</div>
 					<div>
 						<dt class={ smallLabel }>Rechte</dt>
-						<dd class="text-gray-700 dark:text-gray-300" data-rights>{ s.rights() }</dd>
+						<dd class="text-ink-2" data-rights>{ s.rights() }</dd>
 					</div>
 					<div>
 						<dt class={ smallLabel }>Belegung</dt>
@@ -302,7 +302,7 @@ templ shareCards(p *shares) {
 						</dd>
 					</div>
 				</dl>
-				<div class="mt-3 border-t border-gray-100 pt-2 dark:border-gray-700">
+				<div class="mt-3 border-t border-line-soft pt-2">
 					@shareButtons(p, &s)
 				</div>
 			}
@@ -312,42 +312,42 @@ templ shareCards(p *shares) {
 
 templ shareTable(p *shares) {
 	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 hidden overflow-x-auto md:block", Attrs: ui.A{"wire:key": "table"}}) {
-		<table class={ tableClass } data-shares>
-			<thead class={ headClass }>
+		<table class="pk-table pk-table--stack" data-shares>
+			<thead>
 				<tr>
-					<th class="px-4 py-3">Name</th>
-					<th class="hidden px-4 py-3 xl:table-cell">Pfad</th>
-					<th class="hidden px-4 py-3 xl:table-cell">Rechte</th>
-					<th class="px-4 py-3">Status</th>
-					<th class="px-4 py-3">Belegung</th>
-					<th class="px-4 py-3"><span class="sr-only">Aktionen</span></th>
+					<th>Name</th>
+					<th class="max-2xl:hidden">Pfad</th>
+					<th class="hidden xl:table-cell">Rechte</th>
+					<th>Status</th>
+					<th>Belegung</th>
+					<th><span class="sr-only">Aktionen</span></th>
 				</tr>
 			</thead>
-			<tbody class={ rowsClass }>
+			<tbody>
 				for _, s := range p.items {
 					{{ st := s.state() }}
 					<tr wire:key={ "share-" + s.Name } data-share={ s.Name }>
-						<td class="min-w-48 px-4 py-3 align-top">
+						<td class="min-w-48">
 							<button type="button" wire:click={ "edit(" + ui.JS(s.Name) + ")" } class={ nameClass }>{ s.Name }</button>
 							@about(&s)
 							if s.orphans() != "" {
-								<span class="block text-xs text-amber-800 dark:text-amber-300">{ s.orphans() }</span>
+								<span class="block text-xs text-yellow-text">{ s.orphans() }</span>
 							}
 							<span class="mt-1 block xl:hidden">
-								@ui.Copy(s.UNC, "", "font-mono text-xs text-gray-600 dark:text-gray-300")
+								@ui.Copy(s.UNC, "", "font-mono text-xs text-ink-2")
 							</span>
 						</td>
-						<td class="hidden px-4 py-3 align-top xl:table-cell">
+						<td data-label="Pfad" class="max-2xl:hidden">
 							@ui.Copy(s.UNC, "", "font-mono text-xs")
 						</td>
-						<td class="hidden max-w-64 px-4 py-3 align-top text-xs text-gray-700 xl:table-cell dark:text-gray-300">{ s.rights() }</td>
-						<td class="px-4 py-3 align-top">
+						<td data-label="Rechte" class="hidden max-w-64 text-xs xl:table-cell">{ s.rights() }</td>
+						<td data-label="Status">
 							@ui.Tag(st.Label, st.Tone, ui.A{"data-status": s.Status})
 						</td>
-						<td class="min-w-36 px-4 py-3 align-top">
+						<td data-label="Belegung" class="min-w-36">
 							@usage(&s)
 						</td>
-						<td class="px-4 py-3 align-top">
+						<td class="pk-table__act">
 							@shareButtons(p, &s)
 						</td>
 					</tr>
@@ -360,36 +360,34 @@ templ shareTable(p *shares) {
 templ about(s *share) {
 	if s.Hidden {
 		<span class="ml-1">
-			@ui.Tag("versteckt", "gray", nil)
+			@ui.Tag("versteckt", "", nil)
 		</span>
 	}
 	if s.Description != "" {
-		<span class="block text-xs text-gray-500 dark:text-gray-400">{ s.Description }</span>
+		<span class="block text-xs text-muted">{ s.Description }</span>
 	}
 }
 
 // fill is the color of the bar for a full quota.
 func fill(tone string) string {
 	switch tone {
-	case "rose":
-		return "bg-rose-500"
-	case "amber":
-		return "bg-amber-500"
+	case "red":
+		return "pk-bar--red"
+	case "yellow":
+		return "pk-bar--yellow"
 	}
-	return "bg-cerulean-500"
+	return ""
 }
 
 templ usage(s *share) {
 	<div class="text-sm tabular-nums">
 		{ format.Size(s.Usage.Bytes) }
 		if s.Quota.Bytes > 0 {
-			<span class="text-gray-500 dark:text-gray-400">von { format.Size(s.Quota.Bytes) }</span>
+			<span class="text-muted">von { format.Size(s.Quota.Bytes) }</span>
 		}
 	</div>
 	if percent := s.used(); percent >= 0 {
-		<div class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700" role="img" aria-label={ fmt.Sprint(percent, " % des Kontingents") }>
-			<div class={ "h-full rounded-full", fill(s.state().Tone) } style={ fmt.Sprintf("width: %d%%", percent) }></div>
-		</div>
+		<div class={ "pk-bar mt-1", fill(s.state().Tone) } role="img" aria-label={ fmt.Sprint(percent, " % des Kontingents") }><span style={ fmt.Sprintf("width: %d%%", percent) }></span></div>
 	}
 }
 

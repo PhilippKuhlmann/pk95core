@@ -188,13 +188,13 @@ func (h *checkedHost) spoken() string {
 func (t checked) color() string {
 	switch {
 	case t.Total <= 0:
-		return "bg-gray-200 dark:bg-gray-700"
+		return "bg-gray-bg"
 	case t.OK == t.Total:
-		return "bg-green-500"
+		return "bg-green"
 	case t.OK == 0:
-		return "bg-rose-500"
+		return "bg-red"
 	}
-	return "bg-amber-500"
+	return "bg-yellow"
 }
 
 func (t checked) tip() string {

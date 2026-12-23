@@ -32,7 +32,7 @@ templ ousView(p *ous) {
 		}
 		if p.Deleting != "" {
 			@ui.Modal(ui.M{Key: "ou-delete", Submit: "delete", Size: "md", SaveLabel: "Löschen", Title: "Organisationseinheit löschen?"}) {
-				<p class="mt-1 text-sm text-gray-600 dark:text-gray-300">{ p.place(p.Deleting) } wird gelöscht. Verknüpfungen von Gruppenrichtlinien mit dieser OU fallen weg.</p>
+				<p class="mt-1 text-sm text-ink-2">{ p.place(p.Deleting) } wird gelöscht. Verknüpfungen von Gruppenrichtlinien mit dieser OU fallen weg.</p>
 				@ui.Checkbox("Mit allem darin löschen", "Auch Benutzer, Gruppen, Computer und Unter-OUs darin. Das lässt sich nicht rückgängig machen.", ui.A{"wire:model": "recursive"})
 				@ui.FieldError("recursive", "", false)
 			}
@@ -56,7 +56,7 @@ templ unitModal(p *ous) {
 	{{ isNew, n := p.Editing == newObject, &p.Node }}
 	@ui.Modal(ui.M{Key: "ou-form", Submit: "save", Size: "lg", SaveLabel: ui.When(isNew, "Anlegen", "Speichern"), Title: ui.When(isNew, "Organisationseinheit anlegen", cmp.Or(n.Name, "Organisationseinheit"))}) {
 		if n.Protected {
-			<p class="mt-1 max-w-3xl text-sm text-gray-500 dark:text-gray-400">{ cmp.Or(nodeKinds[n.Type], "Eingebaut") }: Name und Ort bleiben, nur die Beschreibung lässt sich ändern.</p>
+			<p class="mt-1 max-w-3xl text-sm text-muted">{ cmp.Or(nodeKinds[n.Type], "Eingebaut") }: Name und Ort bleiben, nur die Beschreibung lässt sich ändern.</p>
 		}
 		<div class="mt-4 grid grid-cols-1 gap-4">
 			@ui.TextField(ui.T{Model: "form.name", ID: "o-name", Label: "Name", Help: `Bis 64 Zeichen, ohne , + " \ < > ; = / #.`, Required: true, Attrs: ui.A{"maxlength": "64", "disabled": n.Protected}})
@@ -75,24 +75,24 @@ templ unitModal(p *ous) {
 
 templ inheritanceModal(p *ous) {
 	@ui.Modal(ui.M{Key: "ou-inheritance", Size: "lg", Title: "Gruppenrichtlinien für " + p.place(p.Asked)}) {
-		<p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Was für Benutzer und Computer hier gilt, in dieser Reihenfolge: Nummer 1 setzt sich bei widersprüchlichen Einstellungen durch.</p>
+		<p class="mt-1 text-sm text-muted">Was für Benutzer und Computer hier gilt, in dieser Reihenfolge: Nummer 1 setzt sich bei widersprüchlichen Einstellungen durch.</p>
 		if p.applies.Blocked {
 			@ui.Callout(ui.Note{Title: "Vererbung blockiert", Class: "mt-3"}) {
 				Von oben gelten nur erzwungene Gruppenrichtlinien.
 			}
 		}
 		if len(p.applies.Items) == 0 {
-			<p class="mt-4 text-sm text-gray-500 dark:text-gray-400" data-inheritance-empty>Hier gilt keine Gruppenrichtlinie.</p>
+			<p class="mt-4 text-sm text-muted" data-inheritance-empty>Hier gilt keine Gruppenrichtlinie.</p>
 		} else {
-			<ol class="mt-4 divide-y divide-gray-100 rounded-lg border border-gray-200 text-sm dark:divide-gray-700 dark:border-gray-700" data-inheritance>
+			<ol class="mt-4 divide-y divide-line-soft rounded-lg border border-line text-sm" data-inheritance>
 				for _, i := range p.applies.Items {
 					<li class="flex items-start gap-3 px-4 py-2">
-						<span class="w-6 shrink-0 text-right tabular-nums text-gray-500 dark:text-gray-400">{ strconv.Itoa(i.Precedence) }</span>
+						<span class="w-6 shrink-0 text-right tabular-nums text-muted">{ strconv.Itoa(i.Precedence) }</span>
 						<span class="min-w-0 flex-1">
-							<span class="font-DINPro-bold text-gray-900 dark:text-gray-100">{ i.Name }</span>
+							<span class="font-bold text-ink">{ i.Name }</span>
 							if i.Enforced {
 								<span class="ml-1">
-									@ui.Tag("Erzwungen", "amber", nil)
+									@ui.Tag("Erzwungen", "", nil)
 								</span>
 							}
 							<span class={ "block", small }>verknüpft mit { i.From }</span>
@@ -106,34 +106,34 @@ templ inheritanceModal(p *ous) {
 
 templ unitTable(p *ous) {
 	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto", Attrs: ui.A{"wire:key": "tree"}}) {
-		<table class={ tableClass } data-ous>
-			<thead class={ headClass }>
+		<table class="pk-table pk-table--stack" data-ous>
+			<thead>
 				<tr>
-					<th class="px-4 py-3">Name</th>
-					<th class="hidden px-4 py-3 md:table-cell">Beschreibung</th>
-					<th class="px-4 py-3"><span class="sr-only">Aktionen</span></th>
+					<th>Name</th>
+					<th class="hidden md:table-cell">Beschreibung</th>
+					<th><span class="sr-only">Aktionen</span></th>
 				</tr>
 			</thead>
-			<tbody class={ rowsClass }>
+			<tbody>
 				for _, u := range p.tree {
 					<tr wire:key={ "ou-" + u.ID }>
-						<td class="min-w-56 px-4 py-2.5 align-top">
+						<td class="min-w-56">
 							<span class="flex items-start gap-2" style={ fmt.Sprintf("padding-left: %grem", float64(min(u.Depth, 8))*1.25) }>
-								@ui.Icon(ui.I{Name: nodeIcon(u.Type), Class: "mt-0.5 h-4 w-4 shrink-0 text-gray-400"})
+								@ui.Icon(ui.I{Name: nodeIcon(u.Type), Class: "mt-0.5 h-4 w-4 shrink-0 text-faint"})
 								<span class="min-w-0">
 									if u.Type == "builtin" {
-										<span class="text-gray-700 dark:text-gray-300">{ u.Name }</span>
+										<span class="text-ink-2">{ u.Name }</span>
 									} else {
 										<button type="button" wire:click={ "edit(" + ui.JS(u.ID) + ")" } class={ nameClass }>{ u.Name }</button>
 									}
 									if label := nodeKinds[u.Type]; label != "" {
 										<span class="ml-1">
-											@ui.Tag(label, "gray", nil)
+											@ui.Tag(label, "", nil)
 										</span>
 									}
 									if u.BlockInheritance {
 										<span class="ml-1">
-											@ui.Tag("Vererbung blockiert", "amber", nil)
+											@ui.Tag("Vererbung blockiert", "", nil)
 										</span>
 									}
 									if u.Description != "" {
@@ -142,8 +142,8 @@ templ unitTable(p *ous) {
 								</span>
 							</span>
 						</td>
-						<td class="hidden px-4 py-2.5 align-top text-gray-600 md:table-cell dark:text-gray-300">{ u.Description }</td>
-						<td class="px-4 py-2.5 align-top">
+						<td data-label="Beschreibung" class="hidden md:table-cell">{ u.Description }</td>
+						<td class="pk-table__act">
 							@unitButtons(&u)
 						</td>
 					</tr>

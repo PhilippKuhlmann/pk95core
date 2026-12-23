@@ -45,17 +45,17 @@ templ serverView(p *server) {
 }
 
 const (
-	good = "text-green-700 dark:text-green-300"
-	bad  = "text-rose-700 dark:text-rose-300"
-	warn = "text-amber-800 dark:text-amber-300"
-	tiny = "text-xs text-gray-500 dark:text-gray-400"
-	dark = "text-gray-900 dark:text-gray-100"
+	good = "text-green-text"
+	bad  = "text-red-text"
+	warn = "text-yellow-text"
+	tiny = "text-xs text-muted"
+	dark = "text-ink"
 )
 
 // ---- assistant ---------------------------------------------------------------------------------
 templ assistant(p *server) {
 	@ui.Panel(ui.P{Class: "m-3 max-w-3xl", Attrs: ui.A{"data-setup": true, "wire:key": "setup"}}) {
-		<div class={ "text-lg font-CoconPro", dark }>Dateiserver einrichten</div>
+		<div class={ "text-lg font-semibold", dark }>Dateiserver einrichten</div>
 		<p class={ modules.Explain }>
 			PK95 File tritt der Domäne von PK95 AD als Dateiserver bei. PK95 Core legt dafür in PK95 AD das Computerkonto und den
 			DNS-Eintrag an; ein Administrator-Kennwort ist nicht nötig. Der Server bekommt eine eigene IP-Adresse im LAN.
@@ -63,8 +63,8 @@ templ assistant(p *server) {
 		if p.ad.state != "ready" {
 			@domainFirst(p)
 		} else if p.setup.State == "joining" {
-			<div class="mt-4 flex items-center gap-2 text-sm text-cerulean-700 dark:text-cerulean-300" data-setup-running wire:key="running">
-				<span class="h-2 w-2 animate-pulse rounded-full bg-cerulean-500"></span>
+			<div class="mt-4 flex items-center gap-2 text-sm text-blue-text" data-setup-running wire:key="running">
+				<span class="h-2 w-2 animate-pulse rounded-full bg-blue"></span>
 				Der Dateiserver tritt der Domäne bei (etwa 10 bis 30 Sekunden) …
 			</div>
 		} else {
@@ -78,8 +78,8 @@ templ assistant(p *server) {
 		}
 		if len(p.setup.Log) > 0 {
 			<details class="mt-4" open?={ p.setup.State == "joining" } wire:key="log">
-				<summary class="cursor-pointer text-sm text-cerulean-700 dark:text-cerulean-300">Protokoll der Einrichtung</summary>
-				<pre class="mt-2 max-h-72 overflow-auto rounded-lg bg-gray-900 p-3 text-xs text-gray-100" data-setup-log>{ strings.Join(p.setup.Log, "\n") }</pre>
+				<summary class="cursor-pointer text-sm text-blue-text">Protokoll der Einrichtung</summary>
+				<pre class="mt-2 max-h-72 overflow-auto rounded-lg bg-console p-3 text-xs text-console-ink" data-setup-log>{ strings.Join(p.setup.Log, "\n") }</pre>
 			</details>
 		}
 	}
@@ -126,12 +126,12 @@ func size(bytes *int64) string {
 
 // folder is what the app found out about the mount point of the data.
 templ folder(s *setupState) {
-	<div class="mt-4 rounded-lg border border-gray-200 p-3 text-sm dark:border-gray-700" data-storage-check wire:key="folder">
+	<div class="mt-4 rounded-lg border border-line p-3 text-sm" data-storage-check wire:key="folder">
 		<div class={ "font-medium", dark }>
 			Datenordner
-			<span class="font-mono text-gray-600 dark:text-gray-300">{ cmp.Or(s.Storage.Path, "/srv/files") }</span>
+			<span class="font-mono text-ink-2">{ cmp.Or(s.Storage.Path, "/srv/files") }</span>
 		</div>
-		<div class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-gray-700 dark:text-gray-300">
+		<div class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-ink-2">
 			<span>Dateisystem <span class="font-mono">{ cmp.Or(s.Storage.FileSystem, "–") }</span></span>
 			<span>{ size(s.Storage.Free) } frei von { size(s.Storage.Total) }</span>
 			<span class={ ui.When(s.Storage.Attributes, good, bad) }>Attribute (ACLs) { ui.When(s.Storage.Attributes, "ja", "nein") }</span>
@@ -263,21 +263,21 @@ templ resetAccount(p *server) {
 func segment(key, tone string) string {
 	switch key {
 	case "shares":
-		return "bg-cerulean-500"
+		return "bg-blue"
 	case "snapshots":
-		return "bg-violet-500"
+		return "bg-muted"
 	case "recycle":
-		return "bg-amber-400"
+		return "bg-yellow"
 	case "other":
-		return "bg-gray-400 dark:bg-gray-500"
+		return "bg-faint"
 	}
 	switch tone {
 	case "warn":
-		return "bg-amber-200 dark:bg-amber-900/60"
+		return "bg-yellow-line"
 	case "bad":
-		return "bg-rose-200 dark:bg-rose-900/60"
+		return "bg-red-line"
 	}
-	return "bg-gray-100 dark:bg-gray-700"
+	return "bg-gray-bg"
 }
 
 templ storage(d *dashboard, limits *serverSettings) {
@@ -285,16 +285,16 @@ templ storage(d *dashboard, limits *serverSettings) {
 	@ui.Panel(ui.P{Class: "m-3", Attrs: ui.A{"data-storage": true, "wire:key": "storage"}}) {
 		<div class="flex flex-wrap items-baseline justify-between gap-2">
 			<div class={ modules.Title }>Speicherplatz</div>
-			<div class={ "text-sm", map[string]string{"ok": "text-gray-700 dark:text-gray-300", "warn": warn, "bad": bad}[tone] } data-storage-free>{ format.Size(d.Storage.Free) } frei von { format.Size(d.Storage.Total) } ({ fmt.Sprint(free) } %)</div>
+			<div class={ "text-sm", map[string]string{"ok": "text-ink-2", "warn": warn, "bad": bad}[tone] } data-storage-free>{ format.Size(d.Storage.Free) } frei von { format.Size(d.Storage.Total) } ({ fmt.Sprint(free) } %)</div>
 		</div>
-		<div class="mt-3 flex h-4 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700" role="img" data-storage-bar data-tone={ tone } aria-label={ describe(parts) }>
+		<div class="mt-3 flex h-4 w-full overflow-hidden rounded-full bg-track" role="img" data-storage-bar data-tone={ tone } aria-label={ describe(parts) }>
 			for _, s := range parts {
 				if s.Percent > 0 {
-					<span class={ "h-full", segment(s.Key, tone) } style={ fmt.Sprintf("width: %.2f%%", s.Percent) } data-tip={ s.Label + ": " + format.Size(s.Bytes) }></span>
+					<span class={ "h-full", segment(s.Key, tone) } style={ fmt.Sprintf("width: %.2f%%", s.Percent) } data-pk-tip={ s.Label + ": " + format.Size(s.Bytes) }></span>
 				}
 			}
 		</div>
-		<ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600 dark:text-gray-300">
+		<ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2">
 			for _, s := range parts {
 				if s.Key != "other" || s.Bytes > 0 {
 					<li class="inline-flex items-center gap-1.5">
@@ -310,7 +310,7 @@ templ storage(d *dashboard, limits *serverSettings) {
 	}
 }
 
-const tileClass = "rounded-xl border border-gray-200 bg-white p-4 shadow-xs dark:border-gray-700 dark:bg-gray-800"
+const tileClass = "rounded-xl border border-line bg-panel p-4 shadow-xs"
 
 templ tiles(p *server, d *dashboard) {
 	<div class="m-3 grid grid-cols-2 gap-3 md:grid-cols-4" wire:key="tiles">
@@ -320,7 +320,7 @@ templ tiles(p *server, d *dashboard) {
 		<div class={ tileClass } data-snapshots-status>
 			{{ s := d.Snapshots }}
 			<div class={ tiny }>Vorgängerversionen</div>
-			<div class={ "text-xl font-DINPro-bold", dark }>{ fmt.Sprint(s.Count) }</div>
+			<div class={ "text-xl font-bold", dark }>{ fmt.Sprint(s.Count) }</div>
 			<div class={ tiny, "mt-1" }>
 				if s.LastRun != 0 {
 					Zuletzt { modules.When(s.LastRun) }
@@ -339,9 +339,9 @@ templ tiles(p *server, d *dashboard) {
 }
 
 templ tile(href, label string, n int) {
-	<a href={ templ.URL(href) } wire:navigate class={ tileClass, "hover:border-cerulean-300" }>
+	<a href={ templ.URL(href) } wire:navigate class={ tileClass, "hover:border-blue-line" }>
 		<div class={ tiny }>{ label }</div>
-		<div class={ "text-xl font-DINPro-bold", dark }>{ fmt.Sprint(n) }</div>
+		<div class={ "text-xl font-bold", dark }>{ fmt.Sprint(n) }</div>
 	</a>
 }
 
@@ -379,7 +379,7 @@ templ services(p *server, s *status) {
 			<span
 				class="inline-flex items-center gap-1.5"
 				if s.Trust.Message != "" {
-					data-tip={ s.Trust.Message }
+					data-pk-tip={ s.Trust.Message }
 				}
 				data-trust
 			>
@@ -404,11 +404,11 @@ templ services(p *server, s *status) {
 			}
 		}
 		if me := p.identity(); me != nil {
-			<table class="mt-3 w-full text-sm">
+			<dl class="pk-kv mt-3">
 				@modules.KV("Server", me.FQDN, true)
 				@modules.KV("Domäne", strings.Trim(me.Realm+" · "+me.Workgroup, " ·"), false)
 				@modules.KV("Domänencontroller", me.DC.Hostname, true)
-			</table>
+			</dl>
 		}
 	}
 }
@@ -418,7 +418,7 @@ templ serviceState(name string, s service) {
 }
 
 templ dot(ok bool) {
-	<span class={ "h-2 w-2 rounded-full", ui.When(ok, "bg-green-500", "bg-rose-500") }></span>
+	<span class={ "h-2 w-2 shrink-0 rounded-full", ui.When(ok, "bg-green", "bg-red") }></span>
 }
 
 templ settings(p *server) {
