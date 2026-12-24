@@ -124,7 +124,7 @@ templ dashboardView(c *live.Ctx, d *dashboard) {
 						<li class="flex gap-3 py-2">
 							@dot("mt-1.5 shrink-0 " + severityDot(e.Severity))
 							<span class="w-24 shrink-0 font-mono text-xs text-muted">{ format.DayMinute(e.Occurred) }</span>
-							<span class="min-w-0 text-ink"><span class="font-bold">{ d.nameOf(e.App) }:</span> { e.Title }</span>
+							<span class="min-w-0 wrap-anywhere text-ink"><span class="font-bold">{ d.nameOf(e.App) }:</span> { e.Title }</span>
 						</li>
 					}
 				</ul>
