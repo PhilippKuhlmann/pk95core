@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/a-h/templ"
 
@@ -241,7 +242,7 @@ func (s *Server) showAppPage(w http.ResponseWriter, r *http.Request) {
 	}
 	name, title := s.modulePage(a, page)
 	if name != "" {
-		s.component(name, title+" · "+s.Apps.Name(a), "", func(*http.Request) live.Params { return live.Params{"app": id} })(w, r)
+		s.component(name, strings.TrimPrefix(s.Apps.Name(a), "PK95 ")+" - "+title, "", func(*http.Request) live.Params { return live.Params{"app": id} })(w, r)
 		return
 	}
 	s.fail(w, r, http.StatusNotFound, "")

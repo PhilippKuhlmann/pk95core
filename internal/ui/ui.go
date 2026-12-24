@@ -191,11 +191,12 @@ type Page struct {
 // design is the address of a file of the design; the version makes a new Core load it again.
 func (p Page) design(file string) string { return "/pk95/" + file + "?v=" + url.QueryEscape(p.Version) }
 
+// title starts with the name of the program: a browser tab cuts off the end.
 func (p Page) title() string {
 	if p.Title == "" {
 		return "PK95 Core"
 	}
-	return p.Title + " · PK95 Core"
+	return "PK95 Core - " + p.Title
 }
 
 func initials(name string) string {

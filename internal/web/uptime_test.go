@@ -109,7 +109,7 @@ func TestMenuOffersThePagesOfAnApp(t *testing.T) {
 	// the page opens at once with a skeleton, the group of the app is open and the page is marked
 	b.asked("uptime")
 	_, p.html = b.get("/apps/uptime/monitors")
-	p.has(`data-pk-remember="uptime" open`, `aria-current="page"`, "<title>Monitore · PK95 Uptime")
+	p.has(`data-pk-remember="uptime" open`, `aria-current="page"`, "<title>PK95 Core - Uptime - Monitore</title>")
 	if asked := b.asked("uptime"); len(asked) > 0 {
 		t.Errorf("die Seite wartet auf die App: %v", asked)
 	}
