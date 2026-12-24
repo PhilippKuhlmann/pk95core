@@ -97,9 +97,9 @@ templ pick(i In) {
 }
 
 // Password is a password field with an eye to show it.
-templ Password(id, name, autocomplete string) {
+templ Password(id, name, autocomplete, value string) {
 	<div class="pk-inputwrap">
-		@Input(In{Field: name, Attrs: A{"id": id, "name": name, "type": "password", "autocomplete": autocomplete, "required": true}})
+		@Input(In{Field: name, Attrs: A{"id": id, "name": name, "type": "password", "value": value, "autocomplete": autocomplete, "required": true}})
 		@eye()
 	</div>
 }

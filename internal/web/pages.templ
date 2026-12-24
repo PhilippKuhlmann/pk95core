@@ -18,9 +18,11 @@ templ loginPage(p ui.Page, f loginForm) {
 				</div>
 			}
 			if f.Demo {
-				<div class="pk-note pk-note--slim">
-					@ui.Icon(ui.I{Name: "info"})
-					<div>Demo-Modus: Benutzer <strong>{ demo.User }</strong>, Passwort <strong>{ demo.Password }</strong></div>
+				<div class="pk-note" role="note" data-demo-login>
+					<div>
+						<b>Demo</b>Alle Daten sind Beispieldaten. Die Felder sind schon ausgefüllt.
+						<dl class="pk-note__list"><dt>Benutzer</dt><dd>{ demo.User }</dd><dt>Passwort</dt><dd>{ demo.Password }</dd></dl>
+					</div>
 				</div>
 			}
 			<form method="POST" action="/login">
@@ -31,7 +33,7 @@ templ loginPage(p ui.Page, f loginForm) {
 				</div>
 				<div class="pk-field">
 					@ui.Label("Passwort", "password", false)
-					@ui.Password("password", "password", "current-password")
+					@ui.Password("password", "password", "current-password", f.Password)
 				</div>
 				<label class="pk-check"><input id="remember_me" type="checkbox" name="remember"/><span>Angemeldet bleiben</span></label>
 				@ui.Button(ui.B{Size: "blatt", Label: "Anmelden"})
@@ -58,10 +60,10 @@ templ setupPage(p ui.Page, name string, needsCode bool) {
 					@ui.Input(ui.In{Field: "username", Attrs: ui.A{"id": "username", "name": "username", "type": "text", "value": name, "autocomplete": "username", "required": true, "autofocus": !needsCode}})
 				}
 				@ui.Field(ui.F{Label: "Passwort", For: "password", Field: "password", Help: "Mindestens 10 Zeichen."}) {
-					@ui.Password("password", "password", "new-password")
+					@ui.Password("password", "password", "new-password", "")
 				}
 				@ui.Field(ui.F{Label: "Passwort wiederholen", For: "password2", Field: "password2"}) {
-					@ui.Password("password2", "password2", "new-password")
+					@ui.Password("password2", "password2", "new-password", "")
 				}
 				@ui.Button(ui.B{Size: "blatt", Label: "Konto anlegen"})
 			</form>
