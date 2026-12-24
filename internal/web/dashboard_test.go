@@ -155,7 +155,7 @@ func TestDashboardItselfAsksNoApp(t *testing.T) {
 		}
 	}
 	// the sidebar knows the page, and signing in leads to it
-	if _, body := b.get("/"); !strings.Contains(body, "<title>Dashboard · PK95 Core</title>") {
+	if _, body := b.get("/"); !strings.Contains(body, "<title>PK95 Core - Dashboard</title>") {
 		t.Error("Titel fehlt")
 	}
 
