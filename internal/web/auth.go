@@ -1,6 +1,7 @@
 package web
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"crypto/subtle"
@@ -18,6 +19,7 @@ import (
 	"unicode/utf8"
 
 	"pk95core/internal/config"
+	"pk95core/internal/demo"
 	"pk95core/internal/laravel"
 	"pk95core/internal/live"
 	"pk95core/internal/store"
@@ -38,6 +40,7 @@ type loginForm struct {
 	Username string
 	Idle     bool // signed out for lack of use
 	Demo     bool
+	Password string // only in the demo, where it is no secret
 	Passkeys string // the address they work on, empty while nobody has one
 }
 
@@ -64,6 +67,9 @@ func (s *Server) showLogin(w http.ResponseWriter, r *http.Request) {
 	var back formErrors
 	s.take(r, "form", &back)
 	form := loginForm{Username: back.Username, Demo: s.cfg.Demo}
+	if form.Demo {
+		form.Username, form.Password = cmp.Or(back.Username, demo.User), demo.Password
+	}
 	s.take(r, "idle", &form.Idle)
 	if any, err := s.passkeys.Any(r.Context()); err != nil {
 		slog.Error("Passkeys nicht lesbar", "err", err)
