@@ -22,6 +22,30 @@ document.addEventListener('livewire:init', () => {
     });
 });
 
+// ---- buttons after a failed save ---------------------------------------------------
+// Two places lock the button of a form while it is sent: Livewire locks the whole form, then
+// wire:loading.attr="disabled" remembers the button as "was locked before" and puts that back at
+// the end. After a successful save the new markup hides this, after an outage or an error the
+// button would stay locked for good. So what was usable before the submit is made usable again.
+const submitted = new Map(); // component id -> buttons and fields that were usable before the submit
+document.addEventListener('submit', (event) => {
+    const id = event.target.closest('[wire\\:id]')?.getAttribute('wire:id');
+    if (id) submitted.set(id, [...event.target.elements].filter((field) => !field.disabled));
+}, true);
+document.addEventListener('livewire:init', () => {
+    window.Livewire.interceptMessage(({ message, onError, onFailure, onSuccess }) => {
+        const id = message.component.id;
+        const unlock = () => {
+            const fields = submitted.get(id) ?? [];
+            submitted.delete(id);
+            setTimeout(() => fields.forEach((field) => { field.disabled = false; })); // after Livewire's own clean-up
+        };
+        onError(unlock);
+        onFailure(unlock);
+        onSuccess(() => submitted.delete(id));
+    });
+});
+
 // ---- loading skeletons (internal/ui/skeleton.templ) -----------------------------
 // When a deferred page or tile replaces its skeleton, the real content fades in briefly
 // (150 ms) instead of switching hard. Not with reduced motion.
