@@ -296,7 +296,8 @@ func TestDemoVisitorsDoNotLockEachOtherOut(t *testing.T) {
 func TestDemoIsNamedOnTheSignInPage(t *testing.T) {
 	b := demoCore(t)
 	b.clean()
-	if _, page := b.get("/login"); !strings.Contains(page, "data-demo-login") || !strings.Contains(page, `value="`+demo.Password+`"`) {
+	if _, page := b.get("/login"); !strings.Contains(page, "data-demo-login") || !strings.Contains(page, `value="`+demo.Password+`"`) ||
+		strings.Count(page, "autofocus") != 1 {
 		t.Error("die Zugangsdaten der Demo fehlen")
 	}
 	b = start(t, nil)
