@@ -24,7 +24,7 @@ const (
 	logButton  = "inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-1.5 text-sm text-ink-2 hover:bg-hover"
 	focused    = ""
 	removable  = "truncate rounded-full border border-line bg-panel-2 px-2.5 py-1 text-xs text-ink-2 hover:border-red-line hover:bg-red-soft"
-	removeAll  = "text-xs text-blue-text underline hover:no-underline"
+	removeAll  = "text-xs text-blue-text hover:underline"
 	needsExact = "Braucht PK95 Proxy " + exactFilters
 
 	// what dims the table, never the poll

@@ -90,7 +90,7 @@ templ firewallCard(p *overview, w *firewallToday) {
 		if !w.Active {
 			<p class={ tile, "text-sm text-ink-2" } data-waf-inactive>
 				Web-Firewall: auf keinem Host eingeschaltet.
-				<a href={ templ.URL(p.Link("waf") + "?tab=einstellungen") } wire:navigate class="text-blue-text underline hover:no-underline">Einstellungen</a>
+				<a href={ templ.URL(p.Link("waf") + "?tab=einstellungen") } wire:navigate class="text-blue-text hover:underline">Einstellungen</a>
 			</p>
 		} else {
 			<a href={ templ.URL(p.Link("waf") + "?tab=uebersicht") } wire:navigate class="inline-flex items-center gap-1 text-sm font-medium text-ink-2 hover:text-blue-text" data-waf-card-link>

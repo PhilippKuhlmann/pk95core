@@ -225,7 +225,7 @@ func publicAddress(p *statusPages) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "\" wire:navigate class=\"underline\">App-Details</a> → „Neu erstellen“), dann sind die Seiten über den Proxy erreichbar.</span></p>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "\" wire:navigate class=\"hover:underline\">App-Details</a> → „Neu erstellen“), dann sind die Seiten über den Proxy erreichbar.</span></p>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

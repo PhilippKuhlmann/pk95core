@@ -33,10 +33,10 @@ func TestDaily(t *testing.T) {
 	}
 	// a host with two domains, added up per day
 	both := d.of([]string{"a.example.de", "b.example.de"})
-	if both.Total != (figuresOfDay{5, 3, 13, true}) || d.spoken(both) != "13.11. 2, 14.11. 3" || d.bar(both, "2026-11-14") != 100 || d.bar(both, "2026-11-13") != 67 {
-		t.Errorf("zwei Domains: %v, %s", both.Total, d.spoken(both))
+	if both.Total != (figuresOfDay{5, 3, 13, true}) || both.Series["2026-11-13"].Pages != 2 || both.Series["2026-11-14"].Pages != 3 {
+		t.Errorf("zwei Domains: %v, %v", both.Total, both.Series)
 	}
-	if none := d.of([]string{"c.example.de"}); none.Total != (figuresOfDay{}) || d.bar(none, "2026-11-14") != 8 {
+	if none := d.of([]string{"c.example.de"}); none.Total != (figuresOfDay{}) {
 		t.Errorf("ohne Aufrufe: %v", none.Total)
 	}
 	if got := both.Series["2026-11-13"].tip("2026-11-13"); got != "13.11.: 2 Seitenaufrufe, 2 Besucher, 4 Zugriffe\nGeschätzt, vor Einführung der Seitenzählung" {

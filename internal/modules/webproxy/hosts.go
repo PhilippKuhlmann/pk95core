@@ -231,26 +231,29 @@ func (h *panelHost) matches(query, list string) bool {
 	return true
 }
 
+// breakable is a text as HTML that wraps after a dot, not inside a word.
+func breakable(s string) string { return strings.ReplaceAll(templ.EscapeString(s), ".", ".<wbr>") }
+
 // marked is the text as HTML with the words of the search marked.
 func marked(text, query string) string {
 	words := strings.Fields(query)
 	if len(words) == 0 {
-		return templ.EscapeString(text)
+		return breakable(text)
 	}
 	for i, w := range words {
 		words[i] = regexp.QuoteMeta(w)
 	}
 	find, err := regexp.Compile("(?i)" + strings.Join(words, "|"))
 	if err != nil { // no text: half a character
-		return templ.EscapeString(text)
+		return breakable(text)
 	}
 	var out strings.Builder
 	at := 0
 	for _, hit := range find.FindAllStringIndex(text, -1) {
-		out.WriteString(templ.EscapeString(text[at:hit[0]]) + `<mark class="rounded-sm bg-yellow-line px-0.5 text-inherit">` + templ.EscapeString(text[hit[0]:hit[1]]) + "</mark>")
+		out.WriteString(breakable(text[at:hit[0]]) + `<mark class="rounded-sm bg-yellow-line px-0.5 text-inherit">` + breakable(text[hit[0]:hit[1]]) + "</mark>")
 		at = hit[1]
 	}
-	return out.String() + templ.EscapeString(text[at:])
+	return out.String() + breakable(text[at:])
 }
 
 // siteURL opens a domain in the browser, "" for a wildcard. Always https: Caddy serves every host with TLS.

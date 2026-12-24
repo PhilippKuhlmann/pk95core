@@ -840,7 +840,7 @@ func hostTuning(p *hostsPage) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 53, "\" wire:navigate data-waf-central-link class=\"text-blue-text underline hover:no-underline\">Zentral bearbeiten</a></p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 53, "\" wire:navigate data-waf-central-link class=\"text-blue-text hover:underline\">Zentral bearbeiten</a></p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

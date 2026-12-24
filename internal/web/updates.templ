@@ -41,7 +41,7 @@ templ updatesView(p *updatesPage) {
 		<div class="m-3 max-w-4xl space-y-3">
 			if p.run != nil {
 				@ui.Callout(ui.Note{Title: runTitle(p.run), Attrs: ui.A{"data-update-run": true, "wire:key": "run"}}) {
-					Eins nach dem anderen, PK95 Core zuletzt. <a href="/apps" wire:navigate class="font-medium underline">Fortschritt unter Apps</a>
+					Eins nach dem anderen, PK95 Core zuletzt. <a href="/apps" wire:navigate class="font-medium hover:underline">Fortschritt unter Apps</a>
 				}
 			}
 			@ui.Panel(ui.P{Attrs: ui.A{"data-next-window": true, "wire:key": "window"}}) {

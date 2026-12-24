@@ -231,7 +231,7 @@ templ hostTuning(p *hostsPage) {
 		if p.Inherit {
 			<p class="mb-2 text-xs text-muted" data-waf-inherited>
 				Gilt wie zentral eingestellt.
-				<a href={ templ.URL(p.Link("waf") + "?tab=einstellungen") } wire:navigate data-waf-central-link class="text-blue-text underline hover:no-underline">Zentral bearbeiten</a>
+				<a href={ templ.URL(p.Link("waf") + "?tab=einstellungen") } wire:navigate data-waf-central-link class="text-blue-text hover:underline">Zentral bearbeiten</a>
 			</p>
 			@tuning(tuned{Model: "wafEffective", ID: "we", Form: &p.Effective, Groups: p.Groups, Defaults: p.anyDefaults(), Suggested: p.Suggested, Fixed: true})
 		} else {

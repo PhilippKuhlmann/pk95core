@@ -277,7 +277,7 @@ templ panelWarning(text, href, link string) {
 		<span>
 			{ text }
 			if link != "" {
-				<a href={ templ.URL(href) } wire:navigate class="font-medium underline">{ link }</a>
+				<a href={ templ.URL(href) } wire:navigate class="font-medium hover:underline">{ link }</a>
 			}
 		</span>
 	</p>

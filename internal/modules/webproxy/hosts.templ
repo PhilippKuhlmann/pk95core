@@ -81,6 +81,7 @@ templ hostTable(p *hostsPage) {
 		<table class="pk-table pk-table--stack">
 			<thead>
 				<tr>
+					<th class="pk-table__switch">Aktiv</th>
 					<th>Domains</th>
 					<th>Ziel</th>
 					<th>Zertifikat</th>
@@ -89,7 +90,6 @@ templ hostTable(p *hostsPage) {
 						<span class="sr-only">{ "(" + p.dailyNote() + ")" }</span>
 					</th>
 					<th class="max-2xl:hidden">Zugriff</th>
-					<th>Aktiv</th>
 					<th></th>
 				</tr>
 			</thead>
@@ -104,8 +104,11 @@ templ hostTable(p *hostsPage) {
 
 templ hostRow(p *hostsPage, h *panelHost) {
 	<tr wire:key={ fmt.Sprint("host-", h.ID) } class={ templ.KV("pk-table__off", !h.Enabled) }>
+		<td class="pk-table__switch">
+			@ui.Switch(h.Enabled, h.first()+" aktiv", "", ui.A{"wire:click": fmt.Sprintf("toggle(%d)", h.ID)})
+		</td>
 		<td class="min-w-0">
-			<div class="flex flex-col break-all md:break-normal">
+			<div class="flex flex-col break-words">
 				for _, d := range h.Domains {
 					@hostDomain(p, h, d)
 				}
@@ -136,9 +139,6 @@ templ hostRow(p *hostsPage, h *panelHost) {
 			} else {
 				<span class="text-muted">Öffentlich</span>
 			}
-		</td>
-		<td data-label="Aktiv">
-			@ui.Switch(h.Enabled, h.first()+" aktiv", "", ui.A{"wire:click": fmt.Sprintf("toggle(%d)", h.ID)})
 		</td>
 		<td class="pk-table__act">
 			<div class="flex justify-end gap-1">

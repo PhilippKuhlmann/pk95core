@@ -1353,7 +1353,7 @@ func firewallLog(p *firewallPage) templ.Component {
 			}
 		}
 		if p.filtered() {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 80, "<button type=\"button\" wire:key=\"clear\" wire:click=\"clearFilters\" class=\"text-xs text-blue-text underline hover:no-underline\">Filter zurücksetzen</button>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 80, "<button type=\"button\" wire:key=\"clear\" wire:click=\"clearFilters\" class=\"text-xs text-blue-text hover:underline\">Filter zurücksetzen</button>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

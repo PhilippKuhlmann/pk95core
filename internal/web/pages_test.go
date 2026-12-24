@@ -212,7 +212,9 @@ var (
 	gaps = regexp.MustCompile(`\s+`)
 )
 
+// visible is the text of a page. A <wbr> is no gap, only a place to wrap.
 func visible(page string) string {
+	page = strings.ReplaceAll(page, "<wbr>", "")
 	return gaps.ReplaceAllString(html.UnescapeString(tags.ReplaceAllString(page, " ")), " ")
 }
 

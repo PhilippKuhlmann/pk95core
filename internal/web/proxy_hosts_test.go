@@ -108,8 +108,8 @@ func TestProxyHostsShowPageViews(t *testing.T) {
 	w.answer("proxy", step{"/api/hosts/daily": step{"hosts": list{step{"host": "app.example.de", "host_type": "configured", "series": days}, step{"host": "www.example.de", "host_type": "configured", "series": days}}}})
 	p := w.page("proxy", "hosts")
 	p.shows("212 heute", "/ 1.442 in 7 Tagen")
-	p.times(2, "data-daily-bars") // one strip per host, also without a visit
-	p.has(`<span data-pk-tip="Seitenaufrufe ohne Bots">Aufrufe</span>`, "data-pk-tip=\""+noon.Format("02.01.")+": 212 Seitenaufrufe, 14 Besucher, 4.200 Zugriffe\"", "Geschätzt, vor Einführung der Seitenzählung", `aria-label="Seitenaufrufe pro Tag: `+noon.AddDate(0, 0, -6).Format("02.01.")+" 200, "+noon.AddDate(0, 0, -5).Format("02.01.")+" 202")
+	p.lacks("data-daily-bars") // the figures are enough in the list
+	p.has(`<span data-pk-tip="Seitenaufrufe ohne Bots">Aufrufe</span>`)
 	daily := func() []string {
 		return slices.DeleteFunc(w.asked("proxy"), func(uri string) bool { return !strings.HasPrefix(uri, "/api/hosts/daily") })
 	}
@@ -213,7 +213,7 @@ func TestProxyHostSearch(t *testing.T) {
 	p.lacks("data-search-counts")
 	// another name of the host; the tabs count the hits, the hit is marked
 	p.set("q", "NEXTcloud").shows("Alle (1)", "Reverse Proxy (1)", "Weiterleitung (0)", "cloud.example.de")
-	p.has("data-search-counts", "<mark", "nextcloud</mark>.example.de")
+	p.has("data-search-counts", "<mark", "nextcloud</mark>.<wbr>example.<wbr>de")
 	p.hides("app.example.de", "alt.example.de")
 	p.set("q", "10.0.0.5:8080").shows("app.example.de")
 	p.hides("cloud.example.de")
@@ -233,7 +233,7 @@ func TestProxyHostSearch(t *testing.T) {
 	p = w.open("/apps/proxy/hosts?q=APP&kind=proxy", "proxy.hosts")
 	p.want("q", "APP")
 	p.want("kindFilter", "proxy")
-	p.has("app</mark>.example.de")
+	p.has("app</mark>.<wbr>example.<wbr>de")
 	p.hides("alt.example.de")
 	p = w.open("/apps/proxy/hosts?kind=quatsch", "proxy.hosts")
 	p.want("kindFilter", "")

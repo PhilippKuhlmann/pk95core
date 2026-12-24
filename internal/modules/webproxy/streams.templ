@@ -77,6 +77,7 @@ templ streamTable(p *streams) {
 		<table class="pk-table pk-table--stack">
 			<thead>
 				<tr>
+					<th class="pk-table__switch">Aktiv</th>
 					<th>Name</th>
 					<th>Port</th>
 					<th>Ziel</th>
@@ -84,7 +85,6 @@ templ streamTable(p *streams) {
 					<th>Status</th>
 					<th>Verbindungen</th>
 					<th class="pk-table__num max-2xl:hidden">Daten</th>
-					<th>Aktiv</th>
 					<th></th>
 				</tr>
 			</thead>
@@ -103,6 +103,9 @@ templ streamTable(p *streams) {
 templ streamRow(s *stream) {
 	{{ n := s.counters() }}
 	<tr wire:key={ "stream-" + number(s.ID) } class={ templ.KV("opacity-60", !s.Enabled) }>
+		<td class="pk-table__switch">
+			@ui.Switch(s.Enabled, s.Name+" aktiv", "", ui.A{"wire:click": "toggle(" + number(s.ID) + ")"})
+		</td>
 		<td>
 			<div class="font-medium text-ink">{ s.Name }</div>
 			if s.Notes != "" {
@@ -130,9 +133,6 @@ templ streamRow(s *stream) {
 		<td data-label="Daten" class="pk-table__num whitespace-nowrap text-xs tabular-nums sm:max-2xl:hidden" data-pk-tip="Vom Besucher zum Ziel und zurück, seit dem letzten Start des Dienstes">
 			<div>↑ { format.Traffic(n.In) }</div>
 			<div>↓ { format.Traffic(n.Out) }</div>
-		</td>
-		<td data-label="Aktiv">
-			@ui.Switch(s.Enabled, s.Name+" aktiv", "", ui.A{"wire:click": "toggle(" + number(s.ID) + ")"})
 		</td>
 		<td class="pk-table__act">
 			<div class="flex justify-end gap-1">
