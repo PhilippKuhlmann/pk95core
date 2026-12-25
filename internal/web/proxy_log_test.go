@@ -58,7 +58,7 @@ func TestProxyLog(t *testing.T) {
 	p := w.page("proxy", "log")
 	p.shows("Zugriffe", "Spalten", "Standard wiederherstellen", "Live", "Alle", "1 Std.", "Alle Hosts", "Alle Status", "Filter", "Tag", "HTTP-Version", "Land", "IP-Adresse", "Client", "Pfad", "exakt", "Verweis (genau)", "Bots ausblenden",
 		"Zeit", "Status", "08.11. 13:00:00", "404", "GET", "app.example.de", "/login", "🇩🇪 198.51.100.4", "DE", "Firefox", "512 B", "3 ms")
-	p.has("wire:poll.2s", `wire:key="req-99"`, `data-pk-tip="Deutschland"`, "border-t border-line md:overflow-x-auto", "data-filters-toggle")
+	p.has("wire:poll.2s", `wire:key="req-99"`, `data-pk-tip="Deutschland"`, "border-t border-line min-[641px]:overflow-x-auto", "data-filters-toggle")
 	p.lacks("data-filter-chip", "data-exact-missing", "data-proto-disabled")
 	same(t, w.filters(), url.Values{"limit": {"100"}})
 
@@ -73,7 +73,7 @@ func TestProxyLog(t *testing.T) {
 	// newer rows stand out, only they
 	p.lacks("bg-blue-soft")
 	w.answer("proxy", step{"/api/requests": list{logRow(100), logRow(99)}})
-	p.call("$refresh").times(2, "bg-blue-soft") // with its second line
+	p.call("$refresh").times(1, "bg-blue-soft")
 	p.call("$refresh").lacks("bg-blue-soft")
 
 	p.call("toggleLive").shows("Angehalten")
@@ -316,17 +316,18 @@ func TestProxyLogColumns(t *testing.T) {
 	if got := columns(p); len(got) != 16 || !slices.Contains(got, "page") {
 		t.Errorf("Spalten: %v", got)
 	}
-	p.shows("Seitenaufruf", "Lokales Netz", "Firefox", "Bot", "Mozilla/5.0", "Nein", "HTTP-Version HTTP/2.0", "Land Lokales Netz", "Bot Ja", "Seitenaufruf Nein")
+	p.shows("Seitenaufruf", "Lokales Netz", "Firefox", "Bot", "Mozilla/5.0", "Nein")
 }
 
-// On a small screen time, status and path stay in the row and the rest moves below it.
+// On a phone a request is one card: every value stands next to the name of its column.
 func TestProxyLogOnASmallScreen(t *testing.T) {
 	w := logPages(t)
 	p := w.page("proxy", "log")
-	p.has(`<th class="" data-col="path">`, `<th class="max-md:hidden" data-col="host">`, "data-second-line", `<td colspan="3"`)
-	p.shows("Methode GET", "Host app.example.de", "IP-Adresse 🇩🇪 198.51.100.4", "Client Firefox", "Größe 512 B", "Dauer 3 ms")
+	p.has(`pk-table--stack`, `data-label="Zeit"`, `data-label="Status"`, `data-label="Methode"`, `data-label="Host"`, `data-label="Pfad"`, `data-label="IP-Adresse"`, `data-label="Client"`, `data-label="Größe"`, `data-label="Dauer"`)
+	p.times(1, `wire:key="req-99"`)
 	for _, key := range []string{"time", "status", "path"} {
 		p.call("toggleColumn", key)
 	}
-	p.has(`<th class="" data-col="method">`) // the row is never empty
+	p.has(`data-label="Methode"`)
+	p.lacks(`data-label="Pfad"`)
 }
