@@ -197,7 +197,7 @@ func requestsCard(p *clients) templ.Component {
 				}
 				templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, ">Anfragen im Zeitverlauf</div><div class=\"flex flex-wrap items-center gap-3\"><div class=\"flex gap-3 text-xs text-muted\"><span class=\"flex items-center gap-1.5\"><i class=\"h-2.5 w-2.5 rounded-sm bg-blue\"></i>Beantwortet</span> <span class=\"flex items-center gap-1.5\"><i class=\"h-2.5 w-2.5 rounded-sm bg-yellow\"></i>Abgewiesen</span></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, ">Anfragen im Zeitverlauf</div><div class=\"flex min-w-0 max-w-full flex-wrap items-center gap-3\"><div class=\"flex gap-3 text-xs text-muted\"><span class=\"flex items-center gap-1.5\"><i class=\"h-2.5 w-2.5 rounded-sm bg-blue\"></i>Beantwortet</span> <span class=\"flex items-center gap-1.5\"><i class=\"h-2.5 w-2.5 rounded-sm bg-yellow\"></i>Abgewiesen</span></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
