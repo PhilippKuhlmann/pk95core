@@ -331,7 +331,7 @@ func TestProxyHostFormAdvanced(t *testing.T) {
 	w := wafPages(t, true)
 	w.answer("proxy", step{"PUT /api/hosts/1": step{}})
 	p := w.page("proxy", "hosts")
-	p.shows("Eigene WAF-Einstellungen")
+	p.shows("eigene Regeln")
 	p.call("edit", 1).shows("Stufe 4: maximal", "SQL-Injection", "Vorschlag: 255")
 	p.want("wafV19", true)
 	p.want("waf.limits.allowed_methods", list{"GET", "HEAD", "POST", "OPTIONS"})
@@ -380,7 +380,7 @@ func TestProxyHostInheritsTheWAF(t *testing.T) {
 	w.of[1]["inherit"] = true
 	w.tell()
 	p := w.page("proxy", "hosts")
-	p.hides("Eigene WAF-Einstellungen")
+	p.hides("eigene Regeln")
 	p.call("edit", 1).shows("Zentral bearbeiten")
 	p.want("wafInherit", true)
 	p.want("wafEffective.paranoia", "2")

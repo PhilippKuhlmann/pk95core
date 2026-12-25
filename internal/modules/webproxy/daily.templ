@@ -7,6 +7,6 @@ import "pk95core/internal/format"
 templ dailyCell(d *daily, h hostDays) {
 	<div class="whitespace-nowrap">
 		<span class="text-sm font-semibold tabular-nums text-ink">{ format.Count(h.Series[d.Days[len(d.Days)-1]].Pages) }</span> heute
-		<span class="text-muted md:block"><span class="md:hidden">/ </span><span class="tabular-nums">{ format.Count(h.Total.Pages) }</span> in 7 Tagen</span>
+		<span class="text-muted md:block md:text-xs"><span class="md:hidden">/ </span><span class="tabular-nums">{ format.Count(h.Total.Pages) }</span> in 7 Tagen</span>
 	</div>
 }

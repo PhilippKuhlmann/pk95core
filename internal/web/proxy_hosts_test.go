@@ -41,13 +41,13 @@ func TestProxyHostsAreCardsAndATable(t *testing.T) {
 	w.more(4, list{"weg.example.de"}, step{"kind": "dead", "allow_http": true, "tls_min": "1.3"})
 	p := w.page("proxy", "hosts")
 	p.shows("4 Hosts · 2 aktiv", "Host hinzufügen", "Alle (4)", "Reverse Proxy (1)", "Weiterleitung (1)", "404-Host (1)", "Statusseite (1)", "Aufrufe pro Tag: braucht PK95 Proxy 1.4.0",
-		"app.example.de", "Für alle", "http://10.0.0.5:8080", "Verbindung abgelehnt", "gültig bis "+noon.AddDate(0, 0, 40).Format("02.01.2006"), "Intern, Angriffsfilter, HSTS, BSI",
+		"app.example.de", "Für alle", "http://10.0.0.5:8080", "Verbindung abgelehnt", "gültig", "bis "+noon.AddDate(0, 0, 40).Format("02.01.2006"), "Intern, Angriffsfilter, HSTS, BSI",
 		"alt.example.de", "Weiterleitung", "https://www.example.de", "Status 302, Pfad bleibt erhalten", "Deaktiviert",
-		"status.example.de", "Statusseite", "Wartung, intern erreichbar", "1 Dienst öffentlich sichtbar", "Wird geprüft …", "Öffentlich",
+		"status.example.de", "Wartung, intern erreichbar", "Statusseite", "1 Dienst öffentlich sichtbar", "Wird geprüft …", "Öffentlich",
 		"weg.example.de", "404-Host", "Antwortet mit 404", "HSTS, TLS 1.3, HTTP erlaubt")
 	// one markup for both: a table, and a card per host on a small screen with a label for each value
 	p.has("wire:poll.20s", "pk-table--stack", `aria-label="Wartung starten"`, `aria-label="app.example.de bearbeiten"`, `aria-label="app.example.de löschen"`,
-		`title: "app.example.de löschen?"`, "$wire.delete(1)", `data-pk-tip="Ausgestellt von Let's Encrypt"`)
+		`title: "app.example.de löschen?"`, "$wire.delete(1)", "ausgestellt von Let's Encrypt", "pk-table--even")
 	for _, label := range []string{"Ziel", "Zertifikat", "Aufrufe", "Zugriff"} {
 		if !strings.Contains(p.html, `<td data-label="`+label+`"`) {
 			t.Errorf("auf der Karte fehlt %q", label)
@@ -76,10 +76,10 @@ func TestProxyHostCertificates(t *testing.T) {
 	w.answer("proxy", step{"/api/hosts/checks": list{step{"host_id": 1, "upstream_known": true, "upstream_up": true, "domains": list{
 		step{"domain": "app.example.de", "status": "ok", "not_after": in(15), "issuer": "R11"}, step{"domain": "www.example.de", "status": "ok", "not_after": in(13), "issuer": "R11"}, step{"domain": "neu.example.de", "status": "pending"}}}}})
 	p := w.page("proxy", "hosts")
-	p.shows("http://[2001:db8::5]:8080", "app.example.de: gültig bis "+noon.AddDate(0, 0, 15).Format("02.01.2006"), "www.example.de: gültig bis "+noon.AddDate(0, 0, 13).Format("02.01.2006"), "neu.example.de: Zertifikat ausstehend", "Caddy holt das Zertifikat noch.")
+	p.shows("http://[2001:db8::5]:8080", "ausstehend", "1 von 3 Domains", "app.example.de: gültig bis "+noon.AddDate(0, 0, 15).Format("02.01.2006"), "www.example.de: gültig bis "+noon.AddDate(0, 0, 13).Format("02.01.2006"), "neu.example.de: Zertifikat ausstehend", "Caddy holt das Zertifikat noch.")
 	p.hides("Ziel nicht erreichbar")
 	row := p.html[strings.Index(p.html, `wire:key="host-1"`):strings.Index(p.html, `wire:key="host-2"`)]
-	if good, warn := strings.Count(row, "bg-green"), strings.Count(row, "bg-yellow"); good != 2 || warn != 2 { // target and one certificate; soon and pending
+	if good, warn := strings.Count(row, "bg-green"), strings.Count(row, "bg-yellow"); good != 1 || warn != 1 { // the target; the certificate that needs attention first
 		t.Errorf("%d grüne und %d gelbe Punkte", good, warn)
 	}
 }
@@ -89,12 +89,22 @@ func TestProxyHostsOpenEveryDomain(t *testing.T) {
 	w.more(3, list{"www.example.de", "example.de"}, nil)
 	w.more(4, list{"*.lab.example.de"}, step{"enabled": true})
 	p := w.page("proxy", "hosts")
-	p.times(4, "data-host-open") // not the wildcard, it has no single address
-	p.lacks("https://*.lab.example.de")
-	p.has(`<a href="https://app.example.de" target="_blank" rel="noopener noreferrer" data-host-open data-pk-tip="https://app.example.de in neuem Tab öffnen" aria-label="https://app.example.de in neuem Tab öffnen"`,
-		`href="/apps/proxy/log?host=app.example.de" wire:navigate data-pk-tip="Zugriffe ansehen"`)
-	if !regexp.MustCompile(`href="https://www\.example\.de"[^>]* data-pk-tip="Host ist deaktiviert" aria-label="https://www\.example\.de in neuem Tab öffnen \(Host ist deaktiviert\)"`).MatchString(p.html) || !regexp.MustCompile(`wire:key="host-3" class="pk-table__off"`).MatchString(p.html) {
+	// in the list the name leads to the log; the sites are in the dialog
+	p.lacks("data-host-open", "https://*.lab.example.de")
+	p.has(`href="/apps/proxy/log?host=app.example.de" wire:navigate data-pk-tip="app.example.de: Zugriffe ansehen"`)
+	p.shows("www.example.de", "1 weitere Domain")
+	p.has("auch example.de")
+	if !regexp.MustCompile(`wire:key="host-3" class="pk-table__off"`).MatchString(p.html) {
 		t.Error("ein deaktivierter Host sieht aus wie ein aktiver")
+	}
+	p.call("create").lacks("data-host-links")
+	p.call("edit", 4).lacks("data-host-open") // a wildcard has no single address
+	p.call("edit", 1).times(1, "data-host-open")
+	p.has(`<a href="https://app.example.de" target="_blank" rel="noopener noreferrer" data-host-open data-pk-tip="https://app.example.de in neuem Tab öffnen" aria-label="https://app.example.de in neuem Tab öffnen"`,
+		`href="/apps/proxy/log?host=app.example.de" wire:navigate aria-label="Zugriffe von app.example.de ansehen"`)
+	p.call("edit", 3).times(2, "data-host-open")
+	if !regexp.MustCompile(`href="https://www\.example\.de"[^>]* data-pk-tip="Host ist deaktiviert" aria-label="https://www\.example\.de in neuem Tab öffnen \(Host ist deaktiviert\)"`).MatchString(p.html) {
+		t.Error("beim deaktivierten Host fehlt der Hinweis")
 	}
 }
 
