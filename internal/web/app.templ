@@ -200,7 +200,7 @@ templ appView(p *appPageView) {
 							<div class={ panelTitle }>Gefahrenzone</div>
 							<p class="mt-1 text-sm text-ink-2">App entfernen: Der Container wird gelöscht, die Daten (Volumes) bleiben erhalten. Beim erneuten Aktivieren sind sie wieder da.</p>
 						</div>
-						@ui.Button(ui.B{Type: "button", Color: "gray", Class: "text-red-text!", Attrs: ui.Ask(ui.Q{Title: p.server.Apps.Name(a) + " entfernen?",
+						@ui.Button(ui.B{Type: "button", Color: "red", Attrs: ui.Ask(ui.Q{Title: p.server.Apps.Name(a) + " entfernen?",
 							Text: "Der Container wird entfernt, die Daten (Volumes) bleiben erhalten.", Button: "Entfernen", OK: "$wire.remove()"})}) {
 							@ui.Icon(ui.I{Name: "trash", Class: "h-4 w-4", Stroke: "2"})
 							Entfernen

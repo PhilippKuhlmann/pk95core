@@ -106,7 +106,7 @@ templ primaryMembers(d *group) {
 // ---- list --------------------------------------------------------------------------------------
 templ groupTable(p *groups) {
 	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto"}) {
-		<table class="pk-table pk-table--stack" data-groups>
+		<table class="pk-table pk-table--stack pk-table--even" data-groups>
 			<thead>
 				<tr>
 					<th>Name</th>
@@ -131,7 +131,7 @@ templ groupTable(p *groups) {
 								</span>
 							}
 							if g.Description != "" {
-								<span class={ "block", small }>{ g.Description }</span>
+								<span class={ "pk-clamp pk-clamp--1 max-[640px]:block", small } data-pk-tip={ g.Description }>{ g.Description }</span>
 							}
 							<span class={ "block sm:hidden", small }>{ kind }, { scope }</span>
 						</td>

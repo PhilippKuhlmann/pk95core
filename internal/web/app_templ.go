@@ -1047,7 +1047,7 @@ func appView(p *appPageView) templ.Component {
 					}
 					return nil
 				})
-				templ_7745c5c3_Err = ui.Button(ui.B{Type: "button", Color: "gray", Class: "text-red-text!", Attrs: ui.Ask(ui.Q{Title: p.server.Apps.Name(a) + " entfernen?",
+				templ_7745c5c3_Err = ui.Button(ui.B{Type: "button", Color: "red", Attrs: ui.Ask(ui.Q{Title: p.server.Apps.Name(a) + " entfernen?",
 					Text: "Der Container wird entfernt, die Daten (Volumes) bleiben erhalten.", Button: "Entfernen", OK: "$wire.remove()"})}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var42), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err

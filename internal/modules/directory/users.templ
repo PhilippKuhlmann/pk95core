@@ -130,7 +130,7 @@ templ passwordModal(p *users) {
 // ---- list --------------------------------------------------------------------------------------
 templ userTable(p *users) {
 	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto"}) {
-		<table class="pk-table pk-table--stack" data-users>
+		<table class="pk-table pk-table--stack pk-table--even" data-users>
 			<thead>
 				<tr>
 					<th class="pk-table__switch">Aktiv</th>
@@ -151,11 +151,11 @@ templ userTable(p *users) {
 							}
 						</td>
 						<td class="min-w-48">
-							<button type="button" wire:click={ "edit(" + ui.JS(u.ID) + ")" } class={ nameClass }>{ u.name() }</button>
-							<span class={ "block font-mono", small }>{ u.Username + ui.When(u.Email != "", " · "+u.Email, "") }</span>
-							<span class="mt-1 flex flex-wrap gap-1">
+							<span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+								<button type="button" wire:click={ "edit(" + ui.JS(u.ID) + ")" } class={ nameClass }>{ u.name() }</button>
 								@userTags(&u, p.Now())
 							</span>
+							<span class={ "pk-clamp pk-clamp--1 break-all font-mono max-[640px]:block", small } data-pk-tip={ u.Username + ui.When(u.Email != "", " · "+u.Email, "") }>{ u.Username + ui.When(u.Email != "", " · "+u.Email, "") }</span>
 							<span class={ "mt-1 block md:hidden", small }>{ u.OUPath }</span>
 						</td>
 						<td data-label="Organisationseinheit" class="hidden md:table-cell">{ u.OUPath }</td>
