@@ -37,7 +37,7 @@ templ requestsCard(p *clients) {
 	@ui.Panel(ui.P{Class: "m-3", Attrs: ui.A{"data-requests-history": true, "wire:key": "requests"}}) {
 		<div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
 			<div class={ modules.Title, "shrink-0" }>Anfragen im Zeitverlauf</div>
-			<div class="flex flex-wrap items-center gap-3">
+			<div class="flex min-w-0 max-w-full flex-wrap items-center gap-3">
 				<div class="flex gap-3 text-xs text-muted">
 					<span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-blue"></i>Beantwortet</span>
 					<span class="flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-sm bg-yellow"></i>Abgewiesen</span>

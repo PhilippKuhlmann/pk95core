@@ -946,7 +946,7 @@ func containerNote(p *setup) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 59, "<div><div class=\"font-bold\">LXC-Container auf Proxmox: nichts einrichten</div><p class=\"mt-1\">Container teilen sich die Uhr mit dem Proxmox-Host und dürfen sie nicht stellen. Sie haben die Zeit des Hosts automatisch. chrony und systemd-timesyncd starten in einem Container deshalb gar nicht (<span class=\"font-mono\">ConditionCapability=CAP_SYS_TIME was not met</span> bzw. <span class=\"font-mono\">ConditionVirtualization=!container</span>) – das ist kein Fehler. Wie genau die Uhr ist, hängt allein am Host; seine Abweichung zeigt die <a href=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 59, "<div><div class=\"font-bold\">LXC-Container auf Proxmox: nichts einrichten</div><p class=\"mt-1\">Container teilen sich die Uhr mit dem Proxmox-Host und dürfen sie nicht stellen. Sie haben die Zeit des Hosts automatisch. chrony und systemd-timesyncd starten in einem Container deshalb gar nicht (<span class=\"font-mono wrap-anywhere\">ConditionCapability=CAP_SYS_TIME was not met</span> bzw. <span class=\"font-mono wrap-anywhere\">ConditionVirtualization=!container</span>) – das ist kein Fehler. Wie genau die Uhr ist, hängt allein am Host; seine Abweichung zeigt die <a href=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
