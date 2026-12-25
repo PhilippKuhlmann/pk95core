@@ -8,12 +8,6 @@ import (
 	"strings"
 )
 
-// below md a row is a card: each cell has its label there, and the buttons are high enough for a finger
-const (
-	badge     = "pk-badge"
-	grayBadge = "pk-tag"
-)
-
 const pending = "Caddy holt das Zertifikat noch. Der Hostname muss per DNS auf diesen Server zeigen und Port 80 muss aus dem Internet erreichbar sein."
 
 // skLine is the place of a remark above a table while the page loads.
@@ -78,9 +72,10 @@ templ noHits(p *hostsPage) {
 
 templ hostTable(p *hostsPage) {
 	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto", Attrs: ui.A{"wire:key": "hosts"}}) {
-		<table class="pk-table pk-table--stack">
+		<table class="pk-table pk-table--stack pk-table--even">
 			<thead>
 				<tr>
+					<th class="pk-table__switch">Aktiv</th>
 					<th>Domains</th>
 					<th>Ziel</th>
 					<th>Zertifikat</th>
@@ -89,7 +84,6 @@ templ hostTable(p *hostsPage) {
 						<span class="sr-only">{ "(" + p.dailyNote() + ")" }</span>
 					</th>
 					<th class="max-2xl:hidden">Zugriff</th>
-					<th>Aktiv</th>
 					<th></th>
 				</tr>
 			</thead>
@@ -104,18 +98,14 @@ templ hostTable(p *hostsPage) {
 
 templ hostRow(p *hostsPage, h *panelHost) {
 	<tr wire:key={ fmt.Sprint("host-", h.ID) } class={ templ.KV("pk-table__off", !h.Enabled) }>
+		<td class="pk-table__switch">
+			@ui.Switch(h.Enabled, h.first()+" aktiv", "", ui.A{"wire:click": fmt.Sprintf("toggle(%d)", h.ID)})
+		</td>
 		<td class="min-w-0">
-			<div class="flex flex-col break-all md:break-normal">
-				for _, d := range h.Domains {
-					@hostDomain(p, h, d)
-				}
-			</div>
-			<div class="mt-1 flex flex-wrap gap-1">
-				@hostBadges(p, h)
-			</div>
-			if h.Notes != "" {
-				<div class="mt-1 text-xs text-muted">{ h.Notes }</div>
-			}
+			<a href={ p.logOf(h.first()) } wire:navigate data-pk-tip={ h.tip() } class="pk-clamp pk-clamp--1 font-medium">
+				@templ.Raw(marked(h.first(), p.Query))
+			</a>
+			@hostFacts(p, h)
 		</td>
 		<td data-label="Ziel">
 			@hostTarget(p, h)
@@ -132,13 +122,10 @@ templ hostRow(p *hostsPage, h *panelHost) {
 		</td>
 		<td data-label="Zugriff" class="sm:max-2xl:hidden">
 			if text := p.protection(h); text != "" {
-				{ text }
+				<span class="pk-clamp" data-pk-tip={ text }>{ text }</span>
 			} else {
 				<span class="text-muted">Öffentlich</span>
 			}
-		</td>
-		<td data-label="Aktiv">
-			@ui.Switch(h.Enabled, h.first()+" aktiv", "", ui.A{"wire:click": fmt.Sprintf("toggle(%d)", h.ID)})
 		</td>
 		<td class="pk-table__act">
 			<div class="flex justify-end gap-1">
@@ -154,52 +141,62 @@ templ hostRow(p *hostsPage, h *panelHost) {
 	</tr>
 }
 
-// hostDomain leads to the log of the domain; next to it the site itself, a wildcard has no single address.
-templ hostDomain(p *hostsPage, h *panelHost, domain string) {
-	<div class="flex items-center gap-1">
-		<a href={ p.logOf(domain) } wire:navigate data-pk-tip="Zugriffe ansehen" class="min-w-0 font-medium text-blue-text hover:underline">
-			@templ.Raw(marked(domain, p.Query))
-		</a>
-		if site := siteURL(domain); site != "" {
-			<a
-				href={ templ.URL(site) }
-				target="_blank"
-				rel="noopener noreferrer"
-				data-host-open
-				data-pk-tip={ ui.When(h.Enabled, site+" in neuem Tab öffnen", "Host ist deaktiviert") }
-				aria-label={ site + " in neuem Tab öffnen" + ui.When(h.Enabled, "", " (Host ist deaktiviert)") }
-				class="pk-iconbtn"
-			>
-				@ui.Icon(ui.I{Name: "external", Class: "h-4 w-4", Stroke: "2"})
-			</a>
-		}
-	</div>
+// hostFacts is the one line below the domain: what is wrong comes first, the note last. All of it is in the tip.
+templ hostFacts(p *hostsPage, h *panelHost) {
+	if facts := p.facts(h); len(facts) > 0 {
+		<small class="pk-clamp pk-clamp--1" data-pk-tip={ factsText(facts) } data-host-facts>
+			for i, f := range facts {
+				if i > 0 {
+					{ " · " }
+				}
+				if f.waf != "" {
+					<span class={ f.tone } data-waf-badge={ f.waf }>{ f.text }</span>
+				} else {
+					<span class={ f.tone }>
+						{ f.text }
+						if f.domain != "" {
+							@templ.Raw(marked(f.domain, p.Query))
+						}
+					</span>
+				}
+			}
+		</small>
+	}
 }
 
-templ hostBadges(p *hostsPage, h *panelHost) {
-	if h.Kind != "proxy" {
-		<span class={ grayBadge }>{ ui.LabelOf(hostKinds, h.Kind) }</span>
-	}
-	if h.Maintenance {
-		<span class={ badge, "pk-badge--yellow" }>{ ui.When(h.Bypass, "Wartung, intern erreichbar", "Wartung") }</span>
-	}
-	if reason := p.wafWrong[h.ID]; reason != "" {
-		<span class={ badge, "pk-badge--red" } data-pk-tip={ reason } data-waf-badge="error">WAF-Fehler</span>
-	} else if h.firewall() == "block" {
-		<span class={ badge, "pk-badge--green" } data-waf-badge="block">WAF blockiert</span>
-	} else if h.firewall() == "detect" {
-		<span class={ grayBadge } data-waf-badge="detect">WAF erkennt</span>
-	}
-	if h.Kind == "proxy" && h.WAFInherit != nil && !*h.WAFInherit {
-		<span class={ grayBadge } data-waf-own>Eigene WAF-Einstellungen</span>
-	}
+// hostLinks are the domains of the host in its dialog: the log of each, and the site itself. A wildcard has no single address.
+templ hostLinks(p *hostsPage, h *panelHost) {
+	<ul class="mt-2 divide-y divide-line rounded-lg border border-line md:col-span-3" data-host-links>
+		for _, domain := range h.Domains {
+			<li class="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2">
+				<span class="min-w-0 flex-1 wrap-anywhere">
+					@templ.Raw(marked(domain, ""))
+				</span>
+				<a href={ p.logOf(domain) } wire:navigate aria-label={ "Zugriffe von " + domain + " ansehen" }>Zugriffe</a>
+				if site := siteURL(domain); site != "" {
+					<a
+						href={ templ.URL(site) }
+						target="_blank"
+						rel="noopener noreferrer"
+						data-host-open
+						data-pk-tip={ ui.When(h.Enabled, site+" in neuem Tab öffnen", "Host ist deaktiviert") }
+						aria-label={ site + " in neuem Tab öffnen" + ui.When(h.Enabled, "", " (Host ist deaktiviert)") }
+						class="inline-flex items-center gap-1.5"
+					>
+						@ui.Icon(ui.I{Name: "external", Class: "h-4 w-4", Stroke: "2"})
+						Öffnen
+					</a>
+				}
+			</li>
+		}
+	</ul>
 }
 
 templ hostTarget(p *hostsPage, h *panelHost) {
 	switch h.Kind {
 		case "redirect":
-			<div class="font-mono text-xs wrap-anywhere">{ h.RedirectURL }</div>
-			<div class="text-xs text-muted">{ "Status " + string(h.Code) + ui.When(h.KeepPath, ", Pfad bleibt erhalten", "") }</div>
+			<div class="pk-clamp pk-clamp--1 font-mono text-xs" data-pk-tip={ h.RedirectURL }>{ h.RedirectURL }</div>
+			<small>{ "Status " + string(h.Code) + ui.When(h.KeepPath, ", Pfad bleibt erhalten", "") }</small>
 		case "dead":
 			<span class="text-muted">Antwortet mit 404</span>
 		case "status":
@@ -213,32 +210,28 @@ templ hostTarget(p *hostsPage, h *panelHost) {
 				{ h.target() }
 			</div>
 			if h.Enabled && c.Known && !c.Up {
-				<div class="mt-1 whitespace-normal text-xs text-red-text">{ cmp.Or(c.Error, "Ziel nicht erreichbar") }</div>
+				{{ reason := cmp.Or(c.Error, "Ziel nicht erreichbar") }}
+				<small class="pk-clamp pk-clamp--1 text-red-text!" data-pk-tip={ reason }>{ reason }</small>
 			}
 	}
 }
 
+// hostCertificates shows the certificate that needs attention first; the tip has all of them.
 templ hostCertificates(p *hostsPage, h *panelHost) {
 	if c, checked := p.checks[h.ID]; !h.Enabled {
 		<span class="text-muted">Deaktiviert</span>
 	} else if !checked {
 		<span class="text-muted">Wird geprüft …</span>
-	} else {
-		for _, d := range c.Domains {
-			{{ name := ui.When(len(c.Domains) > 1, d.Domain+": ", "") }}
-			if d.Status == "ok" {
-				<div class="flex items-center gap-2" data-pk-tip={ "Ausgestellt von " + d.Issuer }>
-					@dot(ui.When(p.daysLeft(d.Until) < 14, "warn", "good"), "shrink-0")
-					{ name + "gültig bis " + date(d.Until*1000) }
-					<span class="sr-only">{ ", ausgestellt von " + d.Issuer }</span>
-				</div>
-			} else {
-				<div class="flex items-center gap-2" data-pk-tip={ pending }>
-					@dot("warn", "shrink-0")
-					{ name + "Zertifikat ausstehend" }
-					<span class="sr-only">{ ". " + pending }</span>
-				</div>
+	} else if s := p.certificate(c); s.word != "" {
+		<div data-pk-tip={ s.tip }>
+			<div class="flex items-center gap-2 whitespace-nowrap">
+				@dot(s.tone, "shrink-0")
+				{ s.word }
+			</div>
+			if s.below != "" {
+				<small>{ s.below }</small>
 			}
-		}
+			<span class="sr-only">{ s.tip }</span>
+		</div>
 	}
 }

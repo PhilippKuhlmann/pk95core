@@ -27,11 +27,11 @@ func TestHostSearch(t *testing.T) {
 
 	const mark = `<mark class="rounded-sm bg-yellow-line px-0.5 text-inherit">`
 	for _, c := range [][3]string{
-		{"nextCloud.example.de <x>", "cloud", "next" + mark + "Cloud</mark>.example.de &lt;x&gt;"},
-		{"a.example.de", " ", "a.example.de"},
-		{"<b>a.b", "a. <b>", mark + "&lt;b&gt;</mark>" + mark + "a.</mark>b"},
-		{"a.example.de", "(", "a.example.de"},
-		{"a.example.de", "\xff", "a.example.de"},
+		{"nextCloud.example.de <x>", "cloud", "next" + mark + "Cloud</mark>.<wbr>example.<wbr>de &lt;x&gt;"},
+		{"a.example.de", " ", "a.<wbr>example.<wbr>de"},
+		{"<b>a.b", "a. <b>", mark + "&lt;b&gt;</mark>" + mark + "a.<wbr></mark>b"},
+		{"a.example.de", "(", "a.<wbr>example.<wbr>de"},
+		{"a.example.de", "\xff", "a.<wbr>example.<wbr>de"},
 	} {
 		if got := marked(c[0], c[1]); got != c[2] {
 			t.Errorf("%q in %q: %s", c[1], c[0], got)

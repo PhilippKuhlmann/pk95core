@@ -154,18 +154,21 @@ templ zonePanel(p *records) {
 			<table class="pk-table pk-table--stack">
 				<thead>
 					<tr>
+						<th class="pk-table__switch">Aktiv</th>
 						<th>Zone</th>
 						<th class="pk-table__num">Einträge</th>
 						<th class="hidden md:table-cell">Seriennummer</th>
 						<th class="hidden lg:table-cell">Nameserver</th>
 						<th class="pk-table__num hidden lg:table-cell">TTL</th>
-						<th>Aktiv</th>
 						<th><span class="sr-only">Aktionen</span></th>
 					</tr>
 				</thead>
 				<tbody>
 					for _, z := range p.zones {
 						<tr wire:key={ fmt.Sprint("zone-", z.ID) }>
+							<td class="pk-table__switch">
+								@ui.Switch(z.Enabled, z.Name+" aktiv", "", ui.A{"wire:click": fmt.Sprintf("toggleZone(%d)", z.ID)})
+							</td>
 							<td>
 								<button type="button" wire:click={ fmt.Sprintf("showZone('%d')", z.ID) } class={ "text-left font-mono", modules.Inline } data-pk-tip="Einträge dieser Zone zeigen">
 									@modules.Breakable(z.Name)
@@ -180,9 +183,6 @@ templ zonePanel(p *records) {
 								@modules.Breakable(z.Primary)
 							</td>
 							<td data-label="TTL" class="pk-table__num hidden tabular-nums lg:table-cell">{ fmt.Sprint(z.TTL) }</td>
-							<td data-label="Aktiv">
-								@ui.Switch(z.Enabled, z.Name+" aktiv", "", ui.A{"wire:click": fmt.Sprintf("toggleZone(%d)", z.ID)})
-							</td>
 							<td class="pk-table__act">
 								<div class="flex justify-end gap-1">
 									@editAndDelete(fmt.Sprintf("editZone(%d)", z.ID), z.Name+" entfernen", askDeleteZone(z))
@@ -247,12 +247,12 @@ templ recordTable(p *records) {
 		<table class="pk-table pk-table--stack">
 			<thead>
 				<tr>
+					<th class="pk-table__switch">Aktiv</th>
 					<th>Name</th>
 					<th>Typ</th>
 					<th>Wert</th>
 					<th class="pk-table__num hidden md:table-cell">TTL</th>
 					<th class="hidden xl:table-cell">Zone</th>
-					<th>Aktiv</th>
 					<th><span class="sr-only">Aktionen</span></th>
 				</tr>
 			</thead>
@@ -267,6 +267,9 @@ templ recordTable(p *records) {
 
 templ recordRow(p *records, r record) {
 	<tr wire:key={ fmt.Sprint("rec-", r.ID) }>
+		<td class="pk-table__switch">
+			@ui.Switch(r.Enabled, r.Name+" "+r.Type+" aktiv", "", ui.A{"wire:click": fmt.Sprintf("toggle(%d)", r.ID)})
+		</td>
 		<td class="min-w-36">
 			<span class="font-mono">
 				@modules.Breakable(r.Name)
@@ -304,9 +307,6 @@ templ recordRow(p *records, r record) {
 		<td data-label="TTL" class="pk-table__num hidden tabular-nums md:table-cell">{ fmt.Sprint(r.TTL) }</td>
 		<td data-label="Zone" class="hidden text-xs xl:table-cell">
 			@modules.Breakable(p.zoneLabel(r.ZoneID))
-		</td>
-		<td data-label="Aktiv">
-			@ui.Switch(r.Enabled, r.Name+" "+r.Type+" aktiv", "", ui.A{"wire:click": fmt.Sprintf("toggle(%d)", r.ID)})
 		</td>
 		<td class="pk-table__act">
 			<div class="flex justify-end gap-1">

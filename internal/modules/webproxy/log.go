@@ -103,17 +103,16 @@ var logStatuses = []ui.Option{{Value: "2xx", Label: "2xx Erfolg"}, {Value: "3xx"
 
 var logProtos = []string{"HTTP/1.0", "HTTP/1.1", "HTTP/2.0", "HTTP/3.0"}
 
-// logColumn is a column of the table. On a small screen the First ones stay in the row, the others move to
-// a second line.
+// logColumn is a column of the table.
 type logColumn struct {
-	Key, Label     string
-	Default, First bool
+	Key, Label string
+	Default    bool
 }
 
-var logColumns = []logColumn{{"time", "Zeit", true, true}, {"status", "Status", true, true}, {"method", "Methode", true, false}, {"host", "Host", true, false}, {"path", "Pfad", true, true},
-	{"proto", "HTTP-Version", false, false}, {"ip", "IP-Adresse", true, false}, {"country", "Land", false, false}, {"client", "Client", true, false}, {"bot", "Bot", false, false},
-	{"ua", "User-Agent", false, false}, {"referer", "Verweis", false, false}, {"bytes", "Größe", true, false}, {"bytes_in", "Upload", false, false}, {"duration", "Dauer", true, false},
-	{"page", "Seitenaufruf", false, false}}
+var logColumns = []logColumn{{"time", "Zeit", true}, {"status", "Status", true}, {"method", "Methode", true}, {"host", "Host", true}, {"path", "Pfad", true},
+	{"proto", "HTTP-Version", false}, {"ip", "IP-Adresse", true}, {"country", "Land", false}, {"client", "Client", true}, {"bot", "Bot", false},
+	{"ua", "User-Agent", false}, {"referer", "Verweis", false}, {"bytes", "Größe", true}, {"bytes_in", "Upload", false}, {"duration", "Dauer", true},
+	{"page", "Seitenaufruf", false}}
 
 func defaultColumns() []string {
 	var out []string
@@ -292,13 +291,17 @@ func (p *accessLog) clearFilter(_ *live.Ctx, args live.Args) error {
 	return nil
 }
 
-func (p *accessLog) clearAllFilters(*live.Ctx, live.Args) error {
+// clearAllFilters also shows the hidden clients again, they stand in the same row.
+func (p *accessLog) clearAllFilters(c *live.Ctx, _ live.Args) error {
 	for _, key := range chipFilters {
 		if v := p.field(key); v != nil {
 			*v = ""
 		}
 	}
 	p.HideBots, p.PathExact = false, false
+	if len(p.Hidden) > 0 && p.byClient() {
+		return p.hide(c, nil)
+	}
 	p.restart()
 	return nil
 }
@@ -577,13 +580,16 @@ func (p *accessLog) chips() []ui.Option {
 	return out
 }
 
-// active is the number of set filters, for the button on a small screen.
-func (p *accessLog) active() int {
+// tucked is the number of set filters behind the button.
+func (p *accessLog) tucked() int {
 	n := len(p.Hidden)
-	for _, key := range chipFilters {
-		if v := p.field(key); v != nil && *v != "" || v == nil && p.HideBots {
+	for _, v := range []string{p.Proto, p.Country, strings.TrimSpace(p.IP), p.Client, p.Search, p.Path, p.Referer, p.Day} {
+		if v != "" {
 			n++
 		}
+	}
+	if p.HideBots {
+		n++
 	}
 	return n
 }

@@ -38,7 +38,7 @@ templ countriesView(p *countries) {
 			<form wire:submit="save" wire:key="filter">
 				@filterPanel(p)
 			</form>
-			<p class={ "mx-3 mb-6", small } data-geo-attribution wire:key="source">{ p.geo.source() } (<a href="https://db-ip.com" target="_blank" rel="noopener" class="underline">db-ip.com</a>, CC BY 4.0){ p.geo.date() }</p>
+			<p class={ "mx-3 mb-6", small } data-geo-attribution wire:key="source">{ p.geo.source() } (<a href="https://db-ip.com" target="_blank" rel="noopener" class="hover:underline">db-ip.com</a>, CC BY 4.0){ p.geo.date() }</p>
 		}
 	</div>
 }

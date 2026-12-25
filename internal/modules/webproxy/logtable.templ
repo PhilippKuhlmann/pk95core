@@ -11,38 +11,46 @@ import (
 	"strings"
 )
 
-// shown are the chosen columns and which of them stay in the row on a small screen.
-func (p *accessLog) shown() (all, first, second []logColumn) {
+// shown are the chosen columns.
+func (p *accessLog) shown() (all []logColumn) {
 	for _, c := range logColumns {
-		if !slices.Contains(p.Columns, c.Key) {
-			continue
-		}
-		if all = append(all, c); c.First {
-			first = append(first, c)
-		} else {
-			second = append(second, c)
+		if slices.Contains(p.Columns, c.Key) {
+			all = append(all, c)
 		}
 	}
-	if first == nil {
-		first, second = all[:1], all[1:]
-	}
-	return all, first, second
+	return all
 }
 
-var cellLooks = map[string]string{"time": "whitespace-nowrap px-3 py-1.5 tabular-nums", "status": "whitespace-nowrap px-3 py-1.5 font-medium", "method": "px-3 py-1.5", "host": "max-w-48 truncate px-3 py-1.5",
-	// on a small screen the path takes the rest of the row and is cut
-	"path": "max-w-md truncate px-3 py-1.5 font-mono max-md:w-full max-md:max-w-0", "ip": "whitespace-nowrap px-3 py-1.5 font-mono", "client": "group/client max-w-56 px-3 py-1.5",
-	"ua": "max-w-xs truncate px-3 py-1.5", "referer": "max-w-xs truncate px-3 py-1.5"}
+// The looks of the table begin at 641 px: below that a request is a card (pk-table--stack), where
+// every value stands next to the name of its column and may break.
+var cellLooks = map[string]string{
+	"time": "max-[640px]:pr-0 min-[641px]:whitespace-nowrap tabular-nums", "status": "min-[641px]:whitespace-nowrap font-medium", "method": "",
+	"host": "break-words min-[641px]:max-w-32 md:max-w-44 min-[641px]:truncate",
+	// the path takes the rest of the row and is cut
+	"path": "break-all font-mono min-[641px]:w-full min-[641px]:max-w-0 min-[641px]:min-w-24 md:min-w-36 min-[641px]:truncate",
+	"ip":   "break-all min-[641px]:whitespace-nowrap font-mono", "client": "group/client min-[641px]:max-w-56",
+	"ua": "break-words min-[641px]:max-w-xs min-[641px]:truncate", "referer": "break-all min-[641px]:max-w-xs min-[641px]:truncate",
+}
 
 func cellLook(key string, r request) string {
-	look := cmp.Or(cellLooks[key], "whitespace-nowrap px-3 py-1.5")
+	look := cmp.Or(cellLooks[key], "min-[641px]:whitespace-nowrap") + " min-[641px]:py-1.5"
 	switch {
 	case key == "status":
 		look += " " + statusTone(r.Status)
 	case toTheRight(key):
-		look += " text-right tabular-nums"
+		look += " min-[641px]:text-right tabular-nums"
 	}
 	return look
+}
+
+// With more columns than fit, some stand only in the details: onlyWide until there is room for all
+// of them, notSmall on a tablet.
+func onlyWide(key string, columns int) bool {
+	return columns > 7 && (key == "method" || key == "bytes")
+}
+
+func notSmall(key string, columns int) bool {
+	return columns > 7 && (key == "client" || key == "duration")
 }
 
 func toTheRight(key string) bool { return key == "bytes" || key == "bytes_in" || key == "duration" }
@@ -105,28 +113,15 @@ func (r request) text(key string) string {
 	return "–"
 }
 
-// below is the value in the second line of a small screen, where the name of the column stands next to it.
-func (p *accessLog) below(r request, key string) string {
-	switch key {
-	case "bot":
-		return ui.When(r.Bot, "Ja", "Nein")
-	case "country":
-		return ui.When(r.Country == "", "–", country.Name(r.Country))
-	case "client":
-		return r.text(key) + ui.When(r.Bot && !slices.Contains(p.Columns, "bot"), " (Bot)", "")
-	}
-	return r.text(key)
-}
-
 templ logTable(p *accessLog) {
-	{{ all, first, second := p.shown() }}
-	// from md on the panel scrolls when the columns do not fit; below md the rest is in a second line
-	@ui.Panel(ui.P{Flat: true, Class: "m-3 md:overflow-x-auto"}) {
-		<table class="pk-table pk-table--stack" data-log-table>
+	{{ all := p.shown() }}
+	// the table scrolls when the chosen columns do not fit; on a phone a request is a card
+	<div class="border-t border-line min-[641px]:overflow-x-auto">
+		<table class="pk-table pk-table--stack min-[641px]:[&_:is(th,td)]:px-2 min-[641px]:[&_:is(th,td):first-child]:pl-4 min-[641px]:[&_:is(th,td):last-child]:pr-4" data-log-table>
 			<thead>
 				<tr>
 					for _, c := range all {
-						<th class={ templ.KV("text-right", toTheRight(c.Key)), templ.KV("max-md:hidden", !slices.Contains(first, c)) } data-col={ c.Key }>{ c.Label }</th>
+						<th class={ templ.KV("text-right", toTheRight(c.Key)), templ.KV("min-[641px]:max-2xl:hidden", onlyWide(c.Key, len(all))), templ.KV("min-[641px]:max-xl:hidden", notSmall(c.Key, len(all))) } data-col={ c.Key }>{ c.Label }</th>
 					}
 				</tr>
 			</thead>
@@ -143,11 +138,11 @@ templ logTable(p *accessLog) {
 						aria-expanded={ strconv.FormatBool(open) }
 						x-on:keydown.enter.prevent={ "$wire." + toggle }
 						x-on:keydown.space.prevent={ "$wire." + toggle }
-						class={ "cursor-pointer hover:bg-hover", templ.KV("bg-blue-soft", isNew), "border-t border-line-soft" }
+						class={ "cursor-pointer hover:bg-hover", templ.KV("bg-blue-soft", isNew), "border-t border-line min-[641px]:border-line-soft" }
 					>
 						for _, c := range all {
-							<td class={ cellLook(c.Key, r), templ.KV("max-md:hidden", !slices.Contains(first, c)) }
-							
+							<td class={ cellLook(c.Key, r), templ.KV("min-[641px]:max-2xl:hidden", onlyWide(c.Key, len(all))), templ.KV("min-[641px]:max-xl:hidden", notSmall(c.Key, len(all))) }
+								data-label={ c.Label }
 								if whole, ok := r.whole(c.Key); ok {
 									data-pk-tip={ whole }
 								}
@@ -156,20 +151,9 @@ templ logTable(p *accessLog) {
 							</td>
 						}
 					</tr>
-					if len(second) > 0 {
-						<tr wire:key={ fmt.Sprint("req-m-", r.ID) } wire:click={ toggle } class={ "cursor-pointer hover:bg-hover", templ.KV("bg-blue-soft", isNew), "md:hidden" } data-second-line>
-							<td colspan={ strconv.Itoa(len(first)) }>
-								<div class="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-ink-2">
-									for _, c := range second {
-										<span class="min-w-0 max-w-full break-all"><span class="text-faint">{ c.Label }</span> { p.below(r, c.Key) }</span>
-									}
-								</div>
-							</td>
-						</tr>
-					}
 					if open {
-						<tr wire:key={ fmt.Sprint("req-d-", r.ID) } class="bg-panel-2">
-							<td colspan={ strconv.Itoa(len(all)) }>
+						<tr wire:key={ fmt.Sprint("req-d-", r.ID) } class="bg-panel-2 max-[640px]:border-t-0">
+							<td colspan={ strconv.Itoa(len(all)) } class="max-[640px]:pr-0">
 								@logDetails(p, r)
 							</td>
 						</tr>
@@ -182,7 +166,7 @@ templ logTable(p *accessLog) {
 				@ui.Button(ui.B{Label: "Ältere laden", Type: "button", Size: "sm", Color: "gray", Loading: "older", Attrs: ui.A{"wire:click": "older"}})
 			</div>
 		}
-	}
+	</div>
 }
 
 templ logCell(p *accessLog, r request, key string) {
@@ -191,7 +175,7 @@ templ logCell(p *accessLog, r request, key string) {
 			<span data-pk-tip={ ui.When(r.Country == "", "", country.Name(r.Country)) }>
 				{ r.text(key) }
 				if r.Country != "" && r.Country != "LAN" && !slices.Contains(p.Columns, "country") {
-					<span class="text-muted">{ r.Country }</span>
+					<span class={ "text-muted", templ.KV("min-[641px]:max-2xl:hidden", len(p.Columns) > 7) }>{ r.Country }</span>
 				}
 			</span>
 		case "client":
@@ -225,9 +209,11 @@ templ logDetail(label, class, value string) {
 templ logDetails(p *accessLog, r request) {
 	<dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
 		@logDetail("Pfad", "break-all font-mono", r.Path)
+		@logDetail("Methode", "", r.Method)
 		@logDetail("Protokoll", "", r.Proto)
 		@logDetail("Download", "", r.text("bytes"))
 		@logDetail("Upload", "", r.text("bytes_in"))
+		@logDetail("Dauer", "", r.text("duration"))
 		@logDetail("Land", "", country.Label(r.Country))
 		@logDetail("Client", "", r.text("client")+ui.When(r.Bot, " (Bot)", ""))
 		@logDetail("User-Agent", "break-all", r.text("ua"))

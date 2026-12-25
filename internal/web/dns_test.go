@@ -183,7 +183,7 @@ func TestDnsPagesShowTheirData(t *testing.T) {
 		"log":      {"Laptop", "ads.example.net", "Blockiert", "Liste · AdGuard DNS filter", "Erlauben", "aus dem Cache", "Blockieren", "3 Abfragen geladen"},
 		"lists":    {"Blocklisten", "AdGuard DNS filter", "61.234", "HTTP 503", "Noch nicht geladen", "Erlaubnislisten", "Noch keine Erlaubnislisten."},
 		"rules":    {"2 Regeln aktiv", "Domain prüfen", "Schreibweise", "Regulärer Ausdruck"},
-		"records":  {"home. lan", "3", "2026110901", "Weiterleitungen", "nas. home. lan", "+PTR", "192. 168. 1. 10", "mail. home. lan", "Priorität 10", "Gewicht 5", "Port 389", "Einzeleintrag", "von Core"},
+		"records":  {"home.lan", "3", "2026110901", "Weiterleitungen", "nas.home.lan", "+PTR", "192.168.1.10", "mail.home.lan", "Priorität 10", "Gewicht 5", "Port 389", "Einzeleintrag", "von Core"},
 		"services": {"Soziale Netzwerke", "1 von 1", "TikTok", "Video und Streaming", "Spiele", "0 von 1", "1 Dienst ausgewählt"},
 		"clients":  {"Kinder-Tablet", "192.168.1.40", "An", "TikTok", "Zuletzt gesehen", "laptop.fritz.box", "4.210", "Als Client anlegen"},
 		"settings": {"Upstreams", "https://dns.quad9.net/dns-query", "3.010 Anfragen · 2 Fehler · 18 ms", "Weiterleitung nach Domain", "Antwort bei Blockierung", "1.840 Einträge, 67,4 % der Anfragen aus dem Cache", "SafeSearch", "Listen"},
@@ -586,7 +586,7 @@ func TestDnsRecordFilters(t *testing.T) {
 func TestDnsForwardsShowTheRuleOfTheDomain(t *testing.T) {
 	w := dnsPages(t)
 	p := w.page("dns", "records")
-	p.shows("Weiterleitungen", "fritz. box", "192. 168. 178. 1")
+	p.shows("Weiterleitungen", "fritz.box", "192.168.178.1")
 	p.has(`href="/apps/dns/settings#weiterleitung"`)
 	p.lacks("data-forward-ad")
 	w.page("dns", "settings").has(`id="weiterleitung"`)
@@ -595,7 +595,7 @@ func TestDnsForwardsShowTheRuleOfTheDomain(t *testing.T) {
 	w.answer("ad", step{"/api/domain": step{"realm": "intern.example.de", "dns_port": 5300}})
 	w.settings["conditional"] = list{step{"domain": "fritz.box", "upstream": "192.168.178.1"}, step{"domain": "Intern.Example.de.", "upstream": "127.0.0.1:5300"}, step{"domain": "lab.example.de", "upstream": "127.0.0.1:5301"}}
 	p = w.page("dns", "records")
-	p.shows("Intern. Example. de.", "PK95 AD", "lab. example. de")
+	p.shows("Intern.Example.de.", "PK95 AD", "lab.example.de")
 	p.times(1, "data-forward-ad")
 	p.times(3, "data-forward>")
 	w.settings["conditional"] = list{}

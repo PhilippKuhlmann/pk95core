@@ -41,6 +41,9 @@ templ hostDialog(p *hostsPage) {
 		<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
 			@ui.Choice(ui.T{Model: "form.kind", ID: "h-kind", Label: "Art", Help: p.kindHint(), Live: true}, hostKinds)
 			@ui.TextArea(ui.T{Model: "form.domains", ID: "h-domains", Label: "Domains", Class: "md:col-span-2", Help: "Eine pro Zeile. Der Name muss per DNS auf diesen Server zeigen.", Attrs: ui.A{"placeholder": "app.example.de"}}, 2)
+			if h := p.edited(); h != nil {
+				@hostLinks(p, h)
+			}
 		</div>
 		<div wire:key={ "target-" + f.Kind }>
 			switch f.Kind {
@@ -231,7 +234,7 @@ templ hostTuning(p *hostsPage) {
 		if p.Inherit {
 			<p class="mb-2 text-xs text-muted" data-waf-inherited>
 				Gilt wie zentral eingestellt.
-				<a href={ templ.URL(p.Link("waf") + "?tab=einstellungen") } wire:navigate data-waf-central-link class="text-blue-text underline hover:no-underline">Zentral bearbeiten</a>
+				<a href={ templ.URL(p.Link("waf") + "?tab=einstellungen") } wire:navigate data-waf-central-link class="text-blue-text hover:underline">Zentral bearbeiten</a>
 			</p>
 			@tuning(tuned{Model: "wafEffective", ID: "we", Form: &p.Effective, Groups: p.Groups, Defaults: p.anyDefaults(), Suggested: p.Suggested, Fixed: true})
 		} else {

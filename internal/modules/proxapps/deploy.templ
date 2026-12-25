@@ -94,7 +94,7 @@ templ target(p *deploy) {
 			<div class="pk-note pk-note--yellow mt-3" role="alert">
 				@ui.Icon(ui.I{Name: "warn", Class: "mt-0.5 h-4 w-4 shrink-0"})
 				<span class="min-w-0 flex-1 wrap-anywhere">Proxmox-Abfrage fehlgeschlagen: { p.Problem }</span>
-				<button type="button" wire:click="loadNodes" class="shrink-0 text-sm font-medium text-yellow-text underline">Erneut versuchen</button>
+				<button type="button" wire:click="loadNodes" class="shrink-0 text-sm font-medium text-yellow-text hover:underline">Erneut versuchen</button>
 			</div>
 		}
 	</div>
@@ -205,7 +205,7 @@ templ publicDomain(p *deploy) {
 	if p.V.Proxy && p.base == "" && !whole {
 		@ui.Callout(ui.Note{Title: "Keine Basisdomain festgelegt", Warn: true, Class: "mt-3", Attrs: ui.A{"wire:key": "no-domain"}}) {
 			Ohne Basisdomain kann Core aus „{ cmp.Or(typed, "Subdomain") }“ keine Domain bilden und legt keinen Proxy-Host an. Lege sie unter
-			<a href="/automation" wire:navigate class="underline">Automatik</a> fest oder trage hier eine ganze Domain ein (z. B. cloud.example.de).
+			<a href="/automation" wire:navigate class="hover:underline">Automatik</a> fest oder trage hier eine ganze Domain ein (z. B. cloud.example.de).
 		}
 	}
 	<div class={ twoColumns, templ.KV("hidden", !p.V.Proxy) }>

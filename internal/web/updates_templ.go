@@ -289,7 +289,7 @@ func updatesView(p *updatesPage) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "Eins nach dem anderen, PK95 Core zuletzt. <a href=\"/apps\" wire:navigate class=\"font-medium underline\">Fortschritt unter Apps</a>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "Eins nach dem anderen, PK95 Core zuletzt. <a href=\"/apps\" wire:navigate class=\"font-medium hover:underline\">Fortschritt unter Apps</a>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

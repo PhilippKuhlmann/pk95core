@@ -199,7 +199,7 @@ templ firewallLog(p *firewallPage) {
 			<button type="button" wire:key="country" wire:click={ filterCall("country", "") } data-pk-tip="Filter entfernen" class={ wafChip }>{ country.Flag(p.Country) + " Land: " + country.Name(p.Country) + " ×" }</button>
 		}
 		if p.filtered() {
-			<button type="button" wire:key="clear" wire:click="clearFilters" class="text-xs text-blue-text underline hover:no-underline">Filter zurücksetzen</button>
+			<button type="button" wire:key="clear" wire:click="clearFilters" class="text-xs text-blue-text hover:underline">Filter zurücksetzen</button>
 		}
 	</div>
 	@ui.Loading("host, action, rule, ip, q, clearFilters, older", "", false, nil) {

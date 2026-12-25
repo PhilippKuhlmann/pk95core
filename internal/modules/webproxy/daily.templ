@@ -1,51 +1,12 @@
 package webproxy
 
-import (
-	"fmt"
-	"math"
-	"pk95core/internal/format"
-	"strings"
-)
+import "pk95core/internal/format"
 
-// spoken are the page views of all days for screen readers.
-func (d *daily) spoken(h hostDays) string {
-	var out []string
-	for _, day := range d.Days {
-		out = append(out, dayLabel(day)+" "+format.Count(h.Series[day].Pages))
-	}
-	return strings.Join(out, ", ")
-}
-
-// bar is the height of a day among the others, in percent. A day with any page stays visible.
-func (d *daily) bar(h hostDays, day string) int {
-	most := int64(1)
-	for _, f := range h.Series {
-		most = max(most, f.Pages)
-	}
-	if h.Series[day].Pages == 0 {
-		return 8
-	}
-	return max(12, int(math.Round(100*float64(h.Series[day].Pages)/float64(most))))
-}
-
-// dailyCell are the page views of a host in the list of hosts: today, seven days and a small bar for each of
-// them. Estimated days are lighter. One line on the card, two in the narrow column of the table.
+// dailyCell are the page views of a host in the list of hosts: today and seven days. One line on the card, two
+// in the narrow column of the table.
 templ dailyCell(d *daily, h hostDays) {
-	<div class="flex flex-wrap items-center gap-x-3 gap-y-1 md:block">
-		<div class="whitespace-nowrap">
-			<span class="text-sm font-semibold tabular-nums text-ink">{ format.Count(h.Series[d.Days[len(d.Days)-1]].Pages) }</span> heute
-			<span class="text-muted md:block"><span class="md:hidden">/ </span><span class="tabular-nums">{ format.Count(h.Total.Pages) }</span> in 7 Tagen</span>
-		</div>
-		<div class="flex h-6 items-end gap-0.5 md:mt-1" role="img" aria-label={ "Seitenaufrufe pro Tag: " + d.spoken(h) } data-daily-bars>
-			for _, day := range d.Days {
-				{{ f := h.Series[day] }}
-				<span class="flex h-full w-2 items-end max-md:w-3" data-pk-tip={ f.tip(day) }>
-					<span
-						class={ "w-full rounded-sm", templ.KV("bg-blue", f.Pages > 0), templ.KV("bg-gray-bg", f.Pages == 0), templ.KV("opacity-50", f.Estimated) }
-						style={ fmt.Sprintf("height: %d%%", d.bar(h, day)) }
-					></span>
-				</span>
-			}
-		</div>
+	<div class="whitespace-nowrap">
+		<span class="text-sm font-semibold tabular-nums text-ink">{ format.Count(h.Series[d.Days[len(d.Days)-1]].Pages) }</span> heute
+		<span class="text-muted md:block md:text-xs"><span class="md:hidden">/ </span><span class="tabular-nums">{ format.Count(h.Total.Pages) }</span> in 7 Tagen</span>
 	</div>
 }

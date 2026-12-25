@@ -3,6 +3,7 @@ package webproxy
 import (
 	"cmp"
 	"encoding/json"
+	"fmt"
 	"math"
 	"net/http"
 	"net/url"
@@ -231,26 +232,29 @@ func (h *panelHost) matches(query, list string) bool {
 	return true
 }
 
+// breakable is a text as HTML that wraps after a dot, not inside a word.
+func breakable(s string) string { return strings.ReplaceAll(templ.EscapeString(s), ".", ".<wbr>") }
+
 // marked is the text as HTML with the words of the search marked.
 func marked(text, query string) string {
 	words := strings.Fields(query)
 	if len(words) == 0 {
-		return templ.EscapeString(text)
+		return breakable(text)
 	}
 	for i, w := range words {
 		words[i] = regexp.QuoteMeta(w)
 	}
 	find, err := regexp.Compile("(?i)" + strings.Join(words, "|"))
 	if err != nil { // no text: half a character
-		return templ.EscapeString(text)
+		return breakable(text)
 	}
 	var out strings.Builder
 	at := 0
 	for _, hit := range find.FindAllStringIndex(text, -1) {
-		out.WriteString(templ.EscapeString(text[at:hit[0]]) + `<mark class="rounded-sm bg-yellow-line px-0.5 text-inherit">` + templ.EscapeString(text[hit[0]:hit[1]]) + "</mark>")
+		out.WriteString(breakable(text[at:hit[0]]) + `<mark class="rounded-sm bg-yellow-line px-0.5 text-inherit">` + breakable(text[hit[0]:hit[1]]) + "</mark>")
 		at = hit[1]
 	}
-	return out.String() + templ.EscapeString(text[at:])
+	return out.String() + breakable(text[at:])
 }
 
 // siteURL opens a domain in the browser, "" for a wildcard. Always https: Caddy serves every host with TLS.
@@ -281,6 +285,120 @@ func (p *hostsPage) protection(h *panelHost) string {
 		}
 	}
 	return strings.Join(out, ", ")
+}
+
+// fact is a part of the line below a domain.
+type fact struct {
+	text, tone string // tone: the class of its colour
+	tip        string // more words for the tip, "" = text
+	waf        string // what it says of the web firewall
+	domain     string // comes after the text, with the search marked
+}
+
+// contains says that the text has a word of the search.
+func contains(text, query string) bool {
+	return slices.ContainsFunc(strings.Fields(strings.ToLower(query)), func(word string) bool { return strings.Contains(strings.ToLower(text), word) })
+}
+
+func factsText(facts []fact) string {
+	out := make([]string, len(facts))
+	for i, f := range facts {
+		out[i] = cmp.Or(f.tip, f.text)
+	}
+	return strings.Join(out, " · ")
+}
+
+// facts of a host, what is wrong first.
+func (p *hostsPage) facts(h *panelHost) (out []fact) {
+	reason := p.wafWrong[h.ID]
+	if reason != "" {
+		out = append(out, fact{text: "WAF-Fehler", tone: "text-red-text", tip: "WAF-Fehler: " + reason, waf: "error"})
+	}
+	if h.Maintenance {
+		out = append(out, fact{text: ui.When(h.Bypass, "Wartung, intern erreichbar", "Wartung"), tone: "text-yellow-text"})
+	}
+	if h.Kind != "proxy" {
+		out = append(out, fact{text: ui.LabelOf(hostKinds, h.Kind)})
+	}
+	if n := len(h.Domains) - 1; n > 0 {
+		more := fact{text: plural(n, "weitere Domain", "weitere Domains"), tip: "auch " + strings.Join(h.Domains[1:], ", ")}
+		if i := slices.IndexFunc(h.Domains, func(d string) bool { return contains(d, p.Query) }); i > 0 { // the search found another one than the first
+			more.text, more.domain = "auch ", h.Domains[i]
+		}
+		out = append(out, more)
+	}
+	if reason == "" {
+		switch mode := h.firewall(); mode {
+		case "block":
+			out = append(out, fact{text: "WAF blockiert", waf: mode})
+		case "detect":
+			out = append(out, fact{text: "WAF erkennt", waf: mode})
+		}
+	}
+	if h.Kind == "proxy" && h.WAFInherit != nil && !*h.WAFInherit {
+		out = append(out, fact{text: "eigene Regeln"})
+	}
+	if h.Notes != "" {
+		out = append(out, fact{text: h.Notes})
+	}
+	return out
+}
+
+// tip of the domain in the list.
+func (h *panelHost) tip() string { return h.first() + ": Zugriffe ansehen" }
+
+// certState is the certificate cell of a host in two lines; tip has every domain.
+type certState struct{ tone, word, below, tip string }
+
+// certificate picks what needs attention first: one that is still missing, then the one that ends soonest.
+func (p *hostsPage) certificate(c hostCheck) (s certState) {
+	var tips []string
+	missing, until := 0, int64(0)
+	for _, d := range c.Domains {
+		if d.Status != "ok" {
+			missing++
+			tips = append(tips, d.Domain+": Zertifikat ausstehend")
+			continue
+		}
+		if until == 0 || d.Until < until {
+			until = d.Until
+		}
+		tips = append(tips, d.Domain+": gültig bis "+date(d.Until*1000)+", ausgestellt von "+d.Issuer)
+	}
+	if len(c.Domains) == 0 {
+		return s
+	}
+	s.tip = strings.Join(tips, ". ")
+	left := p.daysLeft(until)
+	switch {
+	case missing > 0:
+		s.tone, s.word, s.tip = "warn", "ausstehend", s.tip+". "+pending
+		if len(c.Domains) > 1 {
+			s.below = fmt.Sprintf("%d von %d Domains", missing, len(c.Domains))
+		}
+		return s
+	case left < 0:
+		s.tone, s.word, s.below = "bad", "abgelaufen", "am "+date(until*1000)
+		return s
+	case left == 0:
+		s.tone, s.word = "warn", "endet heute"
+	case left < 14:
+		s.tone, s.word = "warn", "noch "+plural(left, "Tag", "Tage")
+	default:
+		s.tone, s.word = "good", "gültig"
+	}
+	s.below = "bis " + date(until*1000)
+	return s
+}
+
+// edited is the host whose dialog is open, nil for a new one.
+func (p *hostsPage) edited() *panelHost {
+	for i := range p.hosts {
+		if fmt.Sprint(p.hosts[i].ID) == p.Editing {
+			return &p.hosts[i]
+		}
+	}
+	return nil
 }
 
 // daysLeft of a certificate, the time in seconds.

@@ -459,7 +459,7 @@ func firewallCard(p *overview, w *firewallToday) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "\" wire:navigate class=\"text-blue-text underline hover:no-underline\">Einstellungen</a></p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "\" wire:navigate class=\"text-blue-text hover:underline\">Einstellungen</a></p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

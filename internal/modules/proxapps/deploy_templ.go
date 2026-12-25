@@ -607,7 +607,7 @@ func target(p *deploy) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 39, "</span> <button type=\"button\" wire:click=\"loadNodes\" class=\"shrink-0 text-sm font-medium text-yellow-text underline\">Erneut versuchen</button></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 39, "</span> <button type=\"button\" wire:click=\"loadNodes\" class=\"shrink-0 text-sm font-medium text-yellow-text hover:underline\">Erneut versuchen</button></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1406,7 +1406,7 @@ func publicDomain(p *deploy) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 88, "“ keine Domain bilden und legt keinen Proxy-Host an. Lege sie unter <a href=\"/automation\" wire:navigate class=\"underline\">Automatik</a> fest oder trage hier eine ganze Domain ein (z. B. cloud.example.de).")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 88, "“ keine Domain bilden und legt keinen Proxy-Host an. Lege sie unter <a href=\"/automation\" wire:navigate class=\"hover:underline\">Automatik</a> fest oder trage hier eine ganze Domain ein (z. B. cloud.example.de).")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

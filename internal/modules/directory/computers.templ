@@ -73,11 +73,11 @@ templ computerTable(p *computers) {
 		<table class="pk-table pk-table--stack" data-computers>
 			<thead>
 				<tr>
+					<th class="pk-table__switch">Aktiv</th>
 					<th>Name</th>
 					<th class="hidden md:table-cell">Betriebssystem</th>
 					<th class="hidden lg:table-cell">Organisationseinheit</th>
 					<th class="hidden lg:table-cell">Letzte Anmeldung</th>
-					<th>Aktiv</th>
 					<th><span class="sr-only">Aktionen</span></th>
 				</tr>
 			</thead>
@@ -85,6 +85,13 @@ templ computerTable(p *computers) {
 				for _, d := range p.items {
 					{{ id := ui.JS(d.ID) }}
 					<tr wire:key={ "computer-" + d.ID }>
+						<td class="pk-table__switch">
+							if d.DC {
+								@ui.Tag("DC", "", ui.A{"data-pk-tip": "Domänencontroller bleiben aktiv"})
+							} else {
+								@ui.Switch(d.Enabled, d.Name+" aktiv", "", ui.A{"wire:click": fmt.Sprintf("toggle(%s, %t)", id, d.Enabled)})
+							}
+						</td>
 						<td class="min-w-40">
 							<button type="button" wire:click={ "edit(" + id + ")" } class={ nameClass }>{ d.Name }</button>
 							<span class={ "block font-mono", small }>{ d.DNSName }</span>
@@ -99,13 +106,6 @@ templ computerTable(p *computers) {
 						</td>
 						<td data-label="Organisationseinheit" class="hidden lg:table-cell">{ d.OUPath }</td>
 						<td data-label="Letzte Anmeldung" class="hidden whitespace-nowrap tabular-nums lg:table-cell">{ modules.When(d.LastLogon) }</td>
-						<td data-label="Aktiv">
-							if d.DC {
-								@ui.Tag("DC", "", ui.A{"data-pk-tip": "Domänencontroller bleiben aktiv"})
-							} else {
-								@ui.Switch(d.Enabled, d.Name+" aktiv", "", ui.A{"wire:click": fmt.Sprintf("toggle(%s, %t)", id, d.Enabled)})
-							}
-						</td>
 						<td class="pk-table__act">
 							<div class="flex justify-end gap-1">
 								@ui.IconButton(ui.IB{Title: "Bearbeiten", Icon: "pencil", Tone: "gray", Attrs: ui.A{"wire:click": "edit(" + id + ")"}})

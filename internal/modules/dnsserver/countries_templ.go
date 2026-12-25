@@ -207,14 +207,14 @@ func countriesView(p *countries) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, " (<a href=\"https://db-ip.com\" target=\"_blank\" rel=\"noopener\" class=\"underline\">db-ip.com</a>, CC BY 4.0)")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, " (<a href=\"https://db-ip.com\" target=\"_blank\" rel=\"noopener\" class=\"hover:underline\">db-ip.com</a>, CC BY 4.0)")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var9 string
 			templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(p.geo.date())
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/dnsserver/countries.templ`, Line: 41, Col: 210}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/modules/dnsserver/countries.templ`, Line: 41, Col: 216}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
 			if templ_7745c5c3_Err != nil {

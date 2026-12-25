@@ -168,7 +168,7 @@ templ appView(p *appPageView) {
 							}}
 							<li class="flex gap-3 py-1.5">
 								<span class="shrink-0 font-mono text-xs text-muted">{ format.DayClock(e.Created) }</span>
-								<span class={ color }>{ e.Message }</span>
+								<span class={ "min-w-0 wrap-anywhere", color }>{ e.Message }</span>
 							</li>
 						}
 					</ul>
