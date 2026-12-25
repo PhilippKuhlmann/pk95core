@@ -29,13 +29,13 @@ func (p *accessLog) shown() (all, first, second []logColumn) {
 	return all, first, second
 }
 
-var cellLooks = map[string]string{"time": "whitespace-nowrap px-3 py-1.5 tabular-nums", "status": "whitespace-nowrap px-3 py-1.5 font-medium", "method": "px-3 py-1.5", "host": "max-w-48 truncate px-3 py-1.5",
-	// on a small screen the path takes the rest of the row and is cut
-	"path": "max-w-md truncate px-3 py-1.5 font-mono max-md:w-full max-md:max-w-0", "ip": "whitespace-nowrap px-3 py-1.5 font-mono", "client": "group/client max-w-56 px-3 py-1.5",
-	"ua": "max-w-xs truncate px-3 py-1.5", "referer": "max-w-xs truncate px-3 py-1.5"}
+var cellLooks = map[string]string{"time": "whitespace-nowrap px-2 py-1.5 tabular-nums", "status": "whitespace-nowrap px-2 py-1.5 font-medium", "method": "px-2 py-1.5", "host": "max-w-44 truncate px-2 py-1.5",
+	// the path takes the rest of the row and is cut
+	"path": "w-full max-w-0 truncate px-2 py-1.5 font-mono md:min-w-36", "ip": "whitespace-nowrap px-2 py-1.5 font-mono", "client": "group/client max-w-56 px-2 py-1.5",
+	"ua": "max-w-xs truncate px-2 py-1.5", "referer": "max-w-xs truncate px-2 py-1.5"}
 
 func cellLook(key string, r request) string {
-	look := cmp.Or(cellLooks[key], "whitespace-nowrap px-3 py-1.5")
+	look := cmp.Or(cellLooks[key], "whitespace-nowrap px-2 py-1.5")
 	switch {
 	case key == "status":
 		look += " " + statusTone(r.Status)
@@ -43,6 +43,16 @@ func cellLook(key string, r request) string {
 		look += " text-right tabular-nums"
 	}
 	return look
+}
+
+// With more columns than fit, some stand only in the details: onlyWide until there is room for all
+// of them, notSmall on a tablet.
+func onlyWide(key string, columns int) bool {
+	return columns > 7 && (key == "method" || key == "bytes")
+}
+
+func notSmall(key string, columns int) bool {
+	return columns > 7 && (key == "client" || key == "duration")
 }
 
 func toTheRight(key string) bool { return key == "bytes" || key == "bytes_in" || key == "duration" }
@@ -120,13 +130,13 @@ func (p *accessLog) below(r request, key string) string {
 
 templ logTable(p *accessLog) {
 	{{ all, first, second := p.shown() }}
-	// from md on the panel scrolls when the columns do not fit; below md the rest is in a second line
-	@ui.Panel(ui.P{Flat: true, Class: "m-3 md:overflow-x-auto"}) {
-		<table class="pk-table pk-table--stack" data-log-table>
+	// from md on the table scrolls when the columns do not fit; below md the rest is in a second line
+	<div class="border-t border-line md:overflow-x-auto">
+		<table class="pk-table pk-table--stack md:[&_:is(th,td)]:px-2 md:[&_:is(th,td):first-child]:pl-4 md:[&_:is(th,td):last-child]:pr-4" data-log-table>
 			<thead>
 				<tr>
 					for _, c := range all {
-						<th class={ templ.KV("text-right", toTheRight(c.Key)), templ.KV("max-md:hidden", !slices.Contains(first, c)) } data-col={ c.Key }>{ c.Label }</th>
+						<th class={ templ.KV("text-right", toTheRight(c.Key)), templ.KV("max-md:hidden", !slices.Contains(first, c)), templ.KV("md:max-2xl:hidden", onlyWide(c.Key, len(all))), templ.KV("md:max-xl:hidden", notSmall(c.Key, len(all))) } data-col={ c.Key }>{ c.Label }</th>
 					}
 				</tr>
 			</thead>
@@ -146,7 +156,7 @@ templ logTable(p *accessLog) {
 						class={ "cursor-pointer hover:bg-hover", templ.KV("bg-blue-soft", isNew), "border-t border-line-soft" }
 					>
 						for _, c := range all {
-							<td class={ cellLook(c.Key, r), templ.KV("max-md:hidden", !slices.Contains(first, c)) }
+							<td class={ cellLook(c.Key, r), templ.KV("max-md:hidden", !slices.Contains(first, c)), templ.KV("md:max-2xl:hidden", onlyWide(c.Key, len(all))), templ.KV("md:max-xl:hidden", notSmall(c.Key, len(all))) }
 							
 								if whole, ok := r.whole(c.Key); ok {
 									data-pk-tip={ whole }
@@ -182,7 +192,7 @@ templ logTable(p *accessLog) {
 				@ui.Button(ui.B{Label: "Ältere laden", Type: "button", Size: "sm", Color: "gray", Loading: "older", Attrs: ui.A{"wire:click": "older"}})
 			</div>
 		}
-	}
+	</div>
 }
 
 templ logCell(p *accessLog, r request, key string) {
@@ -191,7 +201,7 @@ templ logCell(p *accessLog, r request, key string) {
 			<span data-pk-tip={ ui.When(r.Country == "", "", country.Name(r.Country)) }>
 				{ r.text(key) }
 				if r.Country != "" && r.Country != "LAN" && !slices.Contains(p.Columns, "country") {
-					<span class="text-muted">{ r.Country }</span>
+					<span class={ "text-muted", templ.KV("md:max-2xl:hidden", len(p.Columns) > 7) }>{ r.Country }</span>
 				}
 			</span>
 		case "client":
@@ -225,9 +235,11 @@ templ logDetail(label, class, value string) {
 templ logDetails(p *accessLog, r request) {
 	<dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
 		@logDetail("Pfad", "break-all font-mono", r.Path)
+		@logDetail("Methode", "", r.Method)
 		@logDetail("Protokoll", "", r.Proto)
 		@logDetail("Download", "", r.text("bytes"))
 		@logDetail("Upload", "", r.text("bytes_in"))
+		@logDetail("Dauer", "", r.text("duration"))
 		@logDetail("Land", "", country.Label(r.Country))
 		@logDetail("Client", "", r.text("client")+ui.When(r.Bot, " (Bot)", ""))
 		@logDetail("User-Agent", "break-all", r.text("ua"))

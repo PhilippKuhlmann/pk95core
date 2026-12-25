@@ -292,13 +292,17 @@ func (p *accessLog) clearFilter(_ *live.Ctx, args live.Args) error {
 	return nil
 }
 
-func (p *accessLog) clearAllFilters(*live.Ctx, live.Args) error {
+// clearAllFilters also shows the hidden clients again, they stand in the same row.
+func (p *accessLog) clearAllFilters(c *live.Ctx, _ live.Args) error {
 	for _, key := range chipFilters {
 		if v := p.field(key); v != nil {
 			*v = ""
 		}
 	}
 	p.HideBots, p.PathExact = false, false
+	if len(p.Hidden) > 0 && p.byClient() {
+		return p.hide(c, nil)
+	}
 	p.restart()
 	return nil
 }
@@ -577,13 +581,16 @@ func (p *accessLog) chips() []ui.Option {
 	return out
 }
 
-// active is the number of set filters, for the button on a small screen.
-func (p *accessLog) active() int {
+// tucked is the number of set filters behind the button.
+func (p *accessLog) tucked() int {
 	n := len(p.Hidden)
-	for _, key := range chipFilters {
-		if v := p.field(key); v != nil && *v != "" || v == nil && p.HideBots {
+	for _, v := range []string{p.Proto, p.Country, strings.TrimSpace(p.IP), p.Client, p.Search, p.Path, p.Referer, p.Day} {
+		if v != "" {
 			n++
 		}
+	}
+	if p.HideBots {
+		n++
 	}
 	return n
 }

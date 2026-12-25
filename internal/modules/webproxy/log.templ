@@ -35,61 +35,76 @@ templ logView(p *accessLog) {
 		}
 	>
 		@ui.Header(p.Env, ui.H{Title: "Zugriffe", Logo: p.App, Actions: logActions(p)})
-		@logFilters(p)
-		if len(chips) > 0 || p.ignoresTime() || p.ignoresExact() {
-			<div class="mx-3 mt-2 flex flex-wrap items-center gap-2" data-filter-chips wire:key="filter-chips">
-				for _, chip := range chips {
-					<button
-						type="button"
-						wire:click={ "clearFilter(" + ui.JS(chip.Value) + ")" }
-						wire:key={ "chip-" + chip.Value }
-						data-pk-tip="Filter entfernen"
-						aria-label={ "Filter " + chip.Label + " entfernen" }
-						data-filter-chip={ chip.Value }
-						class={ removable, focused, "max-w-80" }
-					>{ chip.Label } ×</button>
-				}
-				if len(chips) > 1 {
-					<button type="button" wire:click="clearAllFilters" data-clear-filters class={ removeAll }>Alle entfernen</button>
-				}
-				if p.ignoresTime() {
-					<span class="text-xs text-yellow-text" data-day-unsupported>Tagesfilter braucht PK95 Proxy { dayFilter + "," } gezeigt werden alle Tage.</span>
-				}
-				if p.ignoresExact() {
-					<span class="text-xs text-yellow-text" data-exact-unsupported>Dieser Filter braucht PK95 Proxy { exactFilters + "," } gezeigt werden alle Zugriffe.</span>
-				}
-			</div>
-		}
-		if n := len(p.Hidden); n > 0 && p.byClient() {
-			<div class="mx-3 mt-2 flex flex-wrap items-center gap-2 text-xs" data-client-chips wire:key="client-chips">
-				<span class="text-ink-2">{ ui.When(n == 1, "1 Client ausgeblendet:", strconv.Itoa(n)+" Clients ausgeblendet:") }</span>
-				for _, name := range p.Hidden {
-					<button type="button" wire:click={ "showClient(" + ui.JS(name) + ")" } data-pk-tip="Wieder zeigen" wire:key={ "hidden-" + md5of(name) } class={ removable, "max-w-56" }>{ name } ×</button>
-				}
-				<button type="button" wire:click="showAllClients" class={ removeAll }>Alle zeigen</button>
-			</div>
-		} else if n > 0 {
-			<p class="mx-3 mt-2 text-xs text-yellow-text" data-client-filter-inactive wire:key="client-chips">
-				{ ui.When(n == 1, "1 ausgeblendeter Client wirkt", strconv.Itoa(n)+" ausgeblendete Clients wirken") } erst mit PK95 Proxy { clientFilter + "," } bis dahin sind alle Zugriffe zu sehen.
-			</p>
-		}
-		@ui.Loading(logTargets, "", false, ui.A{"wire:key": "rows"}) {
-			if p.failed != "" {
-				@ui.Callout(ui.Note{Title: "Zugriffe konnten nicht geladen werden", Warn: true, Class: "m-3"}) {
-					{ p.failed }
-				}
-			} else if len(p.rows) == 0 {
-				@ui.Panel(ui.P{Flat: true, Class: "m-3 p-10"}) {
-					<div class="text-center">
+		@ui.Panel(ui.P{Flat: true, Class: "m-3"}) {
+			@logFilters(p)
+			@logChips(p, chips)
+			@ui.Loading(logTargets, "", false, ui.A{"wire:key": "rows"}) {
+				if p.failed != "" {
+					@ui.Callout(ui.Note{Title: "Zugriffe konnten nicht geladen werden", Warn: true, Class: "m-3"}) {
+						{ p.failed }
+					}
+				} else if len(p.rows) == 0 {
+					<div class="border-t border-line p-10 text-center">
 						<div class={ cardTitle }>Keine passenden Zugriffe</div>
 						<p class="mt-2 text-sm text-muted">{ ui.When(len(chips) > 0, "Entferne einen Filter oder wähle einen längeren Zeitraum.", "Hier erscheinen Anfragen, sobald sie über den Proxy laufen.") }</p>
 					</div>
+				} else {
+					@logTable(p)
 				}
-			} else {
-				@logTable(p)
 			}
 		}
 	</div>
+}
+
+// logChips are the filters that are set, each removable. The time span has none, its button shows it.
+templ logChips(p *accessLog, chips []ui.Option) {
+	{{
+		set := slices.DeleteFunc(slices.Clone(chips), func(o ui.Option) bool { return o.Value == "range" })
+		hidden := p.Hidden
+		if !p.byClient() {
+			hidden = nil
+		}
+	}}
+	if len(set)+len(p.Hidden) > 0 || p.ignoresTime() || p.ignoresExact() {
+		<div class="flex flex-wrap items-center gap-2 border-t border-line px-4 py-2.5" data-filter-chips wire:key="filter-chips">
+			for _, chip := range set {
+				<button
+					type="button"
+					wire:click={ "clearFilter(" + ui.JS(chip.Value) + ")" }
+					wire:key={ "chip-" + chip.Value }
+					data-pk-tip="Filter entfernen"
+					aria-label={ "Filter " + chip.Label + " entfernen" }
+					data-filter-chip={ chip.Value }
+					class={ removable, focused, "max-w-80" }
+				>{ chip.Label } ×</button>
+			}
+			for _, name := range hidden {
+				<button
+					type="button"
+					wire:click={ "showClient(" + ui.JS(name) + ")" }
+					wire:key={ "hidden-" + md5of(name) }
+					data-pk-tip="Wieder zeigen"
+					aria-label={ "Client " + name + " wieder zeigen" }
+					data-client-chip={ name }
+					class={ removable, "max-w-56" }
+				>{ "Ohne " + name } ×</button>
+			}
+			if len(set)+len(hidden) > 1 {
+				<button type="button" wire:click="clearAllFilters" data-clear-filters class={ removeAll }>Alle entfernen</button>
+			}
+			if p.ignoresTime() {
+				<span class="text-xs text-yellow-text" data-day-unsupported>Tagesfilter braucht PK95 Proxy { dayFilter + "," } gezeigt werden alle Tage.</span>
+			}
+			if p.ignoresExact() {
+				<span class="text-xs text-yellow-text" data-exact-unsupported>Dieser Filter braucht PK95 Proxy { exactFilters + "," } gezeigt werden alle Zugriffe.</span>
+			}
+			if n := len(p.Hidden); n > 0 && !p.byClient() {
+				<span class="text-xs text-yellow-text" data-client-filter-inactive>
+					{ ui.When(n == 1, "1 ausgeblendeter Client wirkt", strconv.Itoa(n)+" ausgeblendete Clients wirken") } erst mit PK95 Proxy { clientFilter + "," } bis dahin sind alle Zugriffe zu sehen.
+				</span>
+			}
+		</div>
+	}
 }
 
 templ logActions(p *accessLog) {
@@ -115,6 +130,7 @@ templ logActions(p *accessLog) {
 						<span class="text-ink">{ c.Label }</span>
 					</label>
 				}
+				<p class="px-2 py-1 text-xs text-muted">Auf mittelbreiten Bildschirmen stehen Methode, Client, Größe und Dauer nur in den Details.</p>
 				<div class="mt-1 border-t border-line-soft pt-1">
 					<button
 						type="button"
@@ -132,30 +148,26 @@ templ logActions(p *accessLog) {
 	</div>
 }
 
-// logFilters are always open from md on, below that a button opens them.
+// logFilters: time span, host and status are always there, a button opens the rest.
 templ logFilters(p *accessLog) {
-	<div class="mx-3 mt-2" x-data="{ open: false }">
-		<button type="button" x-on:click="open = ! open" :aria-expanded="open.toString()" aria-controls="log-filters" data-filters-toggle class={ logButton, focused, "md:hidden" }>
-			@ui.Icon(ui.I{Name: "search", Class: "h-4 w-4"})
-			{ "Filter" + ui.When(p.active() > 0, " ("+strconv.Itoa(p.active())+")", "") }
-			@ui.Icon(ui.I{Name: "chevron-down", Class: "h-4 w-4 text-faint transition-transform", Stroke: "2", Attrs: ui.A{"x-bind:class": "open && 'rotate-180'"}})
-		</button>
-		<div id="log-filters" :class="{ 'max-md:hidden': ! open }" class="max-md:mt-2 max-md:hidden" data-filters>
+	<div x-data="{ open: false }">
+		<div class="flex flex-wrap items-center gap-2.5 px-4 py-3">
+			@ui.Segments(ui.S{Label: "Zeitraum", Action: "setRange", Active: p.span(), Options: append([]ui.Option{{Value: "all", Label: "Alle"}}, logRanges...)})
+			@ui.Combobox(ui.C{Model: "host", Label: "Host", Class: "flex-1 basis-36 sm:max-w-56", Options: hinted(p.domains, p.suggest.Hosts), Placeholder: "Alle Hosts", Reset: "Alle Hosts", Find: true, Attrs: ui.A{"wire:model.live": "host"}})
+			@ui.Combobox(ui.C{Model: "status", Label: "Status", Class: "flex-1 basis-36 sm:max-w-56", Options: p.statuses(), Placeholder: "Alle Status", Reset: "Alle Status", Attrs: ui.A{"wire:model.live": "status"}})
+			<button type="button" x-on:click="open = ! open" :aria-expanded="open.toString()" aria-expanded="false" aria-controls="log-filters" data-filters-toggle class="pk-btn pk-btn--plain ml-auto">
+				Filter
+				if n := p.tucked(); n > 0 {
+					<span class="pk-badge pk-badge--blue" data-filters-set>{ strconv.Itoa(n) }<span class="pk-sr"> gesetzt</span></span>
+				}
+				@ui.Icon(ui.I{Name: "chevron-down", Class: "pk-icon transition-transform", Stroke: "2", Attrs: ui.A{"x-bind:class": "open && 'rotate-180'"}})
+			</button>
+		</div>
+		<div id="log-filters" x-show="open" x-cloak class="border-t border-line bg-panel-2 px-4 py-3.5" data-filters>
 			<div class="grid grid-cols-1 gap-x-3 gap-y-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
-				<div class="sm:col-span-2">
-					<span class={ fieldLabel }>Zeitraum</span>
-					<div class="flex flex-wrap items-center gap-2">
-						@ui.Segments(ui.S{Label: "Zeitraum", Action: "setRange", Active: p.span(), Options: append([]ui.Option{{Value: "all", Label: "Alle"}}, logRanges...), Small: true})
-						<input type="date" wire:model.live="day" aria-label="Tag" data-day-input class="pk-input w-auto"/>
-					</div>
-				</div>
 				<div>
-					<span class={ fieldLabel }>Host</span>
-					@ui.Combobox(ui.C{Model: "host", Label: "Host", Options: hinted(p.domains, p.suggest.Hosts), Placeholder: "Alle Hosts", Reset: "Alle Hosts", Find: true, Attrs: ui.A{"wire:model.live": "host"}})
-				</div>
-				<div>
-					<span class={ fieldLabel }>Status</span>
-					@ui.Combobox(ui.C{Model: "status", Label: "Status", Options: p.statuses(), Placeholder: "Alle Status", Reset: "Alle Status", Attrs: ui.A{"wire:model.live": "status"}})
+					<span class={ fieldLabel }>Tag</span>
+					<input type="date" wire:model.live="day" aria-label="Tag" data-day-input class="pk-input"/>
 				</div>
 				<div>
 					<span class={ fieldLabel }>HTTP-Version</span>

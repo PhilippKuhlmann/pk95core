@@ -56,9 +56,9 @@ func (w *proxyApp) hiddenOnes() (names []string) {
 func TestProxyLog(t *testing.T) {
 	w := logPages(t)
 	p := w.page("proxy", "log")
-	p.shows("Zugriffe", "Spalten", "Standard wiederherstellen", "Live", "Filter", "Zeitraum", "Alle", "1 Std.", "Host", "Status", "HTTP-Version", "Land", "IP-Adresse", "Client", "Pfad", "exakt", "Verweis (genau)", "Bots ausblenden",
+	p.shows("Zugriffe", "Spalten", "Standard wiederherstellen", "Live", "Alle", "1 Std.", "Alle Hosts", "Alle Status", "Filter", "Tag", "HTTP-Version", "Land", "IP-Adresse", "Client", "Pfad", "exakt", "Verweis (genau)", "Bots ausblenden",
 		"Zeit", "Status", "08.11. 13:00:00", "404", "GET", "app.example.de", "/login", "🇩🇪 198.51.100.4", "DE", "Firefox", "512 B", "3 ms")
-	p.has("wire:poll.2s", `wire:key="req-99"`, `data-pk-tip="Deutschland"`, "m-3 md:overflow-x-auto", "data-filters-toggle")
+	p.has("wire:poll.2s", `wire:key="req-99"`, `data-pk-tip="Deutschland"`, "border-t border-line md:overflow-x-auto", "data-filters-toggle")
 	p.lacks("data-filter-chip", "data-exact-missing", "data-proto-disabled")
 	same(t, w.filters(), url.Values{"limit": {"100"}})
 
@@ -104,25 +104,25 @@ func TestProxyLogHidesClients(t *testing.T) {
 	w := logPages(t)
 	p := w.page("proxy", "log")
 	p.has(`<option value="Uptime-Monitor" data-hint="2.880">Uptime-Monitor</option>`, `aria-label="Client Firefox ausblenden"`, "Clients ausblenden …")
-	p.call("hideClient", "Uptime-Monitor").shows("1 Client ausgeblendet:", "Uptime-Monitor ×", "Alle zeigen")
+	p.call("hideClient", "Uptime-Monitor").shows("Ohne Uptime-Monitor ×")
 	same(t, w.filters()["exclude_client"], []string{"Uptime-Monitor"})
 	same(t, w.hiddenOnes(), []string{"Uptime-Monitor"})
 
 	// one parameter for each, none with a comma: the panel would split it
-	p.call("hideClient", " curl ").call("hideClient", "curl").call("hideClient", "").shows("2 Clients ausgeblendet:")
+	p.call("hideClient", " curl ").call("hideClient", "curl").call("hideClient", "").shows("Ohne Uptime-Monitor ×", "Ohne curl ×", "Alle entfernen")
 	same(t, w.filters()["exclude_client"], []string{"Uptime-Monitor", "curl"})
 	p.call("hideClient", "curl, wget").notice("error", "„curl, wget“ enthält ein Komma und lässt sich deshalb nicht ausblenden.")
 	p.call("showClient", "curl").call("onlyClient", "Firefox").shows("Nur Client: Firefox ×")
 	same(t, w.filters()["client"], []string{"Firefox"})
 	p.call("hideClient", "Firefox").want("client", "") // both at once would show nothing
-	p.call("showAllClients").lacks("data-client-chips")
+	p.call("showAllClients").lacks("data-client-chip")
 	if q := w.filters(); q.Has("client") || q.Has("exclude_client") {
 		t.Errorf("gefragt: %v", q)
 	}
 	same(t, w.hiddenOnes(), []string{})
 
 	// the list with several choices keeps the same rules, and hidden ones stay in it
-	p.set("hidden", list{"Uptime-Monitor", "Firefox"}).shows("2 Clients ausgeblendet:")
+	p.set("hidden", list{"Uptime-Monitor", "Firefox"}).shows("Ohne Uptime-Monitor ×", "Ohne Firefox ×")
 	same(t, w.hiddenOnes(), []string{"Uptime-Monitor", "Firefox"})
 	p.times(1, choice("Uptime-Monitor")) // not among those to show alone
 	p.set("hidden", list{"Uptime-Monitor", "curl, wget"}).notice("error", "„curl, wget“ enthält ein Komma und lässt sich deshalb nicht ausblenden.")
@@ -141,7 +141,7 @@ func TestProxyLogHidesClients(t *testing.T) {
 func TestProxyLogRemembersHiddenClients(t *testing.T) {
 	w := logPages(t)
 	w.setting("proxy_log_hidden_clients", list{"Uptime-Monitor"})
-	w.page("proxy", "log").shows("1 Client ausgeblendet:")
+	w.page("proxy", "log").shows("Ohne Uptime-Monitor ×")
 	same(t, w.filters()["exclude_client"], []string{"Uptime-Monitor"})
 
 	// a link with its own choice wins and changes nothing; its filters survive the second request that loads the page
@@ -160,9 +160,9 @@ func TestProxyLogRemembersHiddenClients(t *testing.T) {
 
 	// a failure is no old version: what the page knew stays
 	w.answer("proxy", step{"/api/requests/clients": step{"clients": list{}}})
-	p.call("$refresh").shows("1 Client ausgeblendet:")
+	p.call("$refresh").shows("Ohne Uptime-Monitor ×")
 	w.answer("proxy", step{"/api/requests/clients": 500})
-	p.call("$refresh").shows("1 Client ausgeblendet:")
+	p.call("$refresh").shows("Ohne Uptime-Monitor ×")
 	same(t, w.filters()["exclude_client"], []string{"Uptime-Monitor"})
 }
 
@@ -185,7 +185,7 @@ func TestProxyLogTakesLinks(t *testing.T) {
 		p.want("range", want[1])
 		p.want("from", want[2])
 	}
-	w.open("/apps/proxy/log?host=app.example.de&status=4xx&hide_bots=1", "proxy.log").shows("Filter (3)")
+	w.open("/apps/proxy/log?host=app.example.de&status=4xx&hide_bots=1", "proxy.log").has(`data-filters-set>1<`) // host and status are in sight
 }
 
 func TestProxyLogWithAnOlderProxy(t *testing.T) {
@@ -216,7 +216,8 @@ func TestProxyLogSetsEveryFilter(t *testing.T) {
 	p := w.page("proxy", "log")
 	p.send(step{"host": "app.example.de", "status": "4xx", "proto": "HTTP/3.0", "country": " de ", "ip": " 198.51.100.4 ", "referer": "https://www.example.org/a?b=c&d", "hideBots": true, "q": "/wp"}, call("setRange", "24h"))
 	p.want("country", "DE")
-	p.shows("Host: app.example.de ×", "Status: 4xx Client-Fehler ×", "HTTP/3.0 ×", "🇩🇪 Land: Deutschland ×", "IP: 198.51.100.4 ×", "Pfad enthält: /wp ×", "Verweis: https://www.example.org/a?b=c&d ×", "Ohne Bots ×", "Letzte 24 Std. ×")
+	p.shows("Host: app.example.de ×", "Status: 4xx Client-Fehler ×", "HTTP/3.0 ×", "🇩🇪 Land: Deutschland ×", "IP: 198.51.100.4 ×", "Pfad enthält: /wp ×", "Verweis: https://www.example.org/a?b=c&d ×", "Ohne Bots ×")
+	p.lacks(`data-filter-chip="range"`) // its button shows it
 	from := fmt.Sprint(w.now.Add(-24 * time.Hour).UnixMilli())
 	same(t, w.filters(), url.Values{"limit": {"100"}, "host": {"app.example.de"}, "status": {"4xx"}, "proto": {"HTTP/3.0"}, "country": {"DE"}, "ip": {"198.51.100.4"}, "referer": {"https://www.example.org/a?b=c&d"},
 		"hide_bots": {"1"}, "q": {"/wp"}, "from": {from}})
@@ -237,8 +238,9 @@ func TestProxyLogSetsEveryFilter(t *testing.T) {
 	if q := w.filters(); q.Has("from") {
 		t.Errorf("gefragt: %v", q)
 	}
-	p.call("toggle", 99).call("clearAllFilters").lacks("data-filter-chip=", "Nur diese IP-Adresse")
+	p.call("hideClient", "curl").call("toggle", 99).call("clearAllFilters").lacks("data-filter-chip=", "data-client-chip=", "Nur diese IP-Adresse")
 	same(t, w.filters(), url.Values{"limit": {"100"}})
+	same(t, w.hiddenOnes(), []string{})
 }
 
 func TestProxyLogSuggests(t *testing.T) {
