@@ -9,6 +9,8 @@ import (
 	"pk95core/internal/ui"
 )
 
+// oneLine cuts a value to one line in the table; on a phone, which has no hint to point at, it is whole.
+const oneLine = "pk-clamp pk-clamp--1 break-all max-[640px]:block"
 
 templ logView(p *queryLog) {
 	<div
@@ -72,7 +74,7 @@ templ logButtons(p *queryLog) {
 
 templ logTable(p *queryLog) {
 	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto", Attrs: ui.A{"wire:key": "rows"}}) {
-		<table class="pk-table pk-table--stack">
+		<table class="pk-table pk-table--stack pk-table--even">
 			<thead>
 				<tr>
 					<th>Zeit</th>
@@ -80,49 +82,55 @@ templ logTable(p *queryLog) {
 					<th>Domain</th>
 					<th>Status</th>
 					<th class="max-2xl:hidden">Antwort</th>
-					<th class="pk-table__num">Dauer</th>
+					<th class="pk-table__num max-xl:hidden">Dauer</th>
 					<th><span class="sr-only">Aktionen</span></th>
 				</tr>
 			</thead>
 			<tbody>
 				for _, q := range p.Rows {
 					<tr wire:key={ fmt.Sprint("q-", q.ID) } >
-						<td class="whitespace-nowrap tabular-nums">{ format.Millis(q.At).Format("02.01. 15:04:05") }</td>
-						<td data-label="Client">
+						<td class="whitespace-nowrap tabular-nums"><span class="sm:max-xl:hidden">{ format.Millis(q.At).Format("02.01.") } </span>{ format.Millis(q.At).Format("15:04:05") }</td>
+						<td data-label="Client" class="min-[641px]:min-w-32">
 							<button type="button" wire:click={ "filterClient(" + ui.JS(q.ClientIP) + ")" } data-pk-tip="Nur diesen Client zeigen" class="text-left hover:underline">
 								if q.ClientName != "" {
-									<span class="block">{ q.ClientName }</span>
+									<span class={ oneLine } data-pk-tip={ q.ClientName }>{ q.ClientName }</span>
 									<span class="block font-mono text-muted">{ q.ClientIP }</span>
 								} else {
 									<span class="font-mono">{ q.ClientIP }</span>
 								}
 							</button>
 						</td>
-						<td data-label="Domain" class="sm:min-w-56">
-							<span class="block break-all font-mono">{ q.Name }</span>
-							<span class="text-muted">{ q.Type }{ ui.When(q.Cached, " · aus dem Cache", "") }</span>
+						<td data-label="Domain">
+							<div class="min-[641px]:min-w-40">
+								<span class={ oneLine, "font-mono" } data-pk-tip={ q.Name }>{ q.Name }</span>
+								<span class="text-muted">{ q.Type }{ ui.When(q.Cached, " · aus dem Cache", "") }</span>
+							</div>
 						</td>
 						<td data-label="Status">
-							<span class={ badge(q.Status) }>{ ui.LabelOf(statuses, q.Status) }</span>
-							if why := q.why(); why != "" {
-								<span class="mt-0.5 block text-muted">{ why }</span>
-							}
-							if q.Rule != "" {
-								<span class="block break-all font-mono text-muted" data-pk-tip="Regel"><span class="sr-only">Regel: </span>{ q.Rule }</span>
-							}
+							<div class="min-[641px]:min-w-28">
+								<span class={ badge(q.Status) }>{ ui.LabelOf(statuses, q.Status) }</span>
+								if why := q.why(); why != "" || q.Rule != "" {
+									<span class={ oneLine, "mt-0.5 text-muted" } data-pk-tip={ why + ui.When(q.Rule == "", "", ui.When(why == "", "", "\n")+"Regel: "+q.Rule) }>
+										{ why }
+										if q.Rule != "" {
+											<span class="font-mono"><span class="sr-only">Regel: </span>{ q.Rule }</span>
+										}
+									</span>
+								}
+							</div>
 						</td>
 						<td data-label="Antwort" class="max-w-56 sm:max-2xl:hidden">
-							<span class="block break-all font-mono">
+							<span class={ oneLine, "font-mono" } data-pk-tip={ q.Answer }>
 								if q.Country != "" {
 									<span class="font-sans" data-pk-tip={ country.Name(q.Country) } data-country-flag><span aria-hidden="true">{ country.Flag(q.Country) }</span><span class="sr-only">{ country.Name(q.Country) }: </span></span>
 								}
 								{ cmp.Or(q.Answer, "–") }
 							</span>
-							<span class="text-muted">{ q.Code }{ ui.When(q.Upstream == "", "", " · "+q.Upstream) }</span>
+							<span class={ oneLine, "text-muted" }>{ q.Code }{ ui.When(q.Upstream == "", "", " · "+q.Upstream) }</span>
 						</td>
-						<td data-label="Dauer" class="pk-table__num whitespace-nowrap tabular-nums">{ took(q.Took) }</td>
+						<td data-label="Dauer" class="pk-table__num whitespace-nowrap tabular-nums sm:max-xl:hidden">{ took(q.Took) }</td>
 						<td class="pk-table__act">
-							<div class="flex justify-end gap-1">
+							<div class="flex flex-wrap justify-end gap-0.5 sm:max-xl:ml-auto sm:max-xl:max-w-28">
 								@rowButtons(p, q)
 							</div>
 						</td>

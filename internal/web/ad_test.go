@@ -114,7 +114,7 @@ func TestADUsers(t *testing.T) {
 	w.users["y-1"] = adUser("y-1", "azubi", "Azubi", "f1", "Firma", step{"expires_at": time.Date(2030, 7, 31, 23, 59, 59, 0, format.Zone).UnixMilli()})
 	w.refresh()
 	p := w.page("ad", "users")
-	p.shows("Benutzer anlegen", "Administrator", "Built-in", "Max Muster", "max · max@example.com", "Gesperrt", "Firma/Vertrieb", "Entsperren",
+	p.shows("Benutzer anlegen", "Administrator", "Built-in", "Max Muster", "Gesperrt", "max · max@example.com", "Firma/Vertrieb", "Entsperren",
 		"alt", "Deaktiviert", "Abgelaufen", "Kennwort ändern", "Azubi", "Läuft ab 31.07.2030")
 	p.has("Der Administrator lässt sich nicht deaktivieren", "max löschen", "ein neues Konto mit demselben Namen bekommt eine neue SID.")
 	p.lacks("Administrator löschen")
