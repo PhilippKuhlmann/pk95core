@@ -84,8 +84,8 @@ var (
 		{Value: "ratelimit", Label: "Ratenlimit"}, {Value: "upstream", Label: "Upstream nicht erreichbar"}, {Value: "country", Label: "Länderfilter"}}
 
 	// groups of the services, in this order
-	serviceGroups = []ui.Option{{Value: "adult", Label: "Jugendschutz"}, {Value: "social", Label: "Soziale Netzwerke"}, {Value: "messenger", Label: "Messenger"}, {Value: "video", Label: "Video und Streaming"}, {Value: "music", Label: "Musik"},
-		{Value: "gaming", Label: "Spiele"}, {Value: "shopping", Label: "Shopping"}, {Value: "ai", Label: "KI-Dienste"}, {Value: "other", Label: "Sonstige"}}
+	serviceGroups = []ui.Option{{Value: "adult", Label: "Jugendschutz"}, {Value: "social", Label: "Soziale Netzwerke"}, {Value: "messenger", Label: "Messenger"}, {Value: "dating", Label: "Dating"}, {Value: "video", Label: "Video und Streaming"}, {Value: "music", Label: "Musik"},
+		{Value: "gaming", Label: "Spiele"}, {Value: "shopping", Label: "Shopping"}, {Value: "ai", Label: "KI-Dienste"}, {Value: "work", Label: "Dateien und Fernwartung"}, {Value: "other", Label: "Sonstige"}}
 
 	// engines SafeSearch knows
 	engines = []ui.Option{{Value: "google", Label: "Google"}, {Value: "bing", Label: "Bing"}, {Value: "duckduckgo", Label: "DuckDuckGo"}, {Value: "youtube", Label: "YouTube"},
