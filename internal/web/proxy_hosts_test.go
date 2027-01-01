@@ -89,8 +89,14 @@ func TestProxyHostsOpenEveryDomain(t *testing.T) {
 	w.more(3, list{"www.example.de", "example.de"}, nil)
 	w.more(4, list{"*.lab.example.de"}, step{"enabled": true})
 	p := w.page("proxy", "hosts")
-	// in the list the name leads to the log; the sites are in the dialog
+	// in the list the name leads to the log and a button to the site; every site is in the dialog
 	p.lacks("data-host-open", "https://*.lab.example.de")
+	p.times(3, "data-row-open") // all but the wildcard
+	p.has(`<a href="https://app.example.de" data-pk-tip="https://app.example.de in neuem Tab öffnen" aria-label="https://app.example.de in neuem Tab öffnen" class="pk-iconbtn"`,
+		`aria-label="https://www.example.de in neuem Tab öffnen (Host ist deaktiviert)"`)
+	if n := len(regexp.MustCompile(`<a [^>]*data-row-open[^>]* rel="noopener noreferrer" target="_blank"`).FindAllString(p.html, -1)); n != 3 {
+		t.Errorf("%d Knöpfe öffnen einen neuen Tab", n)
+	}
 	p.has(`href="/apps/proxy/log?host=app.example.de" wire:navigate data-pk-tip="app.example.de: Zugriffe ansehen"`)
 	p.shows("www.example.de", "1 weitere Domain")
 	p.has("auch example.de")

@@ -42,6 +42,16 @@ func TestHostSearch(t *testing.T) {
 			t.Errorf("%q führt zu %q", domain, got)
 		}
 	}
+	for want, domains := range map[string][]string{
+		"https://app.example.de": {"app.example.de", "www.example.de"}, "https://lab.example.de": {"*.lab.example.de", "lab.example.de"}, "": {"*.lab.example.de"},
+	} {
+		if got := (&panelHost{Domains: domains}).site(); got != want {
+			t.Errorf("%q öffnet %q", domains, got)
+		}
+	}
+	if got := (&panelHost{}).site(); got != "" {
+		t.Errorf("ohne Domain öffnet %q", got)
+	}
 }
 
 func TestHostBody(t *testing.T) {

@@ -70,8 +70,10 @@ templ noHits(p *hostsPage) {
 	</div>
 }
 
+// hostTable leaves out the page views where the table has little room, so that the names stay readable. The cards of a
+// small screen have them.
 templ hostTable(p *hostsPage) {
-	@ui.Panel(ui.P{Flat: true, Class: "relative m-3 overflow-x-auto", Attrs: ui.A{"wire:key": "hosts"}}) {
+	@ui.Panel(ui.P{Flat: true, Class: "@container relative m-3 overflow-x-auto", Attrs: ui.A{"wire:key": "hosts"}}) {
 		<table class="pk-table pk-table--stack pk-table--even">
 			<thead>
 				<tr>
@@ -79,7 +81,7 @@ templ hostTable(p *hostsPage) {
 					<th>Domains</th>
 					<th>Ziel</th>
 					<th>Zertifikat</th>
-					<th>
+					<th class="sm:@max-[55rem]:hidden">
 						<span data-pk-tip={ p.dailyNote() }>Aufrufe</span>
 						<span class="sr-only">{ "(" + p.dailyNote() + ")" }</span>
 					</th>
@@ -113,7 +115,7 @@ templ hostRow(p *hostsPage, h *panelHost) {
 		<td data-label="Zertifikat">
 			@hostCertificates(p, h)
 		</td>
-		<td data-label="Aufrufe">
+		<td data-label="Aufrufe" class="sm:@max-[55rem]:hidden">
 			if p.daily.known() {
 				@dailyCell(&p.daily, p.daily.of(h.Domains))
 			} else {
@@ -129,6 +131,9 @@ templ hostRow(p *hostsPage, h *panelHost) {
 		</td>
 		<td class="pk-table__act">
 			<div class="flex justify-end gap-1">
+				if site := h.site(); site != "" {
+					@ui.IconButton(ui.IB{Title: openTip(site, h.Enabled), Icon: "external", Href: site, Attrs: ui.A{"target": "_blank", "rel": "noopener noreferrer", "data-row-open": true}})
+				}
 				if h.Kind == "proxy" {
 					{{ turn := ui.When(h.Maintenance, "Wartung beenden", "Wartung starten") }}
 					@ui.IconButton(ui.IB{Title: turn, Icon: "warn", Attrs: ui.A{"wire:click": fmt.Sprintf("maintenance(%d)", h.ID), "aria-pressed": ui.When(h.Maintenance, "true", "false")}})
@@ -203,7 +208,7 @@ templ hostTarget(p *hostsPage, h *panelHost) {
 			{ plural(len(h.Services), "Dienst", "Dienste") + " öffentlich sichtbar" }
 		default:
 			{{ c := p.checks[h.ID] }}
-			<div class="flex items-center gap-2 font-mono text-xs">
+			<div class="flex items-center gap-2 font-mono text-xs max-sm:wrap-anywhere">
 				if h.Enabled && c.Known {
 					@dot(ui.When(c.Up, "good", "bad"), "")
 				}
