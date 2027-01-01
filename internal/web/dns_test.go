@@ -80,7 +80,7 @@ func dnsPages(t *testing.T) *resolver {
 			"dnssec": false, "disable_ipv6": false, "allowed_clients": list{"192.168.0.0/16"}, "disallowed_clients": list{}, "querylog_enabled": true, "querylog_hours": 168, "anonymize_ip": false, "stats_days": 30,
 			"lists_update_hours": 24, "safesearch": safeSearch(false)},
 	}
-	services := list{step{"id": "tiktok", "name": "TikTok", "group": "social"}, step{"id": "youtube", "name": "YouTube", "group": "video"}, step{"id": "steam", "name": "Steam", "group": "gaming"}}
+	services := list{step{"id": "tiktok", "name": "TikTok", "group": "social"}, step{"id": "youtube", "name": "YouTube", "group": "video"}, step{"id": "steam", "name": "Steam", "group": "gaming"}, step{"id": "porn", "name": "Pornoseiten", "group": "adult"}}
 	w.browser = withPages(t, "dns", "1.1.0", step{
 		"/api/status": w.status, "/api/stats": w.stats, "/api/lists": w.list, "/api/zones": w.zones, "/api/records": w.records, "/api/settings": w.settings,
 		"POST /api/protection": func(body map[string]any) any {
@@ -617,7 +617,14 @@ func TestDnsServices(t *testing.T) {
 
 func TestDnsClients(t *testing.T) {
 	w := dnsPages(t)
-	p := w.page("dns", "clients").call("create", "192.168.1.20", "laptop")
+	p := w.page("dns", "clients").call("create", "192.168.1.30", "tablet")
+	p.send(step{"form.use_global_services": false, "form.blocked_services": list{"porn"}})
+	p.shows("Jugendschutz", "Pornoseiten")
+	p.hides("Sonstige")
+	p.call("save").want("editing", "")
+	same(t, w.apps.last("dns POST /api/clients")["blocked_services"], list{"porn"})
+
+	p = w.page("dns", "clients").call("create", "192.168.1.20", "laptop")
 	p.want("form.ids", "192.168.1.20")
 	p.send(step{"form.ids": "192.168.1.20\n192.168.1.40", "form.use_global_services": false, "form.blocked_services": list{"youtube"}}, call("save")).refuses("form.ids")
 	p.shows("gehört schon zu Kinder-Tablet", "Soziale Netzwerke", "YouTube")
