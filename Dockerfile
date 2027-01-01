@@ -31,6 +31,10 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
 
 # -------------------------------------------------------------------- Runtime
 FROM alpine:3.25
+ARG VERSION
+# Packages fixed since the base image was made. ARG VERSION above makes every release run this anew: without it the
+# build cache would keep the packages of the first build.
+RUN apk upgrade --no-cache
 # uid and gid 82 are www-data, as in the image of 1.x: the files in the volume keep their owner.
 # GNU tar packs the backups: the one of BusyBox loses extended attributes and ACLs (internal/apps/volumes.go).
 RUN apk add --no-cache ca-certificates tar && adduser -u 82 -S -D -H -G www-data www-data
