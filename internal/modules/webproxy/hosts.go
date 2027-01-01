@@ -265,6 +265,20 @@ func siteURL(domain string) string {
 	return "https://" + domain
 }
 
+// site is the address the row opens: the first domain that has one, "" when the host only has wildcards.
+func (h *panelHost) site() string {
+	for _, domain := range h.Domains {
+		if site := siteURL(domain); site != "" {
+			return site
+		}
+	}
+	return ""
+}
+
+func openTip(site string, enabled bool) string {
+	return site + " in neuem Tab öffnen" + ui.When(enabled, "", " (Host ist deaktiviert)")
+}
+
 // logOf is the log of a domain.
 func (p *hostsPage) logOf(domain string) templ.SafeURL {
 	return templ.URL(p.Link("log") + "?host=" + url.QueryEscape(domain))
